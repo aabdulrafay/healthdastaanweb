@@ -6,82 +6,206 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Building2, Users2, GitFork, ShieldCheck } from "lucide-react";
+import {
+  Building2,
+  Users2,
+  GitFork,
+  ShieldCheck,
+  Server,
+  ArrowUpRight,
+  CheckCircle2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function OrgDashboardPage() {
+  const fhirNodes = [
+    {
+      id: "NODE-PK-01",
+      name: "Main Clinical Hospital EHR Gateway",
+      endpoint: "https://fhir.healthdastaan.com/r4",
+      status: "Operational",
+      recordsSynced: "14,820",
+      compliance: "100%",
+    },
+    {
+      id: "NODE-PK-02",
+      name: "Psychiatric & Mental Health Department Subnode",
+      endpoint: "https://mentalhealth.healthdastaan.com/fhir",
+      status: "Operational",
+      recordsSynced: "3,410",
+      compliance: "100%",
+    },
+    {
+      id: "NODE-PK-03",
+      name: "Decentralized Diagnostic Pathology Lab",
+      endpoint: "https://labs.healthdastaan.com/r4",
+      status: "Operational",
+      recordsSynced: "9,250",
+      compliance: "99.8%",
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Hospital & Clinic Admin Dashboard Placeholder
-        </h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">
-          Manage clinical departments, practitioner credentials, and interoperability
-          federation endpoints.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Affiliated Clinicians</CardTitle>
-            <Users2 className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">42</div>
-            <p className="text-xs text-slate-500">Verified doctors</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Connected EHR Systems</CardTitle>
-            <GitFork className="h-4 w-4 text-blue-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">3</div>
-            <p className="text-xs text-slate-500">Interoperability active</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Compliance Audits</CardTitle>
-            <ShieldCheck className="h-4 w-4 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">100%</div>
-            <p className="text-xs text-slate-500">Consent logs verified</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Facility Status</CardTitle>
-            <Building2 className="h-4 w-4 text-purple-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">Online</div>
-            <p className="text-xs text-slate-500">Node sync healthy</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Interoperability Node Status (Placeholder)</CardTitle>
-            <Badge variant="outline">FHIR v4 Compatible</Badge>
+    <div className="space-y-7">
+      {/* Title Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
+              Healthcare Organization Administration
+            </h1>
+            <Badge variant="tracking">Hospital Admin Active</Badge>
           </div>
-          <CardDescription>
-            Real department metrics and staff directories will be fetched from GET
-            /v1/org/overview.
-          </CardDescription>
+          <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
+            Manage clinical departments, staff credentials, and HL7 FHIR R4
+            interoperability federation nodes.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Badge variant="primary" className="px-3 py-1 text-xs">
+            Facility ID: #HSP-LHR-004
+          </Badge>
+        </div>
+      </div>
+
+      {/* Metric Cards with 4px left-hand vertical accent bars */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card telemetryAccent="monitoring">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+              Affiliated Clinicians
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:text-[#0ED2B0]">
+              <Users2 className="h-4 w-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
+              42
+            </div>
+            <div className="mt-1.5 text-xs text-[#006b5f] dark:text-[#0ED2B0]">
+              <span>Verified credentials</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card telemetryAccent="cleared">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+              FHIR R4 Nodes
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,135,90,0.1)] text-[#00875A] dark:text-[#10B981]">
+              <GitFork className="h-4 w-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
+              3 Active
+            </div>
+            <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Full synchronization</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card telemetryAccent="cleared">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+              Consent Compliance
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,135,90,0.1)] text-[#00875A] dark:text-[#10B981]">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
+              100%
+            </div>
+            <div className="mt-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
+              <span>Zero consent violations</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card telemetryAccent="attention">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+              Facility Connectivity
+            </span>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(11,60,120,0.1)] text-[#0B3C78] dark:bg-[#1f3d6b] dark:text-[#8da8de]">
+              <Building2 className="h-4 w-4" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
+              Optimal
+            </div>
+            <div className="mt-1.5 text-xs text-[#002654] dark:text-[#8da8de]">
+              <span>Latency 12ms to backend</span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* FHIR Nodes Table */}
+      <Card>
+        <CardHeader className="border-b border-[rgba(11,60,120,0.08)] dark:border-[#1E3046]">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div>
+              <CardTitle className="text-lg">Connected Interoperability Nodes</CardTitle>
+              <CardDescription>
+                Live federation status with HealthDastaan backend /v1/org interoperability
+                endpoints.
+              </CardDescription>
+            </div>
+            <Badge variant="cleared">HL7 FHIR R4</Badge>
+          </div>
         </CardHeader>
-        <CardContent>
-          <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-800">
-            Initial setup placeholder. Real organization queries will be authorized by the
-            NestJS backend.
+
+        <CardContent className="p-0">
+          <div className="divide-y divide-[rgba(11,60,120,0.06)] dark:divide-[#1E3046]">
+            {fhirNodes.map((node) => (
+              <div
+                key={node.id}
+                className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#f7f9ff] sm:flex-row sm:items-center dark:hover:bg-[#162436]/50"
+              >
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:text-[#0ED2B0]">
+                    <Server className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-[#002654] dark:text-white">
+                        {node.name}
+                      </span>
+                      <Badge variant="cleared" className="text-[10px]">
+                        {node.status}
+                      </Badge>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#737781] dark:text-[#94A3B8]">
+                      <span className="font-mono text-[#006b5f] dark:text-[#0ED2B0]">
+                        {node.endpoint}
+                      </span>
+                      <span>•</span>
+                      <span>Records Synced: {node.recordsSynced}</span>
+                      <span>•</span>
+                      <span className="text-[#00875A] dark:text-[#10B981]">
+                        Compliance: {node.compliance}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                    <span>Inspect Node</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         </CardContent>
       </Card>

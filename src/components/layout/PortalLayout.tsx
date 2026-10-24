@@ -26,9 +26,11 @@ import {
   KeyRound,
   FileText,
   LucideIcon,
+  CircleDot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { authService } from "@/features/auth/auth-service";
 import { UserRole } from "@/types";
@@ -91,23 +93,24 @@ export function PortalLayout({
     switch (userRole) {
       case "doctor":
         return {
-          accent: "text-blue-600 dark:text-blue-400",
-          badgeVariant: "default" as const,
-          activeBg: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
+          accent: "text-[#00875A] dark:text-[#10B981]",
+          badgeVariant: "cleared" as const,
+          activeBg:
+            "bg-[rgba(0,135,90,0.08)] text-[#00875A] border-s-3 border-[#00875A] font-bold dark:bg-[rgba(16,185,129,0.12)] dark:text-[#10B981]",
         };
       case "org":
         return {
-          accent: "text-emerald-600 dark:text-emerald-400",
-          badgeVariant: "success" as const,
+          accent: "text-[#00A896] dark:text-[#0ED2B0]",
+          badgeVariant: "tracking" as const,
           activeBg:
-            "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+            "bg-[rgba(0,168,150,0.08)] text-[#006b5f] border-s-3 border-[#00A896] font-bold dark:bg-[rgba(14,210,176,0.12)] dark:text-[#0ED2B0]",
         };
       case "admin":
         return {
-          accent: "text-purple-600 dark:text-purple-400",
-          badgeVariant: "secondary" as const,
+          accent: "text-[#002654] dark:text-[#abc7fe]",
+          badgeVariant: "primary" as const,
           activeBg:
-            "bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300",
+            "bg-[rgba(11,60,120,0.08)] text-[#002654] border-s-3 border-[#002654] font-bold dark:bg-[rgba(11,60,120,0.3)] dark:text-[#abc7fe]",
         };
     }
   };
@@ -115,54 +118,50 @@ export function PortalLayout({
   const theme = getRoleTheme(role);
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-screen bg-[#f7f9ff] text-[#121d27] dark:bg-[#0b131e] dark:text-[#f1f5f9]">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-[#002654]/40 backdrop-blur-xs md:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 start-0 z-50 flex w-72 flex-col border-e border-slate-200/80 bg-white transition-transform duration-200 ease-in-out md:static md:translate-x-0 dark:border-slate-800 dark:bg-slate-900 ${
+        className={`fixed inset-y-0 start-0 z-50 flex w-72 flex-col border-e border-[rgba(11,60,120,0.08)] bg-white transition-transform duration-200 ease-in-out md:static md:translate-x-0 dark:border-[#1E3046] dark:bg-[#111C2A] ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        {/* Brand / Logo */}
-        <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-6 dark:border-slate-800">
+        {/* Brand / Logo Section */}
+        <div className="flex h-18 items-center justify-between border-b border-[rgba(11,60,120,0.08)] px-6 dark:border-[#1E3046]">
           <NextLink href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-              <Activity className="h-5 w-5" />
-            </div>
+            <BrandEmblem size={34} />
             <div>
-              <span className="font-bold tracking-tight text-slate-900 dark:text-white">
+              <span className="font-extrabold tracking-tight text-[#002654] dark:text-white">
                 HealthDastaan
               </span>
-              <span className="block text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
-                Web Portal
+              <span className="block text-[10px] font-bold tracking-wider text-[#00A896] uppercase dark:text-[#0ED2B0]">
+                Clinical Workspace
               </span>
             </div>
           </NextLink>
 
           <button
             type="button"
-            className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
+            className="rounded-lg p-1 text-[#737781] hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
             onClick={() => setSidebarOpen(false)}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Portal Identifier */}
-        <div className="border-b border-slate-100 px-6 py-4 dark:border-slate-800/60">
-          <Badge variant={theme.badgeVariant} className="mb-1 text-[11px]">
+        {/* Portal Identifier Badge */}
+        <div className="border-b border-[rgba(11,60,120,0.06)] px-6 py-4 dark:border-[#1E3046]/60">
+          <Badge variant={theme.badgeVariant} className="mb-1.5 text-[10px]">
             {portalBadge}
           </Badge>
-          <div className="font-semibold text-slate-900 dark:text-slate-100">
-            {portalTitle}
-          </div>
+          <div className="font-bold text-[#002654] dark:text-white">{portalTitle}</div>
         </div>
 
         {/* Navigation Links */}
@@ -174,10 +173,10 @@ export function PortalLayout({
               <NextLink
                 key={item.href}
                 href={item.href}
-                className={`group flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? theme.activeBg
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60"
+                    : "text-[#434750] hover:bg-[#edf4ff] hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:bg-[#162436] dark:hover:text-white"
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -185,13 +184,13 @@ export function PortalLayout({
                     className={`h-4 w-4 ${
                       isActive
                         ? theme.accent
-                        : "text-slate-400 group-hover:text-slate-600"
+                        : "text-[#737781] group-hover:text-[#00A896]"
                     }`}
                   />
                   <span>{item.title}</span>
                 </div>
                 {item.badge && (
-                  <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                  <span className="rounded-md bg-[#edf4ff] px-1.5 py-0.5 text-[10px] font-bold text-[#002654] dark:bg-[#162436] dark:text-[#abc7fe]">
                     {item.badge}
                   </span>
                 )}
@@ -200,19 +199,23 @@ export function PortalLayout({
           })}
         </nav>
 
-        {/* Role & Sign Out Footer */}
-        <div className="border-t border-slate-200/80 p-4 dark:border-slate-800">
-          <div className="mb-3 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-800/40">
-            <div className="font-medium text-slate-700 dark:text-slate-300">
-              Dev Session Cookie
+        {/* Footer Session Controls */}
+        <div className="border-t border-[rgba(11,60,120,0.08)] p-4 dark:border-[#1E3046]">
+          <div className="mb-3 rounded-lg bg-[#edf4ff] p-2.5 text-xs dark:bg-[#162436]">
+            <div className="flex items-center gap-1.5 font-bold text-[#002654] dark:text-white">
+              <CircleDot className="h-3 w-3 animate-pulse text-[#00875A]" />
+              <span>Dev Session Active</span>
             </div>
-            <div className="font-mono text-slate-500">mock_role: {role}</div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#737781] dark:text-[#94A3B8]">
+              mock_role:{" "}
+              <strong className="text-[#006b5f] dark:text-[#0ED2B0]">{role}</strong>
+            </div>
           </div>
           <Button
             variant="outline"
             size="sm"
             onClick={handleLogout}
-            className="w-full justify-center gap-2 border-slate-200 text-xs text-slate-700 hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            className="w-full justify-center gap-2 border-[rgba(186,26,26,0.25)] text-xs text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign Out</span>
@@ -222,21 +225,23 @@ export function PortalLayout({
 
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Header */}
-        <header className="flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-6 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/80">
+        {/* Top Header Bar */}
+        <header className="flex h-18 items-center justify-between border-b border-[rgba(11,60,120,0.08)] bg-white/80 px-6 backdrop-blur-md dark:border-[#1E3046] dark:bg-[#111C2A]/80">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
+              className="rounded-lg p-2 text-[#737781] hover:bg-slate-100 md:hidden dark:text-slate-400 dark:hover:bg-slate-800"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open sidebar"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <span>HealthDastaan</span>
+            <div className="flex items-center gap-2 text-sm text-[#737781] dark:text-[#94A3B8]">
+              <span className="font-semibold text-[#002654] dark:text-white">
+                HealthDastaan
+              </span>
               <ChevronRight className="h-3.5 w-3.5" />
-              <span className="font-medium text-slate-900 dark:text-white">
+              <span className="font-semibold text-[#006b5f] dark:text-[#0ED2B0]">
                 {portalTitle}
               </span>
             </div>
@@ -244,8 +249,12 @@ export function PortalLayout({
 
           <div className="flex items-center gap-3">
             <NextLink href="/status">
-              <Button variant="ghost" size="sm" className="hidden text-xs sm:flex">
-                <Activity className="me-1 h-3.5 w-3.5 text-emerald-600" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden text-xs font-semibold sm:flex"
+              >
+                <Activity className="me-1 h-3.5 w-3.5 text-[#00A896]" />
                 <span>API Status</span>
               </Button>
             </NextLink>
@@ -255,10 +264,10 @@ export function PortalLayout({
 
         {/* Admin Two-Step Notice if present */}
         {adminTwoStepNotice && (
-          <div className="border-b border-amber-200/80 bg-amber-50 px-6 py-3 dark:border-amber-900/40 dark:bg-amber-950/20">
-            <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-              <Lock className="h-4 w-4 shrink-0 text-amber-600" />
-              <span className="font-semibold">Security Note:</span>
+          <div className="border-b border-[rgba(234,179,8,0.3)] bg-[rgba(234,179,8,0.08)] px-6 py-3 dark:border-[rgba(234,179,8,0.25)] dark:bg-[rgba(234,179,8,0.12)]">
+            <div className="flex items-center gap-2.5 text-xs text-[#a16207] dark:text-[#facc15]">
+              <Lock className="h-4 w-4 shrink-0 text-[#a16207] dark:text-[#facc15]" />
+              <span className="font-bold">Security Notice:</span>
               <span>{adminTwoStepNotice}</span>
             </div>
           </div>

@@ -1,21 +1,162 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
+  /* Clinical Vitality Color System */
+  --surface: #f7f9ff;
+  --surface-dim: #d0dbe9;
+  --surface-bright: #f7f9ff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #edf4ff;
+  --surface-container: #e4effd;
+  --surface-container-high: #dee9f8;
+  --surface-container-highest: #d8e4f2;
+
+  --on-surface: #121d27;
+  --on-surface-variant: #434750;
+  --inverse-surface: #27313c;
+  --inverse-on-surface: #e7f2ff;
+
+  --outline: #737781;
+  --outline-variant: #c3c6d1;
+  --surface-tint: #435e8f;
+
+  /* Brand Accents */
+  --primary: #002654;
+  --primary-alt: #0b3c78;
+  --on-primary: #ffffff;
+  --primary-container: #1f3d6b;
+  --on-primary-container: #8da8de;
+  --inverse-primary: #abc7fe;
+
+  --secondary: #006b5f;
+  --secondary-cyan: #00a896;
+  --secondary-aqua: #00b4d8;
+  --secondary-glow: #0ed2b0;
+  --on-secondary: #ffffff;
+  --secondary-container: #9cefdf;
+  --on-secondary-container: #0b6f63;
+
+  --tertiary: #002e1c;
+  --tertiary-emerald: #00875a;
+  --tertiary-leaf: #10b981;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #1b4531;
+  --on-tertiary-container: #86b299;
+
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+
+  --background: #f7f9ff;
+  --on-background: #121d27;
+  --card: #ffffff;
+  --card-border: rgba(11, 60, 120, 0.08);
+
+  /* Elevation Shadows & Gradients */
+  --shadow-level-1: 0 2px 8px -2px rgba(11, 60, 120, 0.05);
+  --shadow-level-2:
+    0 8px 24px -4px rgba(11, 60, 120, 0.12), 0 2px 6px -1px rgba(0, 168, 150, 0.08);
+  --brand-gradient: linear-gradient(90deg, #0b3c78 0%, #00a896 50%, #00875a 100%);
+  --brand-button-gradient: linear-gradient(135deg, #0b3c78 0%, #00a896 100%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #020617;
-    --foreground: #f8fafc;
+    --background: #0b131e;
+    --on-background: #f1f5f9;
+    --surface: #0b131e;
+    --surface-container-lowest: #0e1724;
+    --surface-container-low: #111c2a;
+    --surface-container: #162436;
+    --card: #111c2a;
+    --card-border: #1e3046;
+    --on-surface: #f1f5f9;
+    --on-surface-variant: #cbd5e1;
+    --shadow-level-1: 0 4px 12px rgba(0, 0, 0, 0.3);
+    --shadow-level-2: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--background);
+  color: var(--on-surface);
   font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Plus Jakarta Sans",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
     sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Custom Clinical Vitality Utilities */
+.bg-brand-gradient {
+  background: linear-gradient(90deg, #0b3c78 0%, #00a896 50%, #00875a 100%);
+}
+
+.text-brand-gradient {
+  background: linear-gradient(90deg, #002654 0%, #00a896 60%, #00875a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.bg-brand-button {
+  background: linear-gradient(135deg, #0b3c78 0%, #00a896 100%);
+}
+
+.shadow-clinical-1 {
+  box-shadow: 0 2px 8px -2px rgba(11, 60, 120, 0.05);
+}
+
+.shadow-clinical-2 {
+  box-shadow:
+    0 8px 24px -4px rgba(11, 60, 120, 0.12),
+    0 2px 6px -1px rgba(0, 168, 150, 0.08);
+}
+
+.shadow-glow-aqua {
+  box-shadow: 0 4px 16px rgba(0, 168, 150, 0.35);
+}
+
+.shadow-telemetry-glow {
+  box-shadow: 0 0 12px rgba(14, 210, 176, 0.3);
+}
+
+/* Typography Scale */
+.text-display-lg {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 56px;
+  letter-spacing: -0.03em;
+}
+
+.text-headline-lg {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 40px;
+  letter-spacing: -0.02em;
+}
+
+.text-headline-md {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.01em;
+}
+
+.text-label-md {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+}
+
+.text-label-sm {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.08em;
 }
