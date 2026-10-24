@@ -1,19 +1,35 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export const Card = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      "rounded-2xl border border-slate-200/80 bg-white text-slate-900 shadow-sm transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100",
-      className
-    )}
-    {...props}
-  />
-));
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  telemetryAccent?: "cleared" | "monitoring" | "attention" | "critical" | "none";
+  accent?: "cleared" | "monitoring" | "attention" | "critical" | "none";
+}
+
+export const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, telemetryAccent, accent, ...props }, ref) => {
+    const effectiveAccent = accent || telemetryAccent || "none";
+    const accentBorder = {
+      none: "",
+      cleared: "border-l-4 border-l-[#00875A] dark:border-l-[#10B981]",
+      monitoring: "border-l-4 border-l-[#00A896] dark:border-l-[#00B4D8]",
+      attention: "border-l-4 border-l-[#0B3C78] dark:border-l-[#60A5FA]",
+      critical: "border-l-4 border-l-[#BA1A1A] dark:border-l-[#FF6B6B]",
+    };
+
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "shadow-clinical-1 hover:shadow-clinical-2 rounded-xl border border-[rgba(11,60,120,0.08)] bg-white text-[#121D27] transition-all duration-200 dark:border-[#1E3046] dark:bg-[#111C2A] dark:text-[#F1F5F9]",
+          accentBorder[effectiveAccent],
+          className
+        )}
+        {...props}
+      />
+    );
+  }
+);
 Card.displayName = "Card";
 
 export const CardHeader = React.forwardRef<
@@ -31,7 +47,7 @@ export const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "leading-none font-semibold tracking-tight text-slate-900 dark:text-white",
+      "leading-none font-bold tracking-tight text-[#002654] dark:text-[#F1F5F9]",
       className
     )}
     {...props}
@@ -45,7 +61,7 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-sm text-slate-500 dark:text-slate-400", className)}
+    className={cn("text-sm text-[#434750] dark:text-[#94A3B8]", className)}
     {...props}
   />
 ));

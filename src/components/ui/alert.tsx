@@ -9,14 +9,14 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   ({ className, variant = "default", ...props }, ref) => {
     const variantStyles = {
       default:
-        "bg-slate-50 border-slate-200 text-slate-800 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-200",
+        "bg-[var(--surface-container-low)] border-[rgba(11,60,120,0.12)] text-[var(--on-surface)]",
       destructive:
-        "bg-red-50 border-red-200 text-red-900 dark:bg-red-950/30 dark:border-red-900 dark:text-red-300",
+        "bg-red-500/10 border-red-500/25 text-[#BA1A1A] dark:bg-red-950/30 dark:border-red-900 dark:text-red-300",
       warning:
-        "bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300",
-      info: "bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/30 dark:border-blue-900 dark:text-blue-300",
+        "bg-amber-500/10 border-amber-500/30 text-amber-950 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300",
+      info: "bg-[#002654]/10 border-[#002654]/20 text-[#002654] dark:bg-[#1f3d6b]/30 dark:border-[#8da8de]/30 dark:text-[#8da8de]",
       success:
-        "bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/30 dark:border-emerald-900 dark:text-emerald-300",
+        "bg-[#00875a]/10 border-[#00875a]/25 text-[#00875a] dark:bg-[#10b981]/15 dark:border-[#10b981]/30 dark:text-[#10b981]",
     };
 
     return (

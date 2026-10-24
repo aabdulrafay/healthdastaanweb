@@ -30,10 +30,10 @@ export function LanguageSwitcher({ currentLocale }: LanguageSwitcherProps) {
       size="sm"
       onClick={toggleLanguage}
       disabled={isPending}
-      className="flex items-center gap-1.5 border-slate-200 bg-white/80 text-xs font-semibold shadow-xs backdrop-blur-xs hover:bg-slate-100"
+      className="shadow-clinical-1 flex items-center gap-1.5 border-[rgba(11,60,120,0.12)] bg-white/90 text-xs font-semibold text-[var(--on-surface)] transition-all hover:border-[#00a896]/40 hover:text-[#002654]"
       aria-label="Switch Language / زبان تبدیل کریں"
     >
-      <Languages className="h-4 w-4 text-blue-600" />
+      <Languages className="h-4 w-4 text-[#006b5f]" />
       <span>{currentLocale === "ur" ? "English" : "اردو"}</span>
     </Button>
   );
