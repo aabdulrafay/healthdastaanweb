@@ -1,0 +1,91 @@
+{
+  "common": {
+    "brand": "HealthDastaan",
+    "tagline": "Personal Health Record & Mental Health Platform",
+    "login": "Sign In",
+    "logout": "Sign Out",
+    "status": "System Status",
+    "home": "Home",
+    "portals": "Portals",
+    "doctorPortal": "Doctor Portal",
+    "orgPortal": "Clinic / Org Portal",
+    "adminPortal": "Admin Portal",
+    "language": "Language",
+    "langEn": "English",
+    "langUr": "اردو"
+  },
+  "landing": {
+    "badge": "Interoperable Health Network",
+    "heroTitle": "Your Unified Health Record, Unified Care",
+    "heroSubtitle": "Secure, consent-driven interoperability connecting patients, physicians, and clinical institutions with integrated mental-health intelligence.",
+    "ctaLogin": "Access Portal",
+    "ctaStatus": "System Status",
+    "featureConsentTitle": "Consent-Driven Access",
+    "featureConsentDesc": "Granular patient consent contracts enforced on every backend request.",
+    "featureInteroperableTitle": "Interoperable Standard",
+    "featureInteroperableDesc": "Seamless clinical continuity across hospitals, private clinics, and diagnostic labs.",
+    "featureMentalHealthTitle": "Mental Health Module",
+    "featureMentalHealthDesc": "Dedicated longitudinal tracking and cognitive wellness monitoring."
+  },
+  "login": {
+    "title": "Portal Sign In",
+    "subtitle": "Access your role-based HealthDastaan workspace",
+    "emailLabel": "Email Address",
+    "emailPlaceholder": "name@healthdastaan.com",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "submitButton": "Sign In",
+    "signingIn": "Verifying...",
+    "emailRequired": "Valid email address is required",
+    "passwordRequired": "Password must be at least 6 characters",
+    "devMockTitle": "Developer Fast-Track Roles",
+    "devMockSubtitle": "Select a role to store in mock_role cookie for layout & UI testing:",
+    "devMockDoctor": "Test as Doctor",
+    "devMockOrg": "Test as Org Admin",
+    "devMockAdmin": "Test as Platform Admin",
+    "devMockClear": "Clear Role Cookie",
+    "notice": "Initial setup shell. In production, authentication and consent tokens are validated by the NestJS backend on every API request."
+  },
+  "status": {
+    "title": "System Health & Connectivity",
+    "subtitle": "Real-time diagnostic verification between Web UI and NestJS API at /v1/health",
+    "backendService": "NestJS Backend API",
+    "databaseService": "PostgreSQL Database",
+    "aiService": "AI Mental Health Inference Engine",
+    "refresh": "Refresh Diagnostic",
+    "operational": "Operational",
+    "degraded": "Degraded",
+    "down": "Down / Unreachable",
+    "requestId": "Request ID",
+    "targetHost": "Target Backend URL"
+  },
+  "unauthorized": {
+    "title": "403 - Unauthorized Access",
+    "message": "You do not possess the required role to view this section. The NestJS backend is the sole source of truth for authorization.",
+    "backHome": "Return to Home",
+    "goToLogin": "Switch Account / Role"
+  },
+  "notFound": {
+    "title": "404 - Page Not Found",
+    "message": "The resource or portal route you requested could not be found.",
+    "backHome": "Return Home"
+  },
+  "portals": {
+    "doctor": {
+      "title": "Doctor & Specialist Portal",
+      "badge": "Clinical Workspace",
+      "subtitle": "Review assigned patients, consent grants, and mental-health longitudinal charts."
+    },
+    "org": {
+      "title": "Healthcare Organization Portal",
+      "badge": "Hospital / Clinic Administration",
+      "subtitle": "Manage clinical departments, staff credentials, and facility interoperability nodes."
+    },
+    "admin": {
+      "title": "Platform Admin Console",
+      "badge": "Superadmin Operations",
+      "subtitle": "Global system configurations, audit logs, and interoperability federation metrics.",
+      "twoStepNote": "Important: Two-step verification (2FA / hardware token) will be strictly required for this administrative portal in subsequent releases."
+    }
+  }
+}
