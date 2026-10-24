@@ -11,6 +11,7 @@ import {
   XCircle,
   AlertTriangle,
   ArrowLeft,
+  Activity,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { apiClient, ApiError } from "@/lib/api-client";
 import { BackendHealthResponse } from "@/types";
 
@@ -87,27 +89,30 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
       case "ok":
       case "up":
         return (
-          <Badge variant="success" className="gap-1">
+          <Badge variant="cleared" className="gap-1.5 py-1">
             <CheckCircle2 className="h-3 w-3" />
             <span>Operational</span>
           </Badge>
         );
       case "degraded":
         return (
-          <Badge variant="warning" className="gap-1">
+          <Badge variant="tracking" className="gap-1.5 py-1">
             <AlertTriangle className="h-3 w-3" />
             <span>Degraded</span>
           </Badge>
         );
       default:
         return (
-          <Badge variant="destructive" className="gap-1">
+          <Badge variant="urgent" className="gap-1.5 py-1">
             <XCircle className="h-3 w-3" />
             <span>Offline / Unreachable</span>
           </Badge>
         );
     }
   };
+
+  const isHealthy =
+    healthData?.status === "ok" || healthData?.services?.backend?.status === "up";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -117,21 +122,26 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="inline-flex items-center text-xs font-medium text-slate-500 hover:text-slate-900"
+              className="inline-flex items-center text-xs font-semibold text-[#006b5f] transition-colors hover:text-[#002654]"
             >
               <ArrowLeft className="me-1 h-3.5 w-3.5" />
               <span>Back to Home</span>
             </Link>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
-            System Diagnostics & End-to-End Status
-          </h1>
-          <p className="text-sm text-slate-500">
-            Real-time health verification from Next.js Web App to NestJS Backend at{" "}
-            <code className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-blue-700">
-              GET /v1/health
-            </code>
-          </p>
+          <div className="mt-2 flex items-center gap-3">
+            <BrandEmblem size={34} />
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-[var(--on-surface)]">
+                System Diagnostics &amp; Telemetry
+              </h1>
+              <p className="text-xs text-[var(--on-surface-variant)]">
+                Real-time health verification from Next.js Web App to NestJS Backend at{" "}
+                <code className="rounded bg-[var(--surface-container-high)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#002654]">
+                  GET /v1/health
+                </code>
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
@@ -149,35 +159,45 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
       </div>
 
       {/* Target Base URL Info Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600 shadow-2xs">
+      <div className="shadow-clinical-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(11,60,120,0.1)] bg-white p-4">
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-slate-800">Target API Host:</span>
-          <code className="rounded bg-slate-100 px-2 py-0.5 font-mono text-blue-600">
+          <Activity className="h-4 w-4 text-[#00a896]" />
+          <span className="text-xs font-bold text-[var(--on-surface)]">
+            Target API Host:
+          </span>
+          <code className="rounded bg-[var(--surface-container-low)] px-2.5 py-0.5 font-mono text-xs font-bold text-[#002654]">
             {apiBaseUrl}
           </code>
         </div>
-        {lastChecked && <div className="text-slate-400">Last probe: {lastChecked}</div>}
+        {lastChecked && (
+          <div className="text-xs font-medium text-[var(--outline)]">
+            Last probe: {lastChecked}
+          </div>
+        )}
       </div>
 
       {/* Connectivity Alert if backend fails */}
       {error && (
-        <Alert variant="warning" className="border-amber-300 bg-amber-50">
+        <Alert variant="warning" className="border-amber-500/30 bg-amber-500/10">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
-          <AlertTitle className="text-amber-900">Backend Endpoint Unreachable</AlertTitle>
-          <AlertDescription className="text-amber-800">
+          <AlertTitle className="font-bold text-amber-950">
+            Backend Endpoint Unreachable
+          </AlertTitle>
+          <AlertDescription className="text-xs text-amber-900">
             <p className="mb-2">
               The web app attempted to call{" "}
-              <code className="font-mono text-xs">{apiBaseUrl}/v1/health</code> but could
-              not establish a connection:
+              <code className="font-mono">{apiBaseUrl}/v1/health</code> but could not
+              establish a connection:
             </p>
-            <div className="rounded-md bg-white/80 p-2 font-mono text-xs text-red-600">
+            <div className="rounded-lg bg-white/90 p-2.5 font-mono text-xs text-red-700">
               {error.message}
             </div>
-            <p className="mt-2 text-xs text-slate-600">
+            <p className="mt-2 text-[11px] text-[var(--on-surface-variant)]">
               Note: When running locally, ensure your NestJS backend is running on{" "}
-              <code className="font-mono">http://localhost:3000</code>. When running in
-              Docker, verify that both containers are attached to the{" "}
-              <code className="font-mono">healthdastaan-net</code> Docker network.
+              <code className="font-mono font-bold">http://localhost:3000</code>. When
+              running in Docker, verify that both containers are attached to the{" "}
+              <code className="font-mono font-bold">healthdastaan-net</code> Docker
+              network.
             </p>
           </AlertDescription>
         </Alert>
@@ -186,10 +206,14 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
       {/* Three Core Subsystem Health Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {/* Backend API */}
-        <Card className="border-slate-200">
+        <Card accent={isHealthy ? "cleared" : "critical"}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">NestJS Backend</CardTitle>
-            <Server className="h-4 w-4 text-blue-600" />
+            <CardTitle className="text-label-md tracking-wider text-[var(--outline)] uppercase">
+              NestJS Backend
+            </CardTitle>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#002654]/10 text-[#002654]">
+              <Server className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="pt-1">
@@ -198,17 +222,21 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
                   (healthData?.status === "ok" ? "ok" : undefined)
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--on-surface-variant)]">
               {healthData?.services?.backend?.message || "REST API /v1 Gateway"}
             </p>
           </CardContent>
         </Card>
 
         {/* Database */}
-        <Card className="border-slate-200">
+        <Card accent={isHealthy ? "cleared" : "critical"}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">PostgreSQL Database</CardTitle>
-            <Database className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-label-md tracking-wider text-[var(--outline)] uppercase">
+              PostgreSQL
+            </CardTitle>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00875a]/10 text-[#00875a]">
+              <Database className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="pt-1">
@@ -217,17 +245,21 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
                   (healthData?.status === "ok" ? "ok" : undefined)
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--on-surface-variant)]">
               {healthData?.services?.database?.message || "Database Connection Pool"}
             </p>
           </CardContent>
         </Card>
 
         {/* AI Mental Health Module */}
-        <Card className="border-slate-200">
+        <Card accent={isHealthy ? "cleared" : "critical"}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">AI Mental Health</CardTitle>
-            <BrainCircuit className="h-4 w-4 text-purple-600" />
+            <CardTitle className="text-label-md tracking-wider text-[var(--outline)] uppercase">
+              AI Assessment
+            </CardTitle>
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00a896]/10 text-[#006b5f]">
+              <BrainCircuit className="h-4 w-4" />
+            </div>
           </CardHeader>
           <CardContent className="space-y-2">
             <div className="pt-1">
@@ -236,7 +268,7 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
                   (healthData?.status === "ok" ? "ok" : undefined)
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[var(--on-surface-variant)]">
               {healthData?.services?.ai?.message || "Inference & Assessment Engine"}
             </p>
           </CardContent>
@@ -244,23 +276,23 @@ export function StatusClient({ apiBaseUrl }: StatusClientProps) {
       </div>
 
       {/* Raw Payload Diagnostic Inspector */}
-      <Card className="border-slate-200">
+      <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm font-semibold">
+            <CardTitle className="text-sm font-bold text-[var(--on-surface)]">
               Diagnostic Raw Response
             </CardTitle>
-            <Badge variant="outline" className="font-mono text-[10px]">
+            <Badge variant="primary" className="font-mono text-[10px]">
               GET /v1/health
             </Badge>
           </div>
-          <CardDescription>
+          <CardDescription className="text-xs text-[var(--on-surface-variant)]">
             Validates end-to-end network wiring, CORS configuration, and JSON response
             serialization.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <pre className="max-h-64 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs text-slate-100">
+          <pre className="max-h-64 overflow-x-auto rounded-xl border border-[#1E3046] bg-[#0B131E] p-4 font-mono text-xs text-[#CBD5E1]">
             {healthData
               ? JSON.stringify(healthData, null, 2)
               : error
