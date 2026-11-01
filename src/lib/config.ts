@@ -37,7 +37,6 @@ const parseEnv = () => {
 
 export const env = parseEnv();
 
-
 /**
  * Returns the resolved API base URL.
  * In a server-side runtime (e.g. Server Component or Docker container),

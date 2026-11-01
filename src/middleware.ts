@@ -47,10 +47,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/doctor",
-    "/doctor/:path*",
-    "/org",
-    "/org/:path*",
-  ],
+  matcher: ["/doctor", "/doctor/:path*", "/org", "/org/:path*"],
 };

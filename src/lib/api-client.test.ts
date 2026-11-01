@@ -55,11 +55,17 @@ describe("apiClient and ApiError normalization", () => {
     const error = normalizeApiError(422, {
       statusCode: 422,
       errorCode: "VALIDATION_ERROR",
-      message: ["email must be valid", "password must contain a number", "password is too short"],
+      message: [
+        "email must be valid",
+        "password must contain a number",
+        "password is too short",
+      ],
     });
 
     expect(error.message).toContain("email must be valid");
-    expect(getUserFacingErrorMessage(error)).toBe("Please check the highlighted information.");
+    expect(getUserFacingErrorMessage(error)).toBe(
+      "Please check the highlighted information."
+    );
   });
 
   describe("fetch wrapper behavior", () => {

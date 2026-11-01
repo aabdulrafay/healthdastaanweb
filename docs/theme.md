@@ -1,120 +1,120 @@
 ---
 name: Clinical Vitality
 colors:
-  surface: '#f7f9ff'
-  surface-dim: '#d0dbe9'
-  surface-bright: '#f7f9ff'
-  surface-container-lowest: '#ffffff'
-  surface-container-low: '#edf4ff'
-  surface-container: '#e4effd'
-  surface-container-high: '#dee9f8'
-  surface-container-highest: '#d8e4f2'
-  on-surface: '#121d27'
-  on-surface-variant: '#434750'
-  inverse-surface: '#27313c'
-  inverse-on-surface: '#e7f2ff'
-  outline: '#737781'
-  outline-variant: '#c3c6d1'
-  surface-tint: '#435e8f'
-  primary: '#002654'
-  on-primary: '#ffffff'
-  primary-container: '#1f3d6b'
-  on-primary-container: '#8da8de'
-  inverse-primary: '#abc7fe'
-  secondary: '#006b5f'
-  on-secondary: '#ffffff'
-  secondary-container: '#9cefdf'
-  on-secondary-container: '#0b6f63'
-  tertiary: '#002e1c'
-  on-tertiary: '#ffffff'
-  tertiary-container: '#1b4531'
-  on-tertiary-container: '#86b299'
-  error: '#ba1a1a'
-  on-error: '#ffffff'
-  error-container: '#ffdad6'
-  on-error-container: '#93000a'
-  primary-fixed: '#d7e3ff'
-  primary-fixed-dim: '#abc7fe'
-  on-primary-fixed: '#001b3f'
-  on-primary-fixed-variant: '#2a4776'
-  secondary-fixed: '#9ff2e2'
-  secondary-fixed-dim: '#83d5c6'
-  on-secondary-fixed: '#00201c'
-  on-secondary-fixed-variant: '#005047'
-  tertiary-fixed: '#bfedd1'
-  tertiary-fixed-dim: '#a4d1b6'
-  on-tertiary-fixed: '#002113'
-  on-tertiary-fixed-variant: '#254f3a'
-  background: '#f7f9ff'
-  on-background: '#121d27'
-  surface-variant: '#d8e4f2'
+  surface: "#f7f9ff"
+  surface-dim: "#d0dbe9"
+  surface-bright: "#f7f9ff"
+  surface-container-lowest: "#ffffff"
+  surface-container-low: "#edf4ff"
+  surface-container: "#e4effd"
+  surface-container-high: "#dee9f8"
+  surface-container-highest: "#d8e4f2"
+  on-surface: "#121d27"
+  on-surface-variant: "#434750"
+  inverse-surface: "#27313c"
+  inverse-on-surface: "#e7f2ff"
+  outline: "#737781"
+  outline-variant: "#c3c6d1"
+  surface-tint: "#435e8f"
+  primary: "#002654"
+  on-primary: "#ffffff"
+  primary-container: "#1f3d6b"
+  on-primary-container: "#8da8de"
+  inverse-primary: "#abc7fe"
+  secondary: "#006b5f"
+  on-secondary: "#ffffff"
+  secondary-container: "#9cefdf"
+  on-secondary-container: "#0b6f63"
+  tertiary: "#002e1c"
+  on-tertiary: "#ffffff"
+  tertiary-container: "#1b4531"
+  on-tertiary-container: "#86b299"
+  error: "#ba1a1a"
+  on-error: "#ffffff"
+  error-container: "#ffdad6"
+  on-error-container: "#93000a"
+  primary-fixed: "#d7e3ff"
+  primary-fixed-dim: "#abc7fe"
+  on-primary-fixed: "#001b3f"
+  on-primary-fixed-variant: "#2a4776"
+  secondary-fixed: "#9ff2e2"
+  secondary-fixed-dim: "#83d5c6"
+  on-secondary-fixed: "#00201c"
+  on-secondary-fixed-variant: "#005047"
+  tertiary-fixed: "#bfedd1"
+  tertiary-fixed-dim: "#a4d1b6"
+  on-tertiary-fixed: "#002113"
+  on-tertiary-fixed-variant: "#254f3a"
+  background: "#f7f9ff"
+  on-background: "#121d27"
+  surface-variant: "#d8e4f2"
 typography:
   display-lg:
     fontFamily: Plus Jakarta Sans
     fontSize: 48px
-    fontWeight: '800'
+    fontWeight: "800"
     lineHeight: 56px
     letterSpacing: -0.03em
   display-lg-mobile:
     fontFamily: Plus Jakarta Sans
     fontSize: 34px
-    fontWeight: '800'
+    fontWeight: "800"
     lineHeight: 42px
     letterSpacing: -0.02em
   headline-lg:
     fontFamily: Plus Jakarta Sans
     fontSize: 32px
-    fontWeight: '700'
+    fontWeight: "700"
     lineHeight: 40px
     letterSpacing: -0.02em
   headline-lg-mobile:
     fontFamily: Plus Jakarta Sans
     fontSize: 24px
-    fontWeight: '700'
+    fontWeight: "700"
     lineHeight: 32px
     letterSpacing: -0.015em
   headline-md:
     fontFamily: Plus Jakarta Sans
     fontSize: 22px
-    fontWeight: '600'
+    fontWeight: "600"
     lineHeight: 30px
     letterSpacing: -0.01em
   headline-sm:
     fontFamily: Plus Jakarta Sans
     fontSize: 18px
-    fontWeight: '600'
+    fontWeight: "600"
     lineHeight: 26px
   title-md:
     fontFamily: Plus Jakarta Sans
     fontSize: 16px
-    fontWeight: '600'
+    fontWeight: "600"
     lineHeight: 24px
   body-lg:
     fontFamily: Plus Jakarta Sans
     fontSize: 16px
-    fontWeight: '400'
+    fontWeight: "400"
     lineHeight: 24px
   body-md:
     fontFamily: Plus Jakarta Sans
     fontSize: 14px
-    fontWeight: '400'
+    fontWeight: "400"
     lineHeight: 20px
   label-lg:
     fontFamily: Plus Jakarta Sans
     fontSize: 14px
-    fontWeight: '600'
+    fontWeight: "600"
     lineHeight: 20px
     letterSpacing: 0.01em
   label-md:
     fontFamily: Plus Jakarta Sans
     fontSize: 12px
-    fontWeight: '600'
+    fontWeight: "600"
     lineHeight: 16px
     letterSpacing: 0.04em
   label-sm:
     fontFamily: Plus Jakarta Sans
     fontSize: 11px
-    fontWeight: '700'
+    fontWeight: "700"
     lineHeight: 14px
     letterSpacing: 0.08em
 rounded:
@@ -128,7 +128,7 @@ rounded:
 
 ## Brand & Style
 
-The design system bridges precision clinical health infrastructure with human-centered vitality and optimistic renewal. Designed for clinicians, patients, and health systems, it eliminates clinical coldness while preserving diagnostic authority and visual restraint. 
+The design system bridges precision clinical health infrastructure with human-centered vitality and optimistic renewal. Designed for clinicians, patients, and health systems, it eliminates clinical coldness while preserving diagnostic authority and visual restraint.
 
 The aesthetic is Modern Clinical Minimalist with subtle luminous glass and gradient accents drawn directly from the dual-ribbon emblem. The interface communicates instantaneous stability, absolute privacy, and seamless connection across patient lifecycles. High-density clinical telemetry is counterbalanced by spacious negative space, deliberate typography, and vibrant chromatic signifiers that make data immediately legible and reassuring.
 
@@ -142,6 +142,7 @@ The color system derives directly from the intertwined ribbons and inner leaf mo
 - **Neutral (`#0F1A24` - Deep Oceanic Slate)**: A tinted charcoal ensuring crisp contrast without the harsh sterility of pure black.
 
 ### Dual-Mode Semantic Architecture
+
 - **Light Theme**: Rests on an ultra-clean oceanic canvas (`#FAFBFD`) with pure white (`#FFFFFF`) card planes, delimited by fine slate borders (`#E2E8F0` or `rgba(11, 60, 120, 0.08)`).
 - **Dark Theme**: Employs deep slate oceanic layers (`#0B131E` base, `#111C2A` container, `#162436` elevated modules) combined with high-contrast readable type (`#F1F5F9`, `#CBD5E1`) and cyan/emerald backlights for glowing telemetry tracks.
 
@@ -191,11 +192,13 @@ The geometry mirrors the rounded curves and organic terminal ribbons of the logo
 ## Components
 
 ### Buttons
+
 - **Primary**: Solid oceanic blue fill (`#0B3C78` in light mode; gradient `linear-gradient(135deg, #0B3C78 0%, #00A896 100%)` in dark mode). Text `#FFFFFF`, font weight 600. Hover adds a radiant aqua glow (`0 4px 16px rgba(0, 168, 150, 0.35)`).
 - **Secondary**: Light mode uses a `#FFFFFF` base with `1.5px solid #00A896` and `#00A896` text. Dark mode uses a `#111C2A` base with `1.5px solid #00B4D8` and `#00B4D8` text.
 - **Tertiary / Ghost**: Transparent base with primary blue text (light mode) or cyan text (dark mode); subtle 8% tint fill on hover.
 
 ### Badges & Status Chips
+
 - Pill-shaped (`rounded-full`), padded `4px 12px`, typography `label-md`.
 - **Normal / Cleared**:
   - Light Mode: Background `rgba(0, 135, 90, 0.1)`, text `#00875A`.
@@ -208,16 +211,19 @@ The geometry mirrors the rounded curves and organic terminal ribbons of the logo
   - Dark Mode: Background `rgba(255, 90, 95, 0.18)`, text `#FF6B6B`, border `1px solid rgba(255, 107, 107, 0.3)`.
 
 ### Input Fields
+
 - Standard height of 44px with a radius of `0.5rem` (8px).
 - **Light Mode**: `#FFFFFF` background with `1px solid #CBD5E1`. Focus introduces a 2px outer outline in `#00A896` with `0 0 0 3px rgba(0, 168, 150, 0.15)`.
 - **Dark Mode**: `#111C2A` background with `1px solid #1E3046`. Focus introduces a 2px outline in `#00B4D8` with `0 0 0 3px rgba(0, 180, 216, 0.2)`.
 
 ### Checkboxes & Radio Buttons
+
 - 20px × 20px bounding box.
 - Checked state fills with `#0B3C78` (light) or `#00A896` (dark), centered with a pure white checkmark or dot.
 - Unchecked state features a 1.5px border (`#94A3B8` in light; `#334155` in dark).
 
 ### Patient Summary & Record Cards
+
 - Surface: `#FFFFFF` (light) or `#111C2A` (dark) with `1rem` (16px) radius.
 - Includes a 4px left-hand vertical accent bar indicating telemetry state:
   - Cleared / Stable: `#00875A` (light) / `#10B981` (dark).
@@ -225,6 +231,7 @@ The geometry mirrors the rounded curves and organic terminal ribbons of the logo
   - Attention Required: `#0B3C78` (light) / `#60A5FA` (dark).
 
 ### Health Vitals & Progress Trackers
+
 - Track background uses `rgba(11, 60, 120, 0.08)` (light) or `rgba(255, 255, 255, 0.08)` (dark).
 - Completed progress indicators leverage the brand gradient: `linear-gradient(90deg, #0B3C78 0%, #00A896 50%, #00875A 100%)`.
 - Dark mode telemetry incorporates subtle outer glow halos (`box-shadow: 0 0 10px rgba(14, 210, 176, 0.35)`) on pulse-rate and oxygen-saturation meters.

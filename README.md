@@ -19,14 +19,14 @@ This repository contains the **single Next.js web application** that hosts two l
 
 ## 🗺️ Route Map
 
-| Path            | Purpose                                                                      | Access Control                                        |
-| :-------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------- |
-| `/`             | Branded public landing page with CTAs and portal links                       | Public                                                |
-| `/login`        | Authentication form shell with client validation (`react-hook-form` + `zod`) | Public (with dev mock quick-switch)                   |
-| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Live backend role: `doctor` |
-| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Live backend role: `org` |
-| `/unauthorized` | 403 access restricted page with role guidance                                | Public                                                |
-| `/*` (404)      | Custom not-found error page                                                  | Public                                                |
+| Path            | Purpose                                                                      | Access Control                      |
+| :-------------- | :--------------------------------------------------------------------------- | :---------------------------------- |
+| `/`             | Branded public landing page with CTAs and portal links                       | Public                              |
+| `/login`        | Authentication form shell with client validation (`react-hook-form` + `zod`) | Public (with dev mock quick-switch) |
+| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Live backend role: `doctor`         |
+| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Live backend role: `org`            |
+| `/unauthorized` | 403 access restricted page with role guidance                                | Public                              |
+| `/*` (404)      | Custom not-found error page                                                  | Public                              |
 
 ---
 

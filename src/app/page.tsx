@@ -48,7 +48,10 @@ export default async function HomePage() {
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link href="/about">
-                <Button size="lg" className="h-12 gap-2 px-7 shadow-lg shadow-[#00A896]/15">
+                <Button
+                  size="lg"
+                  className="h-12 gap-2 px-7 shadow-lg shadow-[#00A896]/15"
+                >
                   Learn more
                   <ArrowRight className="h-4 w-4" />
                 </Button>
@@ -84,7 +87,8 @@ export default async function HomePage() {
         <section className="mx-4 mb-20 rounded-3xl bg-[#002654] px-6 py-12 text-center text-white sm:mx-6 lg:mx-auto lg:max-w-6xl lg:px-12">
           <h2 className="text-3xl font-bold">Care starts with a clear conversation.</h2>
           <p className="mx-auto mt-3 max-w-xl leading-7 text-[#dbe8ff]">
-            Discover a calmer, more connected way to manage the information around your health.
+            Discover a calmer, more connected way to manage the information around your
+            health.
           </p>
           <Link href="/contact" className="mt-7 inline-block">
             <Button variant="secondary" size="lg">

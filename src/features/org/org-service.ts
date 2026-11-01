@@ -7,7 +7,10 @@ export const orgService = {
       params: organizationId ? { organizationId } : undefined,
     }),
   createApiClient: (data: { name: string; scopes?: string[]; description?: string }) =>
-    apiClient<ApiClient>("/v1/organizations/me/api-clients", { method: "POST", body: data }),
+    apiClient<ApiClient>("/v1/organizations/me/api-clients", {
+      method: "POST",
+      body: data,
+    }),
   revokeApiClient: (id: string) =>
     apiClient<void>(`/v1/organizations/me/api-clients/${encodeURIComponent(id)}`, {
       method: "DELETE",

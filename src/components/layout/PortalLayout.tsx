@@ -197,8 +197,7 @@ export function PortalLayout({
               <span>Protected workspace</span>
             </div>
             <div className="mt-0.5 font-mono text-[11px] text-[#737781] dark:text-[#94A3B8]">
-              Role:{" "}
-              <strong className="text-[#006b5f] dark:text-[#0ED2B0]">{role}</strong>
+              Role: <strong className="text-[#006b5f] dark:text-[#0ED2B0]">{role}</strong>
             </div>
           </div>
           <Button

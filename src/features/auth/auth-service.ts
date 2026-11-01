@@ -1,11 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import { UserRole, UserSession } from "@/types";
-import {
-  clearSession,
-  getRefreshToken,
-  saveSession,
-  StoredUser,
-} from "./session-store";
+import { clearSession, getRefreshToken, saveSession, StoredUser } from "./session-store";
 import { LoginFormData } from "./login-schema";
 
 export interface AuthResponse {
@@ -50,7 +45,9 @@ function toUserSession(user: StoredUser): UserSession {
     : user.roles.includes("org_staff") || user.roles.includes("owner")
       ? "org"
       : (() => {
-          throw new Error("This account does not have a supported Doctor or Organization role.");
+          throw new Error(
+            "This account does not have a supported Doctor or Organization role."
+          );
         })();
   return {
     id: user.id,
@@ -63,10 +60,16 @@ function toUserSession(user: StoredUser): UserSession {
 }
 
 export const authService = {
-  async login(credentials: LoginFormData): Promise<{ success: boolean; user?: UserSession; error?: string }> {
+  async login(
+    credentials: LoginFormData
+  ): Promise<{ success: boolean; user?: UserSession; error?: string }> {
     const response = await apiClient<AuthResponse>("/v1/auth/login", {
       method: "POST",
-      body: { identifier: credentials.email, password: credentials.password, platform: "web" },
+      body: {
+        identifier: credentials.email,
+        password: credentials.password,
+        platform: "web",
+      },
     });
     saveSession(response);
     return { success: true, user: toUserSession(response.user) };
@@ -80,13 +83,17 @@ export const authService = {
   },
 
   async registerOrganization(data: OrganizationRegistration) {
-    return apiClient<{ organization: { id: string; status: string; name: string }; message: string }>(
-      "/v1/organizations/register",
-      { method: "POST", body: data }
-    );
+    return apiClient<{
+      organization: { id: string; status: string; name: string };
+      message: string;
+    }>("/v1/organizations/register", { method: "POST", body: data });
   },
 
-  async verifyOtp(userId: string, code: string, purpose: "verify_account" | "reset_password") {
+  async verifyOtp(
+    userId: string,
+    code: string,
+    purpose: "verify_account" | "reset_password"
+  ) {
     return apiClient<{ message: string }>("/v1/auth/verify-otp", {
       method: "POST",
       body: { userId, code, purpose },
@@ -114,7 +121,10 @@ export const authService = {
   async logout() {
     const refreshToken = getRefreshToken();
     if (refreshToken) {
-      await apiClient("/v1/auth/logout", { method: "POST", body: { refreshToken } }).catch(() => undefined);
+      await apiClient("/v1/auth/logout", {
+        method: "POST",
+        body: { refreshToken },
+      }).catch(() => undefined);
     }
     clearSession();
   },
@@ -124,5 +134,4 @@ export const authService = {
       document.cookie = `portal_role=${role}; path=/; max-age=604800; SameSite=Lax`;
     }
   },
-
 };

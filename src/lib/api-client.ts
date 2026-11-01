@@ -1,5 +1,9 @@
 import { getApiBaseUrl } from "./config";
-import { clearSession, getAccessToken, refreshSession } from "@/features/auth/session-store";
+import {
+  clearSession,
+  getAccessToken,
+  refreshSession,
+} from "@/features/auth/session-store";
 
 export interface ApiErrorShape {
   statusCode: number;
@@ -46,12 +50,16 @@ export class ApiTransportError extends ApiError {
     this.cause = cause;
     Object.setPrototypeOf(this, ApiTransportError.prototype);
   }
-
 }
 
-export function getUserFacingErrorMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
+export function getUserFacingErrorMessage(
+  error: unknown,
+  fallback = "Something went wrong. Please try again."
+): string {
   if (!(error instanceof ApiError)) {
-    return error instanceof Error && error.message.length < 120 ? error.message : fallback;
+    return error instanceof Error && error.message.length < 120
+      ? error.message
+      : fallback;
   }
 
   if (error.errorCode === "REQUEST_ABORTED") {
