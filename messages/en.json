@@ -1,10 +1,9 @@
 {
   "common": {
     "brand": "HealthDastaan",
-    "tagline": "Personal Health Record & Mental Health Platform",
+    "tagline": "Your health information, in one caring place",
     "login": "Sign In",
     "logout": "Sign Out",
-    "status": "System Status",
     "home": "Home",
     "portals": "Portals",
     "doctorPortal": "Doctor Portal",
@@ -15,21 +14,21 @@
     "langUr": "اردو"
   },
   "landing": {
-    "badge": "Interoperable Health Network",
-    "heroTitle": "Your Unified Health Record, Unified Care",
-    "heroSubtitle": "Secure, consent-driven interoperability connecting patients, physicians, and clinical institutions with integrated mental-health intelligence.",
-    "ctaLogin": "Access Portal",
-    "ctaStatus": "System Status",
-    "featureConsentTitle": "Consent-Driven Access",
-    "featureConsentDesc": "Granular patient consent contracts enforced on every backend request.",
-    "featureInteroperableTitle": "Interoperable Standard",
-    "featureInteroperableDesc": "Seamless clinical continuity across hospitals, private clinics, and diagnostic labs.",
-    "featureMentalHealthTitle": "Mental Health Module",
-    "featureMentalHealthDesc": "Dedicated longitudinal tracking and cognitive wellness monitoring."
+    "badge": "Care that stays connected",
+    "heroTitle": "Your health story, safely in one place",
+    "heroSubtitle": "Keep your health information organized and make it easier for you and your care team to make informed decisions together.",
+    "ctaLogin": "Sign in",
+    "ctaStatus": "Check service status",
+    "featureConsentTitle": "You stay in control",
+    "featureConsentDesc": "Your information is shared with the people you choose, when it is needed.",
+    "featureInteroperableTitle": "Care teams work together",
+    "featureInteroperableDesc": "Bring the right information together so your care feels more connected.",
+    "featureMentalHealthTitle": "Support for your wellbeing",
+    "featureMentalHealthDesc": "Follow your wellbeing over time with thoughtful tools for mental health."
   },
   "login": {
-    "title": "Portal Sign In",
-    "subtitle": "Access your role-based HealthDastaan workspace",
+    "title": "Welcome back",
+    "subtitle": "Sign in to your HealthDastaan account",
     "emailLabel": "Email Address",
     "emailPlaceholder": "name@healthdastaan.com",
     "passwordLabel": "Password",
@@ -44,7 +43,7 @@
     "devMockOrg": "Test as Org Admin",
     "devMockAdmin": "Test as Platform Admin",
     "devMockClear": "Clear Role Cookie",
-    "notice": "Initial setup shell. In production, authentication and consent tokens are validated by the NestJS backend on every API request."
+    "notice": "Your account and health information are kept private."
   },
   "status": {
     "title": "System Health & Connectivity",

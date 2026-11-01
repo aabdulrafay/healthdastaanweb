@@ -26,14 +26,14 @@ export function ClinicalTelemetryPreview() {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold tracking-tight text-[#002654] dark:text-[#F1F5F9]">
-                Live Patient Clinical Telemetry
+                A clearer view of your wellbeing
               </span>
               <Badge variant="cleared" className="text-[10px]">
                 Active Feed
               </Badge>
             </div>
             <p className="text-xs text-[#434750] dark:text-[#94A3B8]">
-              Decentralized Health Record • Patient ID:{" "}
+              Your information, brought together • Example profile:{" "}
               <span className="font-mono text-[#006b5f] dark:text-[#0ED2B0]">
                 #HD-PK-8842
               </span>
@@ -63,7 +63,7 @@ export function ClinicalTelemetryPreview() {
                 : "text-[#434750] hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:text-white"
             }`}
           >
-            Consent Contract
+            Your choices
           </button>
           <button
             type="button"
@@ -74,7 +74,7 @@ export function ClinicalTelemetryPreview() {
                 : "text-[#434750] hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:text-white"
             }`}
           >
-            FHIR Topology
+            Connected care
           </button>
         </div>
       </div>
@@ -227,14 +227,14 @@ export function ClinicalTelemetryPreview() {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-[#00875A] dark:text-[#10B981]" />
                 <span className="font-bold text-[#002654] dark:text-white">
-                  Dynamic Patient Consent Contract #CST-2026-981
+                  Your sharing choices
                 </span>
               </div>
-              <Badge variant="cleared">Enforced On Every API Request</Badge>
+              <Badge variant="cleared">Always respected</Badge>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#434750] dark:text-[#CBD5E1]">
-              The patient maintains sovereign data ownership. Access permissions are
-              verified cryptographically by the NestJS backend on every route.
+              You decide who can see your information. Your choices are checked whenever
+              someone asks to view it.
             </p>
           </div>
 
@@ -265,10 +265,10 @@ export function ClinicalTelemetryPreview() {
 
             <div className="rounded-lg border border-[rgba(11,60,120,0.08)] bg-white p-3.5 dark:border-[#1E3046] dark:bg-[#162436]">
               <div className="text-xs font-semibold text-[#002654] dark:text-white">
-                AI Inference Analytics
+                Wellbeing insights
               </div>
               <div className="mt-1 flex items-center justify-between">
-                <span className="text-xs text-[#737781]">Cognitive Engine</span>
+                <span className="text-xs text-[#737781]">HealthDastaan</span>
                 <Badge variant="cleared" className="text-[10px]">
                   Granular
                 </Badge>
@@ -278,27 +278,27 @@ export function ClinicalTelemetryPreview() {
         </div>
       )}
 
-      {/* Tab 3: FHIR Topology */}
+      {/* Tab 3: Connected care */}
       {activeTab === "fhir" && (
         <div className="mt-6 space-y-4">
           <div className="rounded-xl border border-[rgba(11,60,120,0.12)] bg-[#f7f9ff] p-4 dark:border-[#1E3046] dark:bg-[#162436]">
             <div className="flex items-center gap-2">
               <GitFork className="h-5 w-5 text-[#00A896]" />
               <span className="font-bold text-[#002654] dark:text-white">
-                Federated Health Interoperability Node (FHIR R4)
+                Connected care partners
               </span>
             </div>
             <p className="mt-2 text-xs text-[#434750] dark:text-[#CBD5E1]">
-              Standardized clinical data structures mapped between provincial hospital
-              networks, private diagnostic labs, and patient mobile nodes.
+              Bring information together across the hospitals, clinics, and services that
+              support your care.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[rgba(11,60,120,0.08)] bg-white p-3.5 text-xs text-[#434750] dark:border-[#1E3046] dark:bg-[#111C2A] dark:text-[#CBD5E1]">
             <span className="font-mono font-semibold text-[#002654] dark:text-white">
-              GET /v1/health/fhir/metadata
+              Your care network
             </span>
-            <Badge variant="tracking">Conformance Statement Verified</Badge>
+            <Badge variant="tracking">Ready to work together</Badge>
           </div>
         </div>
       )}

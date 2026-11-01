@@ -8,3 +8,5 @@ export interface ClinicDepartmentSummary {
   staffCount: number;
   fhirNodeActive: boolean;
 }
+export { orgService } from "./org-service";
+export type { ApiClient, Organization, OrganizationDetail } from "./org-contracts";

@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Clinical Vitality Color System */
@@ -62,8 +63,7 @@
   --brand-button-gradient: linear-gradient(135deg, #0b3c78 0%, #00a896 100%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+.dark {
     --background: #0b131e;
     --on-background: #f1f5f9;
     --surface: #0b131e;
@@ -76,7 +76,6 @@
     --on-surface-variant: #cbd5e1;
     --shadow-level-1: 0 4px 12px rgba(0, 0, 0, 0.3);
     --shadow-level-2: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
-  }
 }
 
 body {
@@ -90,6 +89,34 @@ body {
     Roboto,
     sans-serif;
   letter-spacing: -0.01em;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: rgba(0, 168, 150, 0.22);
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 3px solid rgba(0, 168, 150, 0.45);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom Clinical Vitality Utilities */

@@ -7,11 +7,10 @@
 
 HealthDastaan is an open-source, federated **Personal Health Record (PHR)** platform with an integrated mental-health telemetry module.
 
-This repository contains the **single Next.js web application** that hosts three distinct role-based portals on one domain:
+This repository contains the **single Next.js web application** that hosts two live role-based portals on one domain:
 
 - **Clinicians & Specialists**: `/doctor`
 - **Healthcare Organizations & Clinics**: `/org`
-- **Platform Superadmins & Auditors**: `/admin`
 
 > [!IMPORTANT]
 > **Single Source of Truth**: The NestJS backend (API at `/v1`, production host `api.healthdastaan.com`) is the sole cryptographic authority. Any browser UI hiding of menus or route redirects is for user convenience only; the backend verifies identity, cryptographic tokens, role privileges, and patient consent contracts on **every single request**.
@@ -24,10 +23,8 @@ This repository contains the **single Next.js web application** that hosts three
 | :-------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------- |
 | `/`             | Branded public landing page with CTAs and portal links                       | Public                                                |
 | `/login`        | Authentication form shell with client validation (`react-hook-form` + `zod`) | Public (with dev mock quick-switch)                   |
-| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Role: `doctor` (mocked in dev via `mock_role` cookie) |
-| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Role: `org` (mocked in dev via `mock_role` cookie)    |
-| `/admin`        | Superadmin console (audit trails, cluster metrics, 2FA notice)               | Role: `admin` (mocked in dev via `mock_role` cookie)  |
-| `/status`       | End-to-end diagnostic probe calling backend `GET /v1/health`                 | Public                                                |
+| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Live backend role: `doctor` |
+| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Live backend role: `org` |
 | `/unauthorized` | 403 access restricted page with role guidance                                | Public                                                |
 | `/*` (404)      | Custom not-found error page                                                  | Public                                                |
 
@@ -52,7 +49,6 @@ healthdastaanweb/
 │   │   ├── doctor/            # Clinician layout & dashboard
 │   │   ├── org/               # Hospital/Clinic admin layout & dashboard
 │   │   ├── login/             # Login shell page
-│   │   ├── status/            # /status live health diagnostic probe
 │   │   ├── unauthorized/      # 403 unauthorized page
 │   │   ├── layout.tsx         # Root layout with dynamic <html dir="rtl|ltr">
 │   │   ├── not-found.tsx      # 404 handler
@@ -148,7 +144,7 @@ npm run docker:up
 # Or: docker compose up --build -d
 ```
 
-Visit **http://localhost:3001** to view the application. Visit **http://localhost:3001/status** to observe backend connectivity.
+Visit **http://localhost:3001** to view the application.
 
 To stop:
 
@@ -166,17 +162,12 @@ npm run docker:dev
 
 ---
 
-## 🔒 Developer Mock Roles & Authentication
+## 🔒 Live Authentication
 
-Since this is the initial setup phase without real patient data:
-
-1. Open `/login`.
-2. Enter any valid email and 6+ character password, OR click one of the **Developer Fast-Track** buttons:
-   - **Test as Doctor**: sets `mock_role=doctor` cookie and navigates to `/doctor`.
-   - **Test as Org Admin**: sets `mock_role=org` cookie and navigates to `/org`.
-   - **Test as Platform Admin**: sets `mock_role=admin` cookie and navigates to `/admin`.
-3. If you attempt to access `/doctor` without the cookie, `middleware.ts` and the server-side layout assertion will redirect to `/unauthorized`.
-4. Click **Sign Out** in the sidebar to clear the role cookie.
+1. Open `/login` and sign in with an account registered by the backend.
+2. The backend response determines whether the account enters the Doctor or Organization portal.
+3. Unauthenticated users are redirected away from protected routes by `middleware.ts` and the server-side layout assertion.
+4. Click **Sign Out** in the sidebar to end the current session.
 
 ---
 

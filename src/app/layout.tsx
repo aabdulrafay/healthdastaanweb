@@ -8,6 +8,11 @@ export const metadata: Metadata = {
   title: "HealthDastaan | Personal Health Record & Mental Health Platform",
   description:
     "Interoperable personal health record platform with consent-driven access and integrated mental health analytics.",
+  icons: {
+    icon: "/favicon.ico",
+    shortcut: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

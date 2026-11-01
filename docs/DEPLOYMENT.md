@@ -6,11 +6,10 @@ This document describes the production and staging deployment topology for the *
 
 ## 1. Architectural Topology Overview
 
-HealthDastaan Web is packaged as a single Next.js application (App Router) serving three role-based portals on one domain:
+HealthDastaan Web is packaged as a single Next.js application (App Router) serving two live professional workspaces on one domain:
 
-- `/doctor`: Healthcare providers & mental-health specialists
-- `/org`: Clinic & hospital administrators
-- `/admin`: Platform superadmins & compliance auditors
+- `/doctor`: Healthcare providers and specialists
+- `/org`: Clinic and hospital organizations
 
 ### Domain Routing
 
@@ -19,7 +18,7 @@ HealthDastaan Web is packaged as a single Next.js application (App Router) servi
 - **Backend API**: `https://api.healthdastaan.com` (NestJS backend API repository)
 
 > [!NOTE]
-> **Future Subdomain Evolution**: The platform superadmin area (`/admin`) may later be routed to `admin.healthdastaan.com`. However, all application routing remains path-based internally (`/admin`) to maintain unified state management, unified i18n configurations, and simplified single-container orchestration.
+> The website intentionally exposes only Doctor and Organization workspaces. Backend administrative endpoints remain backend-only and are not represented by a web portal.
 
 ```
                               +-------------------------+
