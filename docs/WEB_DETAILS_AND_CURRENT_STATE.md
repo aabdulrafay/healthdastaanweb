@@ -104,12 +104,12 @@ The frontend may hide navigation or redirect for user experience, but every sens
 
 ### 3.2 Transport and URL rules
 
-| Context | Configuration | Expected use |
-|---|---|---|
-| Browser/client code | `NEXT_PUBLIC_API_BASE_URL` | Publicly reachable backend URL |
-| Next.js server code | `INTERNAL_API_BASE_URL` | Docker-network backend URL |
-| Backend API version | `/v1` | Use the backend’s versioned route convention consistently |
-| Correlation | `X-Request-Id` | Send a request ID and preserve the response ID in errors |
+| Context             | Configuration              | Expected use                                              |
+| ------------------- | -------------------------- | --------------------------------------------------------- |
+| Browser/client code | `NEXT_PUBLIC_API_BASE_URL` | Publicly reachable backend URL                            |
+| Next.js server code | `INTERNAL_API_BASE_URL`    | Docker-network backend URL                                |
+| Backend API version | `/v1`                      | Use the backend’s versioned route convention consistently |
+| Correlation         | `X-Request-Id`             | Send a request ID and preserve the response ID in errors  |
 
 `src/lib/config.ts` resolves the internal URL on the server and the public URL in the browser. Do not bypass this helper with hard-coded hosts.
 

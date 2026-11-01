@@ -11,8 +11,7 @@ import { ThemeToggle } from "./ThemeToggle";
 export function PublicHeader() {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isActive = (href: string) =>
-    pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const navLinkClass = (href: string) =>
     `rounded-full px-4 py-2 transition-all duration-300 ${
       isActive(href)
@@ -23,18 +22,50 @@ export function PublicHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur-xl transition-colors duration-500 dark:border-slate-800/80 dark:bg-[#0b131e]/75">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-3" onClick={() => setMobileMenuOpen(false)}>
+        <Link
+          href="/"
+          className="group flex items-center gap-3"
+          onClick={() => setMobileMenuOpen(false)}
+        >
           <BrandEmblem size={38} />
           <div>
-            <span className="text-lg font-extrabold tracking-tight text-[#002654] transition-colors group-hover:text-[#00A896] dark:text-white dark:group-hover:text-[#0ED2B0]">HealthDastaan</span>
-            <span className="block text-[10px] font-bold tracking-[0.16em] text-[#00A896] uppercase">Connected care infrastructure</span>
+            <span className="text-lg font-extrabold tracking-tight text-[#002654] transition-colors group-hover:text-[#00A896] dark:text-white dark:group-hover:text-[#0ED2B0]">
+              HealthDastaan
+            </span>
+            <span className="block text-[10px] font-bold tracking-[0.16em] text-[#00A896] uppercase">
+              Connected care infrastructure
+            </span>
           </div>
         </Link>
         <nav className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-white/70 p-1 text-sm font-semibold text-[#434750] shadow-sm md:flex dark:border-slate-700 dark:bg-slate-900/40 dark:text-[#CBD5E1]">
-          <Link href="/about" aria-current={isActive("/about") ? "page" : undefined} className={navLinkClass("/about")}>About</Link>
-          <Link href="/services" aria-current={isActive("/services") ? "page" : undefined} className={navLinkClass("/services")}>For care teams</Link>
-          <Link href="/mobile-app" aria-current={isActive("/mobile-app") ? "page" : undefined} className={navLinkClass("/mobile-app")}>Mobile app</Link>
-          <Link href="/contact" aria-current={isActive("/contact") ? "page" : undefined} className={navLinkClass("/contact")}>Contact</Link>
+          <Link
+            href="/about"
+            aria-current={isActive("/about") ? "page" : undefined}
+            className={navLinkClass("/about")}
+          >
+            About
+          </Link>
+          <Link
+            href="/services"
+            aria-current={isActive("/services") ? "page" : undefined}
+            className={navLinkClass("/services")}
+          >
+            For care teams
+          </Link>
+          <Link
+            href="/mobile-app"
+            aria-current={isActive("/mobile-app") ? "page" : undefined}
+            className={navLinkClass("/mobile-app")}
+          >
+            Mobile app
+          </Link>
+          <Link
+            href="/contact"
+            aria-current={isActive("/contact") ? "page" : undefined}
+            className={navLinkClass("/contact")}
+          >
+            Contact
+          </Link>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -44,7 +75,8 @@ export function PublicHeader() {
               variant={isActive("/login") ? "secondary" : "default"}
               className="gap-1.5 rounded-full px-4 shadow-lg shadow-[#00A896]/15 transition-transform duration-300 hover:-translate-y-0.5"
             >
-              Sign in<ArrowRight className="h-3.5 w-3.5" />
+              Sign in
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </Link>
           <button

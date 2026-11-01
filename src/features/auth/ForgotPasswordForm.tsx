@@ -39,7 +39,12 @@ export function ForgotPasswordForm() {
       const response = await authService.forgotPassword(data.email);
       setMessage(response.message);
     } catch (requestError) {
-      setError(getUserFacingErrorMessage(requestError, "Password recovery could not be completed."));
+      setError(
+        getUserFacingErrorMessage(
+          requestError,
+          "Password recovery could not be completed."
+        )
+      );
     }
   };
 
@@ -73,7 +78,13 @@ export function ForgotPasswordForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="forgot-email">Email or phone</Label>
-          <Input id="forgot-email" type="text" autoComplete="username" placeholder="you@example.com or +92..." {...register("email")} />
+          <Input
+            id="forgot-email"
+            type="text"
+            autoComplete="username"
+            placeholder="you@example.com or +92..."
+            {...register("email")}
+          />
           {errors.email && (
             <p className="text-xs text-[#BA1A1A]">{errors.email.message}</p>
           )}

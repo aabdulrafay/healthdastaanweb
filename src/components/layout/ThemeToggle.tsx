@@ -11,9 +11,7 @@ function getStoredTheme(): Theme {
     return "light";
   }
 
-  return window.localStorage.getItem("healthdastaan-theme") === "dark"
-    ? "dark"
-    : "light";
+  return window.localStorage.getItem("healthdastaan-theme") === "dark" ? "dark" : "light";
 }
 
 function applyTheme(theme: Theme) {

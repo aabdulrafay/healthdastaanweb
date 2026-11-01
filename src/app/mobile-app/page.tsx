@@ -45,7 +45,9 @@ export default function MobileAppPage() {
               <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 text-left opacity-75 dark:border-slate-700 dark:bg-[#111C2A]">
                 <Download className="h-6 w-6" />
                 <span>
-                  <span className="block text-[10px] font-semibold uppercase">Coming soon on</span>
+                  <span className="block text-[10px] font-semibold uppercase">
+                    Coming soon on
+                  </span>
                   <span className="font-bold">Google Play</span>
                 </span>
               </div>
@@ -60,7 +62,9 @@ export default function MobileAppPage() {
               className="rounded-3xl border border-[#dbe5f2] bg-white p-7 shadow-sm dark:border-[#1E3046] dark:bg-[#111C2A]"
             >
               <Icon className="h-7 w-7 text-[#00A896] dark:text-[#0ED2B0]" />
-              <h2 className="mt-5 text-xl font-bold text-[#002654] dark:text-white">{title}</h2>
+              <h2 className="mt-5 text-xl font-bold text-[#002654] dark:text-white">
+                {title}
+              </h2>
               <p className="mt-3 text-sm leading-6 text-[#737781] dark:text-[#94A3B8]">
                 {description}
               </p>
@@ -71,7 +75,8 @@ export default function MobileAppPage() {
         <section className="mx-4 mb-20 rounded-3xl bg-[#002654] px-6 py-10 text-center text-white sm:mx-6 lg:mx-auto lg:max-w-6xl">
           <h2 className="text-2xl font-bold">We will let you know when it is ready.</h2>
           <p className="mx-auto mt-3 max-w-xl leading-7 text-[#dbe8ff]">
-            Follow HealthDastaan for updates, or contact us if you would like to hear more.
+            Follow HealthDastaan for updates, or contact us if you would like to hear
+            more.
           </p>
         </section>
       </main>

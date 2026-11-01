@@ -5,6 +5,7 @@ Welcome to **HealthDastaan Web Client**! This document provides a comprehensive 
 ---
 
 ## 📑 Table of Contents
+
 1. [Project Overview & Core Mission](#1-project-overview--core-mission)
 2. [Tech Stack & Key Libraries](#2-tech-stack--key-libraries)
 3. [Core Architectural Concepts](#3-core-architectural-concepts)
@@ -47,19 +48,19 @@ This web application repository (`healthdastaanweb`) is a **single Next.js front
 
 ## 2. Tech Stack & Key Libraries
 
-| Category | Technology | Version | Purpose |
-| :--- | :--- | :--- | :--- |
-| **Framework** | [Next.js](https://nextjs.org/) (App Router) | `16.4.3` | React full-stack framework with Server & Client components |
-| **Core UI** | [React](https://react.dev/) & React-DOM | `19.3.0` | Modern component library with actions & transitions |
-| **Language** | TypeScript | `^5` | Strict static typing across components, APIs, and models |
-| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) | `^4.3.3` | Utility-first CSS with CSS variables and clinical design tokens |
-| **Icons** | [Lucide React](https://lucide.dev/) | `^1.61.0` | Comprehensive medical & UI icon set |
-| **Internationalization** | [next-intl](https://next-intl-docs.vercel.app/) | `^4.14.9` | English (LTR) and Urdu (RTL) language catalog management |
-| **Forms & Validation** | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) | `^7.91` / `^3.25` | Schema-driven form handling and error validation |
-| **CSS Utilities** | `clsx` + `tailwind-merge` | `^2.1` / `^3.7` | Safe conflict-free class combining (`cn()` helper) |
-| **Unit Testing** | [Vitest](https://vitest.dev/) + React Testing Library | `^5.0` / `^16.3` | Fast unit & component testing |
-| **E2E Testing** | [Playwright](https://playwright.dev/) | `^1.64` | Browser automation & smoke testing across all routes |
-| **Containerization** | Docker & Docker Compose | Multi-stage | Production standalone runner & hot-reload dev containers |
+| Category                 | Technology                                                                | Version           | Purpose                                                         |
+| :----------------------- | :------------------------------------------------------------------------ | :---------------- | :-------------------------------------------------------------- |
+| **Framework**            | [Next.js](https://nextjs.org/) (App Router)                               | `16.4.3`          | React full-stack framework with Server & Client components      |
+| **Core UI**              | [React](https://react.dev/) & React-DOM                                   | `19.3.0`          | Modern component library with actions & transitions             |
+| **Language**             | TypeScript                                                                | `^5`              | Strict static typing across components, APIs, and models        |
+| **Styling**              | [Tailwind CSS v4](https://tailwindcss.com/)                               | `^4.3.3`          | Utility-first CSS with CSS variables and clinical design tokens |
+| **Icons**                | [Lucide React](https://lucide.dev/)                                       | `^1.61.0`         | Comprehensive medical & UI icon set                             |
+| **Internationalization** | [next-intl](https://next-intl-docs.vercel.app/)                           | `^4.14.9`         | English (LTR) and Urdu (RTL) language catalog management        |
+| **Forms & Validation**   | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) | `^7.91` / `^3.25` | Schema-driven form handling and error validation                |
+| **CSS Utilities**        | `clsx` + `tailwind-merge`                                                 | `^2.1` / `^3.7`   | Safe conflict-free class combining (`cn()` helper)              |
+| **Unit Testing**         | [Vitest](https://vitest.dev/) + React Testing Library                     | `^5.0` / `^16.3`  | Fast unit & component testing                                   |
+| **E2E Testing**          | [Playwright](https://playwright.dev/)                                     | `^1.64`           | Browser automation & smoke testing across all routes            |
+| **Containerization**     | Docker & Docker Compose                                                   | Multi-stage       | Production standalone runner & hot-reload dev containers        |
 
 ---
 
@@ -68,27 +69,35 @@ This web application repository (`healthdastaanweb`) is a **single Next.js front
 Your friend implemented several key architectural patterns to ensure this project runs smoothly in production and development:
 
 ### Unified Multi-Portal Architecture
+
 Instead of building three separate web applications, all three roles (`/doctor`, `/org`, `/admin`) are hosted in one single Next.js project. Each portal has its own layout (`src/app/doctor/layout.tsx`, `src/app/org/layout.tsx`, `src/app/admin/layout.tsx`) that wraps pages with a customized sidebar, role badges, and security checks.
 
 ### Single Source of Truth (Backend Authority)
+
 The frontend's route guards (`middleware.ts` and `assertPortalRole`) are strictly for **user experience and navigation convenience**.
+
 - **Important:** The NestJS backend (running at `/v1` or `api.healthdastaan.com`) is the ultimate cryptographic authority.
 - Even if a user bypasses client navigation, the backend will verify JWT tokens, permissions, and patient consent contracts on **every single API request**.
 
 ### Dual-URL System (Browser vs. Docker SSR)
+
 When Next.js runs inside a Docker container, it needs two different URLs to talk to the backend:
+
 1. `NEXT_PUBLIC_API_BASE_URL`: Used by client-side JavaScript executing in the user's browser (e.g. `http://localhost:3000` or `https://api.healthdastaan.com`). The browser cannot access Docker network names.
 2. `INTERNAL_API_BASE_URL`: Used by Server Components, Route Handlers, and SSR code running inside the container. It communicates directly over the Docker network bridge (e.g. `http://backend:3000`).
-The helper `getApiBaseUrl()` in `src/lib/config.ts` automatically switches between these based on whether code runs in the browser or on the server.
+   The helper `getApiBaseUrl()` in `src/lib/config.ts` automatically switches between these based on whether code runs in the browser or on the server.
 
 ### Developer Mock Role & Auth System
+
 Because the full NestJS authentication module is still being connected:
+
 - The login page (`/login`) includes **Developer Fast-Track** buttons.
 - Clicking **"Test as Doctor"**, **"Test as Org Admin"**, or **"Test as Platform Admin"** sets a `mock_role` cookie (`doctor`, `org`, or `admin`).
 - The middleware and portal layouts check this cookie to let you immediately view and develop the dashboards without needing live backend user accounts.
 - Signing out clears this cookie.
 
 ### Internationalization (i18n) & RTL Layout
+
 - The app supports English (`en`) and Urdu (`ur`).
 - When switching to Urdu, the top `<html>` tag automatically changes to `dir="rtl"`, flipping layouts correctly for right-to-left reading.
 - The language preference is saved in the `NEXT_LOCALE` cookie.
@@ -149,11 +158,13 @@ Because the full NestJS authentication module is still being connected:
 ### Source Code Deep Dive (`src/`)
 
 #### [`src/middleware.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/middleware.ts)
+
 - Edge-level middleware executing before requests reach page handlers.
 - Intercepts paths starting with `/doctor`, `/org`, and `/admin`.
 - Checks for the `mock_role` cookie. If the user does not have the required role, redirects to `/unauthorized?required=[role]&current=[role]`.
 
 #### [`src/types/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/types/index.ts)
+
 - `index.ts`: Central TypeScript interfaces:
   - `UserRole`: `"doctor" | "org" | "admin"`
   - `UserSession`: User object shape (`id`, `email`, `name`, `role`, `organizationId`)
@@ -162,6 +173,7 @@ Because the full NestJS authentication module is still being connected:
   - `NavItem`: Navigation items for portal sidebars.
 
 #### [`src/lib/` (Utilities & Client)](#srclib-utilities--client)
+
 - [`config.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/config.ts): Validates environment variables using Zod. Exports `env` and `getApiBaseUrl()`, switching between internal Docker URL and browser public URL.
 - [`api-client.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/api-client.ts): A robust typed fetch wrapper:
   - Automatically attaches `X-Request-Id`, `Content-Type: application/json`, and `Accept: application/json`.
@@ -172,10 +184,13 @@ Because the full NestJS authentication module is still being connected:
 - [`utils.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/utils.ts): Standard `cn(...inputs)` utility combining `clsx` and `tailwind-merge` to resolve conflicting Tailwind classes.
 
 #### [`src/i18n/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/i18n/request.ts)
+
 - `request.ts`: Server-side configuration for `next-intl`. Reads the `NEXT_LOCALE` cookie (defaults to `"en"`), loads `messages/en.json` or `messages/ur.json`, and exports `isRtlLocale()` which identifies Urdu as RTL.
 
 #### [`src/components/ui/` (Design System Primitives)](#srccomponentsui-design-system-primitives)
+
 Custom-built, clean, accessible UI components following Shadcn conventions without external bloat:
+
 - [`button.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/button.tsx): Variants (`default`, `secondary`, `outline`, `ghost`, `destructive`, `gradient`, `link`) and sizes (`sm`, `default`, `lg`, `icon`).
 - [`card.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/card.tsx): Card container with clinical telemetry accent borders (`cleared` green, `monitoring` teal, `attention` navy, `critical` red).
 - [`badge.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/badge.tsx): Status pills (`primary`, `secondary`, `outline`, `cleared`, `monitoring`, `attention`, `critical`).
@@ -185,11 +200,13 @@ Custom-built, clean, accessible UI components following Shadcn conventions witho
 - [`brand-emblem.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/brand-emblem.tsx): The official SVG emblem logo for HealthDastaan (shield + medical cross + neural pulses).
 
 #### [`src/components/layout/` & `src/components/landing/`](#srccomponentslayout--srccomponentslanding)
+
 - [`PortalLayout.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/layout/PortalLayout.tsx): The unified master layout for `/doctor`, `/org`, and `/admin`. Includes responsive mobile sidebar, desktop navigation, role indicator badges, user profile dropdown, and sign-out handler.
 - [`LanguageSwitcher.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/layout/LanguageSwitcher.tsx): One-click toggle button between English and Urdu. Sets the `NEXT_LOCALE` cookie and refreshes the page to toggle LTR/RTL layout.
 - [`ClinicalTelemetryPreview.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/landing/ClinicalTelemetryPreview.tsx): An interactive, high-fidelity mock widget displayed on the landing page showing live patient telemetry, consent status, and FHIR interoperability records.
 
 #### [`src/features/` (Domain Logic & Forms)](#srcfeatures-domain-logic--forms)
+
 - **`src/features/auth/`**:
   - [`login-schema.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/login-schema.ts): Zod validation schema requiring valid email and min 6-char password.
   - [`auth-service.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/auth-service.ts): Authentication service stub with `login()`, `setDevMockRole()`, and `clearDevMockRole()`. When the backend auth endpoint is ready, you will connect `apiClient.post('/v1/auth/login')` here.
@@ -200,6 +217,7 @@ Custom-built, clean, accessible UI components following Shadcn conventions witho
 - **`src/features/admin/index.ts`**: Admin feature types (`SystemAuditSummary`).
 
 #### [`src/app/` (Next.js App Router Routes)](#srcapp-nextjs-app-router-routes)
+
 - [`layout.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/layout.tsx): Root layout. Dynamically injects `lang={locale}` and `dir={dir}` (`ltr` or `rtl`) into `<html>` and wraps the app with `NextIntlClientProvider`.
 - [`globals.css`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/globals.css): Clinical Vitality design system tokens (Deep Navy `#002654`, Clinical Teal `#00A896`, Emerald `#00875A`, Alert Red `#BA1A1A`), dark mode color variables, and elevation shadows.
 - [`page.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/page.tsx): Main public landing page with header, hero banner, feature highlights, live telemetry preview, and portal entry cards.
@@ -217,6 +235,7 @@ Custom-built, clean, accessible UI components following Shadcn conventions witho
 ## 5. What is Completed vs. What Needs Your Work (Next Steps)
 
 ### ✅ Completed Work (Already in place)
+
 1. **Foundation & Structure**: Complete Next.js 16 App Router setup with TypeScript and Tailwind CSS v4.
 2. **Internationalization & Accessibility**: English + Urdu with dynamic LTR/RTL switching and externalized string catalogs.
 3. **Design System**: Handcrafted UI primitives (`Button`, `Card`, `Badge`, `Input`, `Label`, `Alert`, `BrandEmblem`) with a medical/clinical color palette and dark mode support.
@@ -235,7 +254,7 @@ Here is where you can pick up and continue the work:
 1. **Connect Real Authentication (`src/features/auth/auth-service.ts`)**:
    - Replace the simulated timeout in `authService.login()` with a real call:
      ```ts
-     const res = await apiClient.post<LoginResponse>('/v1/auth/login', credentials);
+     const res = await apiClient.post<LoginResponse>("/v1/auth/login", credentials);
      ```
    - Store the real JWT token and session securely.
 2. **Implement Real Backend API Endpoints for Portals**:
@@ -269,13 +288,17 @@ Adding a new sub-page is straightforward:
 
      return (
        <div className="space-y-6">
-         <h1 className="text-2xl font-extrabold text-[#002654]">Upcoming Consultations</h1>
+         <h1 className="text-2xl font-extrabold text-[#002654]">
+           Upcoming Consultations
+         </h1>
          <Card>
            <CardHeader>
              <CardTitle>Schedule</CardTitle>
            </CardHeader>
            <CardContent>
-             <p className="text-sm text-gray-600">List of scheduled consultations will appear here.</p>
+             <p className="text-sm text-gray-600">
+               List of scheduled consultations will appear here.
+             </p>
            </CardContent>
          </Card>
        </div>
@@ -299,6 +322,7 @@ Adding a new sub-page is straightforward:
 ## 7. Running & Testing the Project
 
 ### Running Locally with Node/npm
+
 ```bash
 # 1. Install dependencies
 npm install
@@ -315,6 +339,7 @@ npm run test:e2e
 ```
 
 ### Running with Docker
+
 ```bash
 # 1. Ensure external shared network exists (needed to connect to NestJS backend)
 docker network create healthdastaan-net
@@ -330,6 +355,7 @@ npm run docker:down
 ```
 
 ### Quick Developer Testing
+
 1. Go to `http://localhost:3000/login`.
 2. Under **Developer Fast-Track Roles**, click:
    - **Test as Doctor** ➡️ Opens `/doctor`
@@ -340,4 +366,4 @@ npm run docker:down
 
 ---
 
-*This document was generated to give you a complete, clear understanding of everything built so far. You are now ready to extend the application with confidence!*
+_This document was generated to give you a complete, clear understanding of everything built so far. You are now ready to extend the application with confidence!_

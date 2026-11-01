@@ -62,29 +62,40 @@ export function clearSession(): void {
 export async function refreshSession(): Promise<boolean> {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return false;
-  const requestId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : `refresh_${Date.now()}`;
+  const requestId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `refresh_${Date.now()}`;
   try {
-    const response = await fetch(`${getApiBaseUrl().replace(/\/+$/, "")}/v1/auth/refresh`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "X-Request-Id": requestId,
-      },
-      body: JSON.stringify({ refreshToken }),
-    });
+    const response = await fetch(
+      `${getApiBaseUrl().replace(/\/+$/, "")}/v1/auth/refresh`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-Request-Id": requestId,
+        },
+        body: JSON.stringify({ refreshToken }),
+      }
+    );
     if (!response.ok) {
       clearSession();
       return false;
     }
-    const data = (await response.json()) as { accessToken?: string; refreshToken?: string };
+    const data = (await response.json()) as {
+      accessToken?: string;
+      refreshToken?: string;
+    };
     if (!data.accessToken || !data.refreshToken) {
       clearSession();
       return false;
     }
-    saveSession({ accessToken: data.accessToken, refreshToken: data.refreshToken, user: getStoredUser() });
+    saveSession({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+      user: getStoredUser(),
+    });
     return true;
   } catch {
     clearSession();
