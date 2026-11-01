@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/card";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { getTranslations } from "next-intl/server";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { PublicFooter } from "@/components/layout/PublicFooter";
 
 export default async function UnauthorizedPage({
   searchParams,
@@ -20,7 +22,9 @@ export default async function UnauthorizedPage({
   const params = await searchParams;
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--surface)] p-4">
+    <div className="flex min-h-screen flex-col overflow-hidden bg-[var(--surface)]">
+      <PublicHeader />
+      <main className="relative flex flex-1 items-center justify-center p-4">
       {/* Background radial glow */}
       <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-red-400/10 blur-3xl" />
 
@@ -78,6 +82,8 @@ export default async function UnauthorizedPage({
           </p>
         </CardContent>
       </Card>
+      </main>
+      <PublicFooter />
     </div>
   );
 }

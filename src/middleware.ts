@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 /**
- * Shared Role-Guard Middleware (Stub)
+ * Shared role route guard.
  *
  * IMPORTANT SECURITY & ARCHITECTURAL NOTE:
  * This middleware and the layout guards are provided for UI navigation convenience ONLY.
@@ -13,34 +13,32 @@ import type { NextRequest } from "next/server";
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const mockRoleCookie = request.cookies.get("mock_role")?.value;
+  const portalRole = request.cookies.get("portal_role")?.value;
+
+  // Keep onboarding URLs aligned with the workspace that owns each account type.
+  if (pathname === "/doctor/signup") {
+    return NextResponse.rewrite(new URL("/signup", request.url));
+  }
+  if (pathname === "/org/signup") {
+    return NextResponse.rewrite(new URL("/organization/register", request.url));
+  }
 
   // Protect /doctor portal
   if (pathname.startsWith("/doctor")) {
-    if (mockRoleCookie !== "doctor") {
+    if (portalRole !== "doctor") {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "doctor");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
+      unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
 
   // Protect /org portal
   if (pathname.startsWith("/org")) {
-    if (mockRoleCookie !== "org") {
+    if (portalRole !== "org") {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "org");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
-      return NextResponse.redirect(unauthorizedUrl);
-    }
-  }
-
-  // Protect /admin portal
-  if (pathname.startsWith("/admin")) {
-    if (mockRoleCookie !== "admin") {
-      const unauthorizedUrl = new URL("/unauthorized", request.url);
-      unauthorizedUrl.searchParams.set("required", "admin");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
+      unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
@@ -54,7 +52,5 @@ export const config = {
     "/doctor/:path*",
     "/org",
     "/org/:path*",
-    "/admin",
-    "/admin/:path*",
   ],
 };

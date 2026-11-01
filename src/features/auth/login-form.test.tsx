@@ -7,7 +7,7 @@ describe("LoginForm Validation", () => {
   it("renders the login form fields and submit button", () => {
     render(<LoginForm />);
 
-    expect(screen.getByLabelText(/Email Address/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Email or phone/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^Sign In$/i })).toBeInTheDocument();
   });
@@ -19,35 +19,33 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Email is required/i)).toBeInTheDocument();
+      expect(screen.getByText(/Enter your email or phone number/i)).toBeInTheDocument();
       expect(
-        screen.getByText(/Password must be at least 6 characters long/i)
+        screen.getByText(/Password must be at least 8 characters long/i)
       ).toBeInTheDocument();
     });
   });
 
-  it("validates invalid email format", async () => {
+  it("accepts a professional phone or email identifier", async () => {
     render(<LoginForm />);
 
-    const emailInput = screen.getByLabelText(/Email Address/i);
+    const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
     const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
 
-    fireEvent.change(emailInput, { target: { value: "not-an-email" } });
+    fireEvent.change(emailInput, { target: { value: "+923001234567" } });
     fireEvent.change(passwordInput, { target: { value: "secret123" } });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Please provide a valid email address/i)
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/email or phone number/i)).not.toBeInTheDocument();
     });
   });
 
-  it("validates short password less than 6 characters", async () => {
+  it("validates short password less than 8 characters", async () => {
     render(<LoginForm />);
 
-    const emailInput = screen.getByLabelText(/Email Address/i);
+    const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
     const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
 
@@ -57,7 +55,7 @@ describe("LoginForm Validation", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Password must be at least 6 characters long/i)
+        screen.getByText(/Password must be at least 8 characters long/i)
       ).toBeInTheDocument();
     });
   });
@@ -67,7 +65,7 @@ describe("LoginForm Validation", () => {
 
     render(<LoginForm />);
 
-    const emailInput = screen.getByLabelText(/Email Address/i);
+    const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
     const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
 

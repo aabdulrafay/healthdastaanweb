@@ -1,72 +1,128 @@
+import { apiClient } from "@/lib/api-client";
 import { UserRole, UserSession } from "@/types";
+import {
+  clearSession,
+  getRefreshToken,
+  saveSession,
+  StoredUser,
+} from "./session-store";
 import { LoginFormData } from "./login-schema";
 
-export interface LoginResult {
-  success: boolean;
-  user?: UserSession;
-  token?: string;
-  error?: string;
+export interface AuthResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: StoredUser;
 }
 
-/**
- * HealthDastaan Authentication Service Stub
- *
- * IMPORTANT SECURITY NOTE:
- * This is an initial setup stub. Real authentication, session verification,
- * and role-based consent enforcement are strictly validated by the NestJS backend
- * (/v1/auth/login) on every API request.
- */
+export interface PractitionerRegistration {
+  nationality_code: string;
+  registrationCountry?: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  password: string;
+  gender?: string;
+  registrationNumber: string;
+  registrationAuthority?: string;
+  category: string;
+  qualification?: string;
+  bio?: string;
+  acceptedTerms: boolean;
+}
+
+export interface OrganizationRegistration {
+  name: string;
+  type_code: "hospital" | "clinic" | "laboratory" | "other";
+  official_email: string;
+  phone: string;
+  address?: string;
+  registration_number?: string;
+  admin_full_name: string;
+  admin_email: string;
+  admin_phone?: string;
+  admin_password: string;
+  nationality_code: string;
+}
+
+function toUserSession(user: StoredUser): UserSession {
+  const role: UserRole = user.roles.includes("practitioner")
+    ? "doctor"
+    : user.roles.includes("org_staff") || user.roles.includes("owner")
+      ? "org"
+      : (() => {
+          throw new Error("This account does not have a supported Doctor or Organization role.");
+        })();
+  return {
+    id: user.id,
+    email: user.email ?? "",
+    name: user.fullName ?? user.email ?? "HealthDastaan user",
+    role,
+    roles: user.roles,
+    organizationId: user.organizationId,
+  };
+}
+
 export const authService = {
-  /**
-   * TODO: Connect to backend POST /v1/auth/login when auth module is implemented.
-   * Expected payload: { email, password }
-   * Expected response: { accessToken, user: { id, email, role, ... } }
-   */
-  async login(credentials: LoginFormData): Promise<LoginResult> {
-    // Simulated latency
-    await new Promise((resolve) => setTimeout(resolve, 400));
+  async login(credentials: LoginFormData): Promise<{ success: boolean; user?: UserSession; error?: string }> {
+    const response = await apiClient<AuthResponse>("/v1/auth/login", {
+      method: "POST",
+      body: { identifier: credentials.email, password: credentials.password, platform: "web" },
+    });
+    saveSession(response);
+    return { success: true, user: toUserSession(response.user) };
+  },
 
-    // TODO: Replace this stub with real apiClient.post<LoginResponse>('/v1/auth/login', credentials)
-    console.info(
-      "[AuthService Stub] Login requested for:",
-      credentials.email,
-      "TODO: Connect to NestJS /v1/auth/login"
+  async registerPractitioner(data: PractitionerRegistration) {
+    return apiClient<{ userId: string; roles: string[]; message: string }>(
+      "/v1/auth/register/practitioner",
+      { method: "POST", body: data }
     );
-
-    // Provide a mocked doctor session for initial developer verification
-    const mockRole: UserRole = credentials.email.includes("admin")
-      ? "admin"
-      : credentials.email.includes("org")
-        ? "org"
-        : "doctor";
-
-    return {
-      success: true,
-      token: "mock-jwt-token-initial-setup-only",
-      user: {
-        id: "usr_mock_123",
-        email: credentials.email,
-        name: "Dr. Developer (Mock)",
-        role: mockRole,
-      },
-    };
   },
 
-  /**
-   * Dev-only helper: writes mock_role cookie for local UI portal testing.
-   */
-  setDevMockRole(role: UserRole): void {
+  async registerOrganization(data: OrganizationRegistration) {
+    return apiClient<{ organization: { id: string; status: string; name: string }; message: string }>(
+      "/v1/organizations/register",
+      { method: "POST", body: data }
+    );
+  },
+
+  async verifyOtp(userId: string, code: string, purpose: "verify_account" | "reset_password") {
+    return apiClient<{ message: string }>("/v1/auth/verify-otp", {
+      method: "POST",
+      body: { userId, code, purpose },
+    });
+  },
+
+  async forgotPassword(identifier: string) {
+    return apiClient<{ message: string }>("/v1/auth/forgot-password", {
+      method: "POST",
+      body: { identifier },
+    });
+  },
+
+  async resetPassword(userId: string, code: string, newPassword: string) {
+    return apiClient<{ message: string }>("/v1/auth/reset-password", {
+      method: "POST",
+      body: { userId, code, newPassword },
+    });
+  },
+
+  async me() {
+    return apiClient<StoredUser>("/v1/auth/me");
+  },
+
+  async logout() {
+    const refreshToken = getRefreshToken();
+    if (refreshToken) {
+      await apiClient("/v1/auth/logout", { method: "POST", body: { refreshToken } }).catch(() => undefined);
+    }
+    clearSession();
+  },
+
+  setPortalRole(role: UserRole): void {
     if (typeof document !== "undefined") {
-      document.cookie = `mock_role=${role}; path=/; max-age=86400; SameSite=Lax`;
+      document.cookie = `portal_role=${role}; path=/; max-age=604800; SameSite=Lax`;
     }
   },
 
-  /**
-   * Dev-only helper: clears mock_role cookie.
-   */
-  clearDevMockRole(): void {
-    if (typeof document !== "undefined") {
-      document.cookie = "mock_role=; path=/; max-age=0; SameSite=Lax";
-    }
-  },
 };
