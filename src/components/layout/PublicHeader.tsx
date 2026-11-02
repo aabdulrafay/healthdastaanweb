@@ -28,7 +28,10 @@ export function PublicHeader() {
     router.refresh();
   };
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`);
   const navLinkClass = (href: string) =>
     `rounded-full px-4 py-2 transition-all duration-300 ${
       isActive(href)
@@ -62,6 +65,13 @@ export function PublicHeader() {
           </div>
         </Link>
         <nav className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-white/70 p-1 text-sm font-semibold text-[#434750] shadow-sm md:flex dark:border-slate-700 dark:bg-slate-900/40 dark:text-[#CBD5E1]">
+          <Link
+            href="/"
+            aria-current={isActive("/") ? "page" : undefined}
+            className={navLinkClass("/")}
+          >
+            Home
+          </Link>
           <Link
             href="/about"
             aria-current={isActive("/about") ? "page" : undefined}
@@ -141,6 +151,7 @@ export function PublicHeader() {
         <nav className="border-t border-slate-200/70 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl md:hidden dark:border-slate-800 dark:bg-[#0b131e]/95">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 text-sm font-semibold">
             {[
+              ["/", "Home"],
               ["/about", "About"],
               ["/services", "For care teams"],
               ["/mobile-app", "Mobile app"],

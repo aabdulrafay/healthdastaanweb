@@ -7,6 +7,7 @@ test.describe("HealthDastaan Platform Smoke Tests", () => {
     // Verify brand presence
     await expect(page.getByText("HealthDastaan").first()).toBeVisible();
 
+    await expect(page.getByRole("link", { name: /^Home$/i }).first()).toBeVisible();
     await expect(
       page.getByRole("link", { name: /For care teams/i }).first()
     ).toBeVisible();

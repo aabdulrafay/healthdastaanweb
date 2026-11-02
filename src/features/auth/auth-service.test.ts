@@ -265,7 +265,7 @@ describe("Auth Service & Role Resolution", () => {
         refreshToken: "refresh-token-adm",
         user: {
           id: "adm-123",
-          email: "superadmin@healthdastaan.com",
+          email: "superadmintest@healthdastaan.com",
           fullName: "Platform Admin",
           roles: ["admin"],
           status: "active" as const,
@@ -276,7 +276,7 @@ describe("Auth Service & Role Resolution", () => {
       vi.mocked(apiClient).mockResolvedValueOnce(mockLoginResponse);
 
       const result = await authService.login({
-        email: "superadmin@healthdastaan.com",
+        email: "superadmintest@healthdastaan.com",
         password: "adminPassword123!",
       });
 

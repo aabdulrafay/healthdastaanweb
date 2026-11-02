@@ -21,6 +21,9 @@ export function PublicFooter() {
             Explore
           </p>
           <div className="mt-4 flex flex-col gap-3 text-sm text-[#434750] dark:text-[#CBD5E1]">
+            <Link href="/" className="transition-colors hover:text-[#00A896]">
+              Home
+            </Link>
             <Link href="/about" className="transition-colors hover:text-[#00A896]">
               About
             </Link>
