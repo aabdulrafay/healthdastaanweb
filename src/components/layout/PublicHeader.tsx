@@ -7,12 +7,14 @@ import { useState, useSyncExternalStore } from "react";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
+import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
 
 export function PublicHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const activeRole = useSyncExternalStore(
     subscribeAuth,
     () => authService.getPortalRole(),
@@ -105,7 +107,7 @@ export function PublicHeader() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={handleSignOut}
+                onClick={() => setLogoutModalOpen(true)}
                 className="gap-1.5 rounded-full border-[rgba(186,26,26,0.25)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -169,7 +171,7 @@ export function PublicHeader() {
                 </Link>
                 <button
                   type="button"
-                  onClick={handleSignOut}
+                  onClick={() => setLogoutModalOpen(true)}
                   className="flex items-center gap-2 rounded-xl px-4 py-3 text-start font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.06)]"
                 >
                   <LogOut className="h-4 w-4" />
@@ -192,6 +194,13 @@ export function PublicHeader() {
           </div>
         </nav>
       )}
+
+      <LogoutConfirmDialog
+        open={logoutModalOpen}
+        onOpenChange={setLogoutModalOpen}
+        onConfirm={handleSignOut}
+        roleName={dashboardLabel}
+      />
     </header>
   );
 }

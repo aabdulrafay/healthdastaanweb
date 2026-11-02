@@ -153,9 +153,41 @@ describe("LoginForm Validation", () => {
     fireEvent.click(signOutBtn);
 
     await waitFor(() => {
+      expect(screen.getByText(/Confirm Sign Out/i)).toBeInTheDocument();
+    });
+
+    const confirmSignOutBtn = screen.getByRole("button", {
+      name: /Yes, Sign Out/i,
+    });
+    fireEvent.click(confirmSignOutBtn);
+
+    await waitFor(() => {
       expect(logoutSpy).toHaveBeenCalled();
       expect(screen.getByLabelText(/Email or phone/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
+    });
+  });
+
+  it("activates rate limit cooldown when backend returns 429 too many requests", async () => {
+    vi.spyOn(authService, "login").mockRejectedValueOnce({
+      statusCode: 429,
+      errorCode: "TOO_MANY_REQUESTS",
+      message: "Too many requests. Please try again later.",
+    });
+
+    render(<LoginForm />);
+
+    const emailInput = screen.getByLabelText(/Email or phone/i);
+    const passwordInput = screen.getByLabelText(/Password/i);
+    const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
+
+    fireEvent.change(emailInput, { target: { value: "dr.sarah@clinic.pk" } });
+    fireEvent.change(passwordInput, { target: { value: "SecretPass123!" } });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Rate limit active/i)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Locked/i })).toBeDisabled();
     });
   });
 });

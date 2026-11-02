@@ -31,6 +31,8 @@ type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 export function ForgotPasswordForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submittedIdentifier, setSubmittedIdentifier] = useState<string>("");
+
   const {
     register,
     handleSubmit,
@@ -45,6 +47,13 @@ export function ForgotPasswordForm() {
     setError(null);
     try {
       const response = await authService.forgotPassword(data.email);
+      setSubmittedIdentifier(data.email);
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("hd_password_reset_identifier", data.email);
+        if (response.userId) {
+          window.sessionStorage.setItem("hd_password_reset_userId", response.userId);
+        }
+      }
       setMessage(response.message);
     } catch (requestError) {
       setError(
@@ -80,7 +89,11 @@ export function ForgotPasswordForm() {
             <AlertDescription className="space-y-2 text-xs">
               <p className="font-medium">{message}</p>
               <Link
-                href="/reset-password"
+                href={
+                  submittedIdentifier
+                    ? `/reset-password?identifier=${encodeURIComponent(submittedIdentifier)}`
+                    : "/reset-password"
+                }
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
               >
                 Enter Reset Code Now <ArrowRight className="h-3.5 w-3.5" />

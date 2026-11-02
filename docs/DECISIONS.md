@@ -277,3 +277,17 @@ This document records the architectural and technology decisions made during the
   3. **Zero-Client-Trust & Strict Payload Sanitization**: While the frontend enforces ergonomic client-side validation schemas (via Zod), all authorization, role boundaries, and business rules remain strictly backend-authoritative. Payloads submitted to the backend must be trimmed, sanitized, and stripped of unsupported optional properties to conform to strict backend DTO whitelisting.
   4. **Strict Typing & Error Normalization**: No `any` types permitted in API communications or domain features. All network, parse, and HTTP errors must be normalized through the centralized `ApiError` / `ApiTransportError` pipeline, preserving backend `requestId` correlation without exposing sensitive clinical or token data in UI or browser console logs.
 - **Rationale**: Direct alignment with Backend ADR-021 guarantees high-concurrency responsiveness, prevents unnecessary infrastructure costs, and ensures robust, maintainable, and observable code across developer teams.
+
+---
+
+### DEC-031: Web Role Scoping, OTP-Only Password Reset, Rate Limit Cooldown, and Confirmed Invalidation
+
+- **Date**: November 2026
+- **Context**: Platform admins (`admin`) and patients (`patient`) attempted web portal access, but HealthDastaan Web is strictly reserved for healthcare practitioners (`practitioner`) and facilities (`organization`). Additionally, previous password reset flows exposed raw UUID `userId` inputs to end users, sessions could be accidentally terminated without confirmation, and client-side brute-force lockout was not visually communicated.
+- **Decision**: Implemented five comprehensive authentication and session security enhancements:
+  1. **Strict Two-Role Web Surface**: Login resolves only `doctor` and `org` portal roles. Platform-only administrators are rejected with guidance that administration is managed via dedicated infrastructure; patients are rejected with instructions to download the HealthDastaan mobile app.
+  2. **Confirmed Session Termination & Backend Invalidation**: Any logout trigger (navbar, top bar, sidebar, or login switch account) requires confirmation via `LogoutConfirmDialog`. Upon confirmation, the client calls `POST /v1/auth/logout` sending `{ refreshToken }` with `Authorization: Bearer <accessToken>` to revoke the refresh token in the backend before purging local storage and cookies.
+  3. **OTP-Only Password Recovery**: Users only provide the 6-digit verification code (`#reset-code`) and new password (`#reset-password`). The raw `userId` is managed silently via session/query context and never displayed or required from the user.
+  4. **Active Rate Limit Cooldown**: Enforces a 60-second cooldown timer after 5 consecutive failed attempts or upon receiving HTTP 429 from the backend, disabling the submit button and showing a real-time countdown.
+  5. **Route Access Matrix**: Authenticated users visiting guest auth routes (`/login`, `/signup`, `/doctor/signup`, `/org/signup`, `/forgot-password`, `/reset-password`) are automatically redirected to their active dashboard (`/doctor` or `/org`). Doctor and Organization portals enforce strict role boundaries, blocking cross-portal access.
+- **Rationale**: Protects clinical interfaces, aligns directly with backend security contracts, prevents brute-force credential stuffing, and delivers an enterprise-grade user experience.

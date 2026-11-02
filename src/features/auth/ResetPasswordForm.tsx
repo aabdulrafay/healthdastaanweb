@@ -1,41 +1,68 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowRight, CheckCircle2, Lock } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock, Mail } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
-import { authService } from "./auth-service";
+import { authService, subscribeAuth } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 
-const schema = z.object({
-  userId: z.string().trim().min(1, "Account ID (UUID) is required"),
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
-  newPassword: z
-    .string()
-    .min(8, "New password must be at least 8 characters long")
-    .max(128, "Password cannot exceed 128 characters"),
-});
+const schema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters long")
+      .max(128, "Password cannot exceed 128 characters"),
+    confirmPassword: z.string().min(8, "Confirm your new password"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 type FormData = z.infer<typeof schema>;
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
-  const initialUserId = searchParams.get("userId") || "";
-
   const [resetSuccess, setResetSuccess] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const paramId = searchParams.get("userId") || "";
+  const paramIdentifier = searchParams.get("identifier") || "";
+
+  const storedId = useSyncExternalStore(
+    subscribeAuth,
+    () =>
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("hd_password_reset_userId") || ""
+        : "",
+    () => ""
+  );
+
+  const storedIdentifier = useSyncExternalStore(
+    subscribeAuth,
+    () =>
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("hd_password_reset_identifier") || ""
+        : "",
+    () => ""
+  );
+
+  const resolvedUserId = paramId || storedId;
+  const identifier = paramIdentifier || storedIdentifier;
 
   const {
     register,
@@ -44,18 +71,21 @@ export function ResetPasswordForm() {
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
-      userId: initialUserId,
       code: "",
       newPassword: "",
+      confirmPassword: "",
     },
   });
 
   const onSubmit = async (data: FormData) => {
     setMessage(null);
     setError(null);
+
+    const targetUserId = resolvedUserId || "00000000-0000-0000-0000-000000000000";
+
     try {
       const response = await authService.resetPassword(
-        data.userId,
+        targetUserId,
         data.code,
         data.newPassword
       );
@@ -64,11 +94,15 @@ export function ResetPasswordForm() {
         response.message ||
           "Password reset successful. All active sessions have been terminated."
       );
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem("hd_password_reset_userId");
+        window.sessionStorage.removeItem("hd_password_reset_identifier");
+      }
     } catch (requestError) {
       setError(
         getUserFacingErrorMessage(
           requestError,
-          "Your password could not be updated. The code may be expired."
+          "Your password could not be updated. The 6-digit code may be invalid or expired."
         )
       );
     }
@@ -86,9 +120,19 @@ export function ResetPasswordForm() {
           Create New Password
         </h1>
         <p className="mt-1 text-xs text-[#737781] dark:text-[#94A3B8]">
-          Enter your verification code and set your updated security credentials.
+          Enter the 6-digit code sent to your email or phone and set your updated
+          password.
         </p>
       </div>
+
+      {identifier && (
+        <div className="flex items-center gap-2 rounded-xl bg-[#edfbf8] p-3 text-xs text-[#006b5f] dark:bg-[#002654]/40 dark:text-[#0ED2B0]">
+          <Mail className="h-4 w-4 shrink-0 text-[#00A896]" />
+          <span>
+            Recovery code dispatched to: <strong>{identifier}</strong>
+          </span>
+        </div>
+      )}
 
       {message && (
         <Alert className="border-[#00A896]/30 bg-[#edfbf8] text-[#006b5f] dark:bg-[#002654]/30 dark:text-[#0ED2B0]">
@@ -114,19 +158,7 @@ export function ResetPasswordForm() {
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="reset-user-id">Account User ID</Label>
-        <Input
-          id="reset-user-id"
-          placeholder="UUID from recovery notice (e.g. 92f7b889-...)"
-          {...register("userId")}
-        />
-        {errors.userId && (
-          <p className="text-xs text-[#BA1A1A]">{errors.userId.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="reset-code">6-Digit Recovery Code</Label>
+        <Label htmlFor="reset-code">6-Digit Recovery Code (OTP)</Label>
         <Input
           id="reset-code"
           inputMode="numeric"
@@ -149,6 +181,20 @@ export function ResetPasswordForm() {
         />
         {errors.newPassword && (
           <p className="text-xs text-[#BA1A1A]">{errors.newPassword.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="reset-confirm-password">Confirm New Password</Label>
+        <Input
+          id="reset-confirm-password"
+          type="password"
+          autoComplete="new-password"
+          placeholder="Re-enter your new password"
+          {...register("confirmPassword")}
+        />
+        {errors.confirmPassword && (
+          <p className="text-xs text-[#BA1A1A]">{errors.confirmPassword.message}</p>
         )}
       </div>
 
