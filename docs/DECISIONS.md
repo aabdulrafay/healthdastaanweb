@@ -264,3 +264,16 @@ This document records the architectural and technology decisions made during the
 - **Context**: Practitioner and organization accounts have different registration requirements and should be clearly separated in the public journey.
 - **Decision**: Practitioner registration uses `/doctor/signup` and organization registration uses `/org/signup`. These paths are publicly rewritten to the existing onboarding forms before protected portal layout guards run. Legacy onboarding paths remain compatible but are no longer used in navigation.
 - **Rationale**: Workspace-owned paths reduce confusion, make account intent clear, and prevent public registration pages from being blocked by protected portal layouts.
+
+---
+
+### DEC-030: Code Complexity Analysis, Quality Standards, and Efficient API Utilization (ADR-021 Alignment)
+
+- **Date**: November 2026
+- **Context**: The HealthDastaan web client handles clinical workflows, multi-tenant facility governance, and mission-critical telemetry. Sub-optimal code patterns, duplicate network calls, or client-side trust assumptions introduce performance degradation and security vulnerabilities under high traffic.
+- **Decision**: Enforce strict code quality and API efficiency standards across all web modules:
+  1. **Algorithmic Analysis & Performance**: All code must prioritize $O(1)$ dictionary/map lookups, avoid nested loops over collections, memoize expensive calculations/computations, and prevent unnecessary React component re-renders.
+  2. **Efficient API Utilization**: Feature code must not issue redundant requests or poll unnecessarily. Endpoints must be called with selective parameters, debounced form submissions, in-flight request deduplication, and concurrency-safe token refresh locking to eliminate refresh storms.
+  3. **Zero-Client-Trust & Strict Payload Sanitization**: While the frontend enforces ergonomic client-side validation schemas (via Zod), all authorization, role boundaries, and business rules remain strictly backend-authoritative. Payloads submitted to the backend must be trimmed, sanitized, and stripped of unsupported optional properties to conform to strict backend DTO whitelisting.
+  4. **Strict Typing & Error Normalization**: No `any` types permitted in API communications or domain features. All network, parse, and HTTP errors must be normalized through the centralized `ApiError` / `ApiTransportError` pipeline, preserving backend `requestId` correlation without exposing sensitive clinical or token data in UI or browser console logs.
+- **Rationale**: Direct alignment with Backend ADR-021 guarantees high-concurrency responsiveness, prevents unnecessary infrastructure costs, and ensures robust, maintainable, and observable code across developer teams.

@@ -75,6 +75,15 @@ export function getUserFacingErrorMessage(
     case 401:
       return "Your sign-in details could not be verified.";
     case 403:
+      if (
+        error.message &&
+        (error.message.includes("pending verification") ||
+          error.message.includes("locked") ||
+          error.message.includes("suspended") ||
+          error.message.includes("blocked"))
+      ) {
+        return error.message;
+      }
       return "You do not have permission to do that.";
     case 404:
       return "We could not find what you requested.";
@@ -173,8 +182,8 @@ export async function apiClient<T = unknown>(
 
   const requestId = generateRequestId();
 
-  // Normalize endpoint URL
-  const normalizedBase = baseUrl.replace(/\/+$/, "");
+  // Normalize endpoint URL and prevent duplicate /v1 prefixes
+  const normalizedBase = baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
   const normalizedEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
   const url = new URL(`${normalizedBase}${normalizedEndpoint}`);
 

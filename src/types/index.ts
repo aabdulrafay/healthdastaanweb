@@ -11,6 +11,7 @@ export interface UserSession {
   role: UserRole;
   organizationId?: string;
   roles?: string[];
+  availableRoles?: UserRole[];
 }
 
 /**

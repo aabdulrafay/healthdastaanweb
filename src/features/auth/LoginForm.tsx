@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Lock } from "lucide-react";
+import { AlertCircle, Download, Lock, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,6 +20,8 @@ export function LoginForm() {
   const t = useTranslations("login");
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [patientNotice, setPatientNotice] = useState<string | null>(null);
+
   const {
     register,
     handleSubmit,
@@ -31,11 +33,17 @@ export function LoginForm() {
 
   const onSubmit = async (data: LoginFormData) => {
     setServerError(null);
+    setPatientNotice(null);
     try {
       const result = await authService.login(data);
       if (result.success && result.user) {
         authService.setPortalRole(result.user.role);
         router.push(`/${result.user.role}`);
+      } else if (result.isPatientOnly) {
+        setPatientNotice(
+          result.error ||
+            "Patient accounts access their health records and mental health tools via our mobile app. The web portal is reserved for Doctors and Healthcare Facilities."
+        );
       } else {
         setServerError(result.error || "Authentication failed");
       }
@@ -61,19 +69,54 @@ export function LoginForm() {
             Sign in to your Doctor or Organization workspace.
           </p>
         </div>
+
+        {patientNotice && (
+          <div className="space-y-3 rounded-2xl border-2 border-[#00A896]/40 bg-[#edfbf8] p-4 text-xs text-[#006b5f] dark:bg-[#002654]/40 dark:text-[#0ED2B0]">
+            <div className="flex items-start gap-2.5">
+              <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-[#00A896]" />
+              <div>
+                <p className="text-sm font-bold text-[#002654] dark:text-white">
+                  Patient Account Detected
+                </p>
+                <p className="mt-1 leading-relaxed">{patientNotice}</p>
+              </div>
+            </div>
+            <div className="pt-1">
+              <Link
+                href="/mobile-app"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
+              >
+                <Download className="h-4 w-4" />
+                Download the Mobile App &rarr;
+              </Link>
+            </div>
+          </div>
+        )}
+
         {serverError && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{serverError}</AlertDescription>
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <AlertDescription className="text-xs leading-relaxed">
+              <span>{serverError}</span>
+              {serverError.toLowerCase().includes("verify") && (
+                <Link
+                  href="/verify-otp"
+                  className="mt-1 block font-bold underline hover:opacity-80"
+                >
+                  Verify your OTP code here &rarr;
+                </Link>
+              )}
+            </AlertDescription>
           </Alert>
         )}
+
         <div className="space-y-1.5">
           <Label htmlFor="email">Email or phone</Label>
           <Input
             id="email"
             type="text"
             autoComplete="username"
-            placeholder="you@example.com or +92..."
+            placeholder="you@example.com or +923001234567"
             aria-invalid={!!errors.email}
             {...register("email")}
           />
@@ -81,6 +124,7 @@ export function LoginForm() {
             <p className="text-xs font-semibold text-[#BA1A1A]">{errors.email.message}</p>
           )}
         </div>
+
         <div className="space-y-1.5">
           <Label htmlFor="password">{t("passwordLabel")}</Label>
           <Input
@@ -97,6 +141,7 @@ export function LoginForm() {
             </p>
           )}
         </div>
+
         <Button
           type="submit"
           id="login-submit-button"
@@ -105,14 +150,22 @@ export function LoginForm() {
         >
           {isSubmitting ? t("signingIn") : t("submitButton")}
         </Button>
-        <div className="flex justify-between text-xs font-semibold text-[#006b5f]">
+
+        <div className="flex flex-col gap-2 pt-1 text-xs font-semibold text-[#006b5f] sm:flex-row sm:items-center sm:justify-between">
           <Link href="/forgot-password" className="hover:underline">
             Forgot password?
           </Link>
-          <Link href="/doctor/signup" className="hover:underline">
-            Register as a practitioner
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/doctor/signup" className="hover:underline">
+              Doctor join
+            </Link>
+            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <Link href="/org/signup" className="hover:underline">
+              Hospital / Clinic join
+            </Link>
+          </div>
         </div>
+
         <div className="flex items-center gap-2 rounded-lg bg-[#edf4ff] p-3 text-[11px] leading-relaxed text-[#1f3d6b] dark:bg-[#162436] dark:text-[#abc7fe]">
           <Lock className="h-4 w-4 shrink-0 text-[#00A896]" />
           <span>{t("notice")}</span>
