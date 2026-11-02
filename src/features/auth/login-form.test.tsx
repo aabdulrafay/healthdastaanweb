@@ -80,4 +80,27 @@ describe("LoginForm Validation", () => {
       });
     });
   });
+
+  it("displays patient mobile app prompt when a patient-only account logs in", async () => {
+    vi.spyOn(authService, "login").mockResolvedValueOnce({
+      success: false,
+      isPatientOnly: true,
+      error: "Patient accounts access their health records via our mobile app.",
+    });
+
+    render(<LoginForm />);
+
+    const emailInput = screen.getByLabelText(/Email or phone/i);
+    const passwordInput = screen.getByLabelText(/Password/i);
+    const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
+
+    fireEvent.change(emailInput, { target: { value: "patient@example.com" } });
+    fireEvent.change(passwordInput, { target: { value: "password123" } });
+    fireEvent.click(submitBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Patient Account Detected/i)).toBeInTheDocument();
+      expect(screen.getByText(/Download the Mobile App/i)).toBeInTheDocument();
+    });
+  });
 });

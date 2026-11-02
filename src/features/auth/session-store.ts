@@ -1,16 +1,12 @@
 import { getApiBaseUrl } from "@/lib/config";
+import type { AuthUserDto } from "./auth-contracts";
 
-export interface StoredUser {
-  id: string;
-  email?: string;
-  phone?: string;
-  fullName?: string;
-  roles: string[];
+export interface StoredUser extends AuthUserDto {
   profileId?: string;
   organizationId?: string;
 }
 
-interface StoredSession {
+export interface StoredSession {
   accessToken: string;
   refreshToken: string;
   user?: StoredUser;
@@ -18,6 +14,7 @@ interface StoredSession {
 
 const SESSION_KEY = "healthdastaan-session";
 let memorySession: StoredSession | null = null;
+let refreshPromise: Promise<boolean> | null = null;
 
 function readSession(): StoredSession | null {
   if (memorySession) return memorySession;
@@ -59,46 +56,67 @@ export function clearSession(): void {
   }
 }
 
+/**
+ * Concurrency-safe token rotation with in-flight deduplication.
+ * Prevents multiple simultaneous API 401s from racing to rotate the same refresh token,
+ * which would trigger the backend's token reuse detector and revoke the entire token family.
+ */
 export async function refreshSession(): Promise<boolean> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
   const refreshToken = getRefreshToken();
   if (!refreshToken) return false;
+
   const requestId =
     typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
       ? crypto.randomUUID()
       : `refresh_${Date.now()}`;
-  try {
-    const response = await fetch(
-      `${getApiBaseUrl().replace(/\/+$/, "")}/v1/auth/refresh`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "X-Request-Id": requestId,
-        },
-        body: JSON.stringify({ refreshToken }),
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(
+        `${getApiBaseUrl().replace(/\/+$/, "").replace(/\/v1$/, "")}/v1/auth/refresh`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-Request-Id": requestId,
+          },
+          body: JSON.stringify({ refreshToken }),
+        }
+      );
+
+      if (!response.ok) {
+        clearSession();
+        return false;
       }
-    );
-    if (!response.ok) {
+
+      const data = (await response.json()) as {
+        accessToken?: string;
+        refreshToken?: string;
+      };
+
+      if (!data.accessToken || !data.refreshToken) {
+        clearSession();
+        return false;
+      }
+
+      saveSession({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+        user: getStoredUser(),
+      });
+      return true;
+    } catch {
       clearSession();
       return false;
+    } finally {
+      refreshPromise = null;
     }
-    const data = (await response.json()) as {
-      accessToken?: string;
-      refreshToken?: string;
-    };
-    if (!data.accessToken || !data.refreshToken) {
-      clearSession();
-      return false;
-    }
-    saveSession({
-      accessToken: data.accessToken,
-      refreshToken: data.refreshToken,
-      user: getStoredUser(),
-    });
-    return true;
-  } catch {
-    clearSession();
-    return false;
-  }
+  })();
+
+  return refreshPromise;
 }

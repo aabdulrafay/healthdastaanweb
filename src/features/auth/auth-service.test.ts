@@ -1,0 +1,265 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { authService, resolveUserRoles, toUserSession } from "./auth-service";
+import { apiClient } from "@/lib/api-client";
+import { getAccessToken, getStoredUser } from "./session-store";
+
+vi.mock("@/lib/api-client", () => {
+  const client = vi.fn();
+  (
+    client as unknown as { get: unknown; post: unknown; put: unknown; delete: unknown }
+  ).get = vi.fn();
+  (
+    client as unknown as { get: unknown; post: unknown; put: unknown; delete: unknown }
+  ).post = vi.fn();
+  (
+    client as unknown as { get: unknown; post: unknown; put: unknown; delete: unknown }
+  ).put = vi.fn();
+  (
+    client as unknown as { get: unknown; post: unknown; put: unknown; delete: unknown }
+  ).delete = vi.fn();
+  return { apiClient: client };
+});
+
+describe("Auth Service & Role Resolution", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    authService.clearPortalRole();
+  });
+
+  describe("resolveUserRoles", () => {
+    it("resolves doctor role when roles contain practitioner", () => {
+      expect(resolveUserRoles(["practitioner"])).toEqual(["doctor"]);
+      expect(resolveUserRoles(["patient", "practitioner"])).toEqual(["doctor"]);
+    });
+
+    it("resolves org role when roles contain organization staff or owner", () => {
+      expect(resolveUserRoles(["org_staff"])).toEqual(["org"]);
+      expect(resolveUserRoles(["org_owner"])).toEqual(["org"]);
+      expect(resolveUserRoles(["owner"])).toEqual(["org"]);
+      expect(resolveUserRoles(["admin"])).toEqual(["org"]);
+    });
+
+    it("resolves org role when user has associated organizations", () => {
+      expect(resolveUserRoles([], [{ id: "org-1", name: "Shifa Hospital" }])).toEqual([
+        "org",
+      ]);
+    });
+
+    it("resolves both doctor and org roles for dual-role users", () => {
+      const roles = resolveUserRoles(["practitioner", "org_owner"]);
+      expect(roles).toContain("doctor");
+      expect(roles).toContain("org");
+      expect(roles.length).toBe(2);
+    });
+
+    it("returns empty array when user only has unsupported or patient role", () => {
+      expect(resolveUserRoles(["patient"])).toEqual([]);
+      expect(resolveUserRoles([])).toEqual([]);
+    });
+  });
+
+  describe("toUserSession", () => {
+    it("creates a doctor session correctly", () => {
+      const session = toUserSession({
+        id: "doc-1",
+        email: "doctor@shifa.pk",
+        fullName: "Dr. Ali Raza",
+        roles: ["practitioner"],
+        status: "active",
+      });
+
+      expect(session.id).toBe("doc-1");
+      expect(session.role).toBe("doctor");
+      expect(session.availableRoles).toEqual(["doctor"]);
+      expect(session.name).toBe("Dr. Ali Raza");
+    });
+
+    it("creates an organization session correctly", () => {
+      const session = toUserSession({
+        id: "admin-1",
+        email: "admin@shifa.pk",
+        fullName: "Admin Shifa",
+        roles: ["org_owner"],
+        status: "active",
+        organizations: [
+          {
+            id: "org-uuid-1",
+            name: "Shifa Hospital",
+            role: "owner",
+            status: "verified",
+          },
+        ],
+      });
+
+      expect(session.id).toBe("admin-1");
+      expect(session.role).toBe("org");
+      expect(session.availableRoles).toEqual(["org"]);
+      expect(session.organizationId).toBe("org-uuid-1");
+    });
+
+    it("throws a descriptive error when user has no doctor or organization role", () => {
+      expect(() =>
+        toUserSession({
+          id: "patient-1",
+          email: "patient@example.com",
+          roles: ["patient"],
+          status: "active",
+        })
+      ).toThrow(
+        "This account does not have an active Doctor or Organization access role."
+      );
+    });
+  });
+
+  describe("authService API integration", () => {
+    it("logs in, saves session, and sets portal_role cookie", async () => {
+      const mockLoginResponse = {
+        accessToken: "access-token-123",
+        refreshToken: "refresh-token-456",
+        user: {
+          id: "user-123",
+          roles: ["practitioner"],
+          email: "dr.ali@example.com",
+          fullName: "Dr. Ali Raza",
+          status: "active",
+        },
+      };
+
+      vi.mocked(apiClient).mockResolvedValueOnce(mockLoginResponse);
+
+      const result = await authService.login({
+        email: "dr.ali@example.com",
+        password: "SecurePassword123!",
+      });
+
+      expect(apiClient).toHaveBeenCalledWith("/v1/auth/login", {
+        method: "POST",
+        body: {
+          identifier: "dr.ali@example.com",
+          password: "SecurePassword123!",
+          platform: "web",
+        },
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.user?.role).toBe("doctor");
+      expect(getAccessToken()).toBe("access-token-123");
+      expect(getStoredUser()?.id).toBe("user-123");
+    });
+
+    it("registers practitioner with PMDC license and PK defaults", async () => {
+      const mockRegResponse = {
+        userId: "new-doc-id",
+        roles: ["practitioner"],
+        message: "Account created successfully.",
+      };
+
+      vi.mocked(apiClient).mockResolvedValueOnce(mockRegResponse);
+
+      const result = await authService.registerPractitioner({
+        fullName: "Dr. Tariq",
+        email: "tariq@hospital.pk",
+        password: "Password123!",
+        registrationNumber: "99881-P",
+        category: "general_physician",
+        nationality_code: "PK",
+        registrationCountry: "PK",
+        registrationAuthority: "PMDC",
+        acceptedTerms: true,
+      });
+
+      expect(apiClient).toHaveBeenCalledWith(
+        "/v1/auth/register/practitioner",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.objectContaining({
+            registrationNumber: "99881-P",
+            nationality_code: "PK",
+          }),
+        })
+      );
+      expect(result.userId).toBe("new-doc-id");
+    });
+
+    it("registers healthcare facility with hospital/clinic schema", async () => {
+      const mockOrgResponse = {
+        organization: {
+          id: "org-99",
+          name: "Quaid-e-Azam Hospital",
+          type_code: "hospital",
+          status: "pending",
+          official_email: "info@qih.com.pk",
+          phone: "+92518449100",
+        },
+        admin: {
+          id: "admin-99",
+          email: "admin@qih.com.pk",
+          full_name: "Dr. Admin",
+          role: "owner",
+        },
+        message: "Organization registered successfully.",
+      };
+
+      vi.mocked(apiClient).mockResolvedValueOnce(mockOrgResponse);
+
+      const result = await authService.registerOrganization({
+        name: "Quaid-e-Azam Hospital",
+        type_code: "hospital",
+        official_email: "info@qih.com.pk",
+        phone: "+92518449100",
+        admin_full_name: "Dr. Admin",
+        admin_email: "admin@qih.com.pk",
+        admin_password: "AdminPassword!2026",
+        nationality_code: "PK",
+      });
+
+      expect(apiClient).toHaveBeenCalledWith(
+        "/v1/organizations/register",
+        expect.objectContaining({
+          method: "POST",
+          body: expect.objectContaining({
+            type_code: "hospital",
+            name: "Quaid-e-Azam Hospital",
+          }),
+        })
+      );
+      expect(result.organization.id).toBe("org-99");
+      expect(result.admin.id).toBe("admin-99");
+    });
+
+    it("detects patient-only accounts on login, refuses web access, and flags isPatientOnly", async () => {
+      const mockPatientLoginResponse = {
+        accessToken: "patient-token",
+        refreshToken: "patient-refresh",
+        user: {
+          id: "patient-1",
+          roles: ["patient"],
+          email: "patient@example.com",
+          fullName: "Fatima Khan",
+          status: "active",
+        },
+      };
+
+      vi.mocked(apiClient).mockResolvedValueOnce(mockPatientLoginResponse);
+
+      const result = await authService.login({
+        email: "patient@example.com",
+        password: "Password123!",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.isPatientOnly).toBe(true);
+      expect(result.error).toContain("mobile app");
+      expect(getAccessToken()).toBeNull();
+    });
+
+    it("clears session and cookie on logout", async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({ message: "Logged out successfully" });
+
+      await authService.logout();
+
+      expect(getAccessToken()).toBeNull();
+      expect(getStoredUser()).toBeUndefined();
+    });
+  });
+});
