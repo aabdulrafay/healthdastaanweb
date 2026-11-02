@@ -66,7 +66,7 @@ export function ForgotPasswordForm() {
         <div className="text-center">
           <BrandEmblem size={52} className="mx-auto mb-2" />
           <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-            Recover Account Access
+            Forgot your password?
           </h1>
           <p className="mt-1 text-xs text-[#434750] dark:text-[#94A3B8]">
             Enter your registered email or phone number to receive a 6-digit password

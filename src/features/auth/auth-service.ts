@@ -1,6 +1,15 @@
 import { apiClient } from "@/lib/api-client";
 import { UserRole, UserSession } from "@/types";
-import { clearSession, getRefreshToken, saveSession, StoredUser } from "./session-store";
+import {
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  getStoredUser,
+  notifyAuthChange,
+  saveSession,
+  subscribeAuth,
+  StoredUser,
+} from "./session-store";
 import type {
   LoginRequestDto,
   LoginResponseDto,
@@ -18,6 +27,7 @@ import type {
 } from "./auth-contracts";
 import { LoginFormData } from "./login-schema";
 
+export { subscribeAuth, notifyAuthChange };
 export type {
   PractitionerRegisterRequestDto as PractitionerRegistration,
   OrganizationRegisterRequestDto as OrganizationRegistration,
@@ -197,15 +207,45 @@ export const authService = {
     authService.clearPortalRole();
   },
 
+  getStoredUser(): StoredUser | undefined {
+    return getStoredUser();
+  },
+
+  getPortalRole(): UserRole | null {
+    if (typeof document === "undefined") return null;
+    const cookie = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("portal_role="))
+      ?.split("=")[1];
+    if (cookie === "doctor" || cookie === "org") {
+      return cookie as UserRole;
+    }
+    const user = getStoredUser();
+    if (user) {
+      const roles = resolveUserRoles(user.roles, user.organizations ?? []);
+      return roles[0] ?? null;
+    }
+    return null;
+  },
+
+  isAuthenticated(): boolean {
+    const role = authService.getPortalRole();
+    const token = getAccessToken();
+    const user = getStoredUser();
+    return Boolean(role && (token || user));
+  },
+
   setPortalRole(role: UserRole): void {
     if (typeof document !== "undefined") {
       document.cookie = `portal_role=${role}; path=/; max-age=604800; SameSite=Lax`;
+      notifyAuthChange();
     }
   },
 
   clearPortalRole(): void {
     if (typeof document !== "undefined") {
       document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
+      notifyAuthChange();
     }
   },
 

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { ArrowRight, HeartHandshake, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,13 @@ const highlights = [
 ];
 
 export default async function HomePage() {
+  const cookieStore = await cookies();
+  const portalRole = cookieStore.get("portal_role")?.value;
+
+  if (portalRole === "doctor" || portalRole === "org") {
+    redirect(`/${portalRole}`);
+  }
+
   const t = await getTranslations();
 
   return (

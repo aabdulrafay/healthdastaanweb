@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { loginSchema, LoginFormData } from "./login-schema";
-import { authService } from "./auth-service";
+import { authService, subscribeAuth } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 
 export function LoginForm() {
@@ -21,6 +21,18 @@ export function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
+
+  const activeRole = useSyncExternalStore(
+    subscribeAuth,
+    () => authService.getPortalRole(),
+    () => null
+  );
+
+  const activeUser = useSyncExternalStore(
+    subscribeAuth,
+    () => authService.getStoredUser() ?? null,
+    () => null
+  );
 
   const {
     register,
@@ -51,6 +63,78 @@ export function LoginForm() {
       setServerError(getUserFacingErrorMessage(error, "Sign-in could not be completed."));
     }
   };
+
+  const handleSignOut = async () => {
+    await authService.logout();
+  };
+
+  // If user is already authenticated, the sign-in form becomes hidden
+  if (activeRole) {
+    const roleLabel =
+      activeRole === "doctor"
+        ? "Doctor & Clinician Workspace"
+        : activeRole === "org"
+          ? "Healthcare Organization / Clinic"
+          : "Administrator Console";
+
+    return (
+      <div className="w-full max-w-md">
+        <div className="shadow-clinical-2 space-y-6 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]">
+          <div className="flex flex-col items-center space-y-2 text-center">
+            <BrandEmblem size={52} className="mb-1" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e2f5f1] px-3 py-1 text-xs font-bold text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#00A896]" />
+              Active Session Active
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
+              Already Signed In
+            </h1>
+            <p className="text-xs text-[#434750] dark:text-[#94A3B8]">
+              You are currently logged in to HealthDastaan Web.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-[rgba(11,60,120,0.08)] bg-[#edf4ff]/60 p-4 text-xs dark:border-[#1E3046] dark:bg-[#162436]/60">
+            <div className="flex items-center justify-between">
+              <span className="font-medium text-[#737781] dark:text-[#94A3B8]">
+                Account
+              </span>
+              <span className="font-bold text-[#002654] dark:text-white">
+                {activeUser?.fullName || activeUser?.email || "Verified Clinical User"}
+              </span>
+            </div>
+            <div className="mt-2 flex items-center justify-between border-t border-[rgba(11,60,120,0.06)] pt-2 dark:border-slate-800">
+              <span className="font-medium text-[#737781] dark:text-[#94A3B8]">
+                Portal Workspace
+              </span>
+              <span className="font-bold text-[#006b5f] dark:text-[#0ED2B0]">
+                {roleLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <Button
+              type="button"
+              onClick={() => router.push(`/${activeRole}`)}
+              className="shadow-glow-aqua h-11 w-full text-sm font-bold"
+            >
+              Go to {activeRole === "doctor" ? "Doctor" : "Hospital"} Dashboard &rarr;
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSignOut}
+              className="h-11 w-full border-[rgba(186,26,26,0.3)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.06)]"
+            >
+              Sign Out / Switch Account
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md">
@@ -156,11 +240,19 @@ export function LoginForm() {
             Forgot password?
           </Link>
           <div className="flex items-center gap-2">
-            <Link href="/doctor/signup" className="hover:underline">
-              Doctor join
+            <Link
+              href="/doctor/signup"
+              className="hover:underline"
+              aria-label="Register as a practitioner"
+            >
+              Register as a practitioner
             </Link>
             <span className="text-gray-300 dark:text-gray-600">|</span>
-            <Link href="/org/signup" className="hover:underline">
+            <Link
+              href="/org/signup"
+              className="hover:underline"
+              aria-label="Register hospital or clinic"
+            >
               Hospital / Clinic join
             </Link>
           </div>
