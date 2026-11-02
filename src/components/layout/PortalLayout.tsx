@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { ThemeToggle } from "./ThemeToggle";
+import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService } from "@/features/auth/auth-service";
 import { UserRole } from "@/types";
 
@@ -76,11 +77,17 @@ export function PortalLayout({
   children,
 }: PortalLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = () => {
-    void authService.logout().finally(() => router.push("/login"));
+  const handleLogoutClick = () => {
+    setLogoutModalOpen(true);
+  };
+
+  const handleLogoutConfirm = async () => {
+    await authService.logout();
+    router.push("/login");
   };
 
   const getRoleTheme = (userRole: UserRole) => {
@@ -203,7 +210,7 @@ export function PortalLayout({
           <Button
             variant="outline"
             size="sm"
-            onClick={handleLogout}
+            onClick={handleLogoutClick}
             className="w-full justify-center gap-2 border-[rgba(186,26,26,0.25)] text-xs text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -241,7 +248,7 @@ export function PortalLayout({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleLogout}
+              onClick={handleLogoutClick}
               className="gap-1.5 border-[rgba(186,26,26,0.25)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -257,6 +264,13 @@ export function PortalLayout({
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>
+
+      <LogoutConfirmDialog
+        open={logoutModalOpen}
+        onOpenChange={setLogoutModalOpen}
+        onConfirm={handleLogoutConfirm}
+        roleName={portalTitle}
+      />
     </div>
   );
 }

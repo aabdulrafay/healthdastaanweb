@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
-import { AlertCircle, Download, Lock, Smartphone } from "lucide-react";
+import { AlertCircle, Clock, Download, Lock, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
+import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { loginSchema, LoginFormData } from "./login-schema";
 import { authService, subscribeAuth } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
@@ -21,6 +22,9 @@ export function LoginForm() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   const activeRole = useSyncExternalStore(
     subscribeAuth,
@@ -34,6 +38,20 @@ export function LoginForm() {
     () => null
   );
 
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setCooldownSeconds((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [cooldownSeconds]);
+
   const {
     register,
     handleSubmit,
@@ -44,11 +62,14 @@ export function LoginForm() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
+    if (cooldownSeconds > 0) return;
+
     setServerError(null);
     setPatientNotice(null);
     try {
       const result = await authService.login(data);
       if (result.success && result.user) {
+        setFailedAttempts(0);
         authService.setPortalRole(result.user.role);
         router.push(`/${result.user.role}`);
       } else if (result.isPatientOnly) {
@@ -57,10 +78,36 @@ export function LoginForm() {
             "Patient accounts access their health records and mental health tools via our mobile app. The web portal is reserved for Doctors and Healthcare Facilities."
         );
       } else {
-        setServerError(result.error || "Authentication failed");
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        if (nextAttempts >= 5) {
+          setCooldownSeconds(60);
+          setServerError(
+            "Too many failed login attempts. Please wait 60 seconds before trying again."
+          );
+        } else {
+          setServerError(result.error || "Authentication failed");
+        }
       }
     } catch (error) {
-      setServerError(getUserFacingErrorMessage(error, "Sign-in could not be completed."));
+      const errorObj = error as { statusCode?: number; message?: string } | undefined;
+      const is429 = errorObj?.statusCode === 429;
+      const msg = getUserFacingErrorMessage(error, "Sign-in could not be completed.");
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (
+        is429 ||
+        msg.toLowerCase().includes("rate limit") ||
+        msg.toLowerCase().includes("too many") ||
+        nextAttempts >= 5
+      ) {
+        setCooldownSeconds(60);
+        setServerError(
+          "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again."
+        );
+      } else {
+        setServerError(msg);
+      }
     }
   };
 
@@ -125,13 +172,20 @@ export function LoginForm() {
             <Button
               type="button"
               variant="outline"
-              onClick={handleSignOut}
+              onClick={() => setLogoutModalOpen(true)}
               className="h-11 w-full border-[rgba(186,26,26,0.3)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.06)]"
             >
               Sign Out / Switch Account
             </Button>
           </div>
         </div>
+
+        <LogoutConfirmDialog
+          open={logoutModalOpen}
+          onOpenChange={setLogoutModalOpen}
+          onConfirm={handleSignOut}
+          roleName={roleLabel}
+        />
       </div>
     );
   }
@@ -177,7 +231,17 @@ export function LoginForm() {
           </div>
         )}
 
-        {serverError && (
+        {cooldownSeconds > 0 && (
+          <div className="flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300">
+            <Clock className="h-4 w-4 shrink-0 animate-spin text-amber-600" />
+            <span>
+              Too many failed login attempts. Rate limit active. Please wait{" "}
+              <strong>{cooldownSeconds}s</strong> before submitting again.
+            </span>
+          </div>
+        )}
+
+        {serverError && cooldownSeconds === 0 && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <AlertDescription className="text-xs leading-relaxed">
@@ -199,6 +263,7 @@ export function LoginForm() {
           <Input
             id="email"
             type="text"
+            disabled={cooldownSeconds > 0}
             autoComplete="username"
             placeholder="you@example.com or +923001234567"
             aria-invalid={!!errors.email}
@@ -214,6 +279,7 @@ export function LoginForm() {
           <Input
             id="password"
             type="password"
+            disabled={cooldownSeconds > 0}
             autoComplete="current-password"
             placeholder={t("passwordPlaceholder")}
             aria-invalid={!!errors.password}
@@ -229,10 +295,14 @@ export function LoginForm() {
         <Button
           type="submit"
           id="login-submit-button"
-          disabled={isSubmitting}
+          disabled={isSubmitting || cooldownSeconds > 0}
           className="shadow-glow-aqua h-11 w-full text-sm font-bold"
         >
-          {isSubmitting ? t("signingIn") : t("submitButton")}
+          {cooldownSeconds > 0
+            ? `Locked (${cooldownSeconds}s)`
+            : isSubmitting
+              ? t("signingIn")
+              : t("submitButton")}
         </Button>
 
         <div className="flex flex-col gap-2 pt-1 text-xs font-semibold text-[#006b5f] sm:flex-row sm:items-center sm:justify-between">

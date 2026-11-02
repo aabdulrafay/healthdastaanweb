@@ -32,11 +32,17 @@ describe("Auth Service & Role Resolution", () => {
       expect(resolveUserRoles(["patient", "practitioner"])).toEqual(["doctor"]);
     });
 
-    it("resolves org role when roles contain organization staff or owner", () => {
+    it("resolves org role when roles contain organization staff, admin, or owner", () => {
       expect(resolveUserRoles(["org_staff"])).toEqual(["org"]);
       expect(resolveUserRoles(["org_owner"])).toEqual(["org"]);
-      expect(resolveUserRoles(["owner"])).toEqual(["org"]);
-      expect(resolveUserRoles(["admin"])).toEqual(["org"]);
+      expect(resolveUserRoles(["org_admin"])).toEqual(["org"]);
+      expect(resolveUserRoles(["owner"], [{ id: "org-1" }])).toEqual(["org"]);
+      expect(resolveUserRoles(["admin"], [{ id: "org-1" }])).toEqual(["org"]);
+    });
+
+    it("does not resolve org role for platform-only admin without organization membership", () => {
+      expect(resolveUserRoles(["admin"], [])).toEqual([]);
+      expect(resolveUserRoles(["super_admin"], [])).toEqual([]);
     });
 
     it("resolves org role when user has associated organizations", () => {
@@ -250,6 +256,34 @@ describe("Auth Service & Role Resolution", () => {
       expect(result.success).toBe(false);
       expect(result.isPatientOnly).toBe(true);
       expect(result.error).toContain("mobile app");
+      expect(getAccessToken()).toBeNull();
+    });
+
+    it("rejects login for pure platform admin accounts", async () => {
+      const mockLoginResponse = {
+        accessToken: "access-token-adm",
+        refreshToken: "refresh-token-adm",
+        user: {
+          id: "adm-123",
+          email: "superadmin@healthdastaan.com",
+          fullName: "Platform Admin",
+          roles: ["admin"],
+          status: "active" as const,
+          organizations: [],
+        },
+      };
+
+      vi.mocked(apiClient).mockResolvedValueOnce(mockLoginResponse);
+
+      const result = await authService.login({
+        email: "superadmin@healthdastaan.com",
+        password: "adminPassword123!",
+      });
+
+      expect(result.success).toBe(false);
+      expect(result.error).toContain(
+        "System administration is managed via dedicated infrastructure"
+      );
       expect(getAccessToken()).toBeNull();
     });
 

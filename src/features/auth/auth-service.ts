@@ -58,8 +58,7 @@ export function resolveUserRoles(
   const hasOrgRole =
     rolesSet.has("org_staff") ||
     rolesSet.has("org_owner") ||
-    rolesSet.has("owner") ||
-    rolesSet.has("admin") ||
+    rolesSet.has("org_admin") ||
     rolesSet.has("organization") ||
     organizations.length > 0;
 
@@ -111,12 +110,13 @@ export const authService = {
     const userRoles = response.user.roles || [];
     const availableRoles = resolveUserRoles(userRoles, response.user.organizations ?? []);
 
-    // Patient check: If user does not have doctor or organization roles, check if patient
+    // Patient or Admin check: If user does not have doctor or organization roles, check why
     if (availableRoles.length === 0) {
       clearSession();
       authService.clearPortalRole();
 
-      const isPatient = userRoles.map((r) => r.toLowerCase()).includes("patient");
+      const rolesLower = userRoles.map((r) => r.toLowerCase());
+      const isPatient = rolesLower.includes("patient");
       if (isPatient) {
         return {
           success: false,
@@ -126,9 +126,22 @@ export const authService = {
         };
       }
 
+      const isAdmin =
+        rolesLower.includes("admin") ||
+        rolesLower.includes("super_admin") ||
+        rolesLower.includes("superadmin");
+      if (isAdmin) {
+        return {
+          success: false,
+          error:
+            "System administration is managed via dedicated infrastructure. HealthDastaan Web is reserved exclusively for Doctors and Healthcare Facilities.",
+        };
+      }
+
       return {
         success: false,
-        error: "This account does not have an active Doctor or Organization access role.",
+        error:
+          "This account does not have an active Doctor or Organization access role on HealthDastaan Web.",
       };
     }
 
@@ -197,11 +210,16 @@ export const authService = {
 
   async logout(): Promise<void> {
     const refreshToken = getRefreshToken();
+    const accessToken = getAccessToken();
     if (refreshToken) {
       await apiClient<LogoutResponseDto>("/v1/auth/logout", {
         method: "POST",
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
         body: { refreshToken },
-      }).catch(() => undefined);
+      }).catch((error) => {
+        // Backend revocation warning should not halt local session destruction
+        console.warn("Backend token revocation notice:", error);
+      });
     }
     clearSession();
     authService.clearPortalRole();

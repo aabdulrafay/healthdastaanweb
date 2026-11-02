@@ -44,7 +44,7 @@ The web client is a single Next.js App Router application containing the doctor 
 - **Localization (i18n)**: English (`en`) and Urdu (`ur`) message catalogs in `messages/` with cookie-backed language switching and dynamic `dir="rtl"` layout direction.
 - **API Transport**: Centralized typed `apiClient` with base-URL selection, JSON serialization, query parameter handling, `X-Request-Id` correlation, and normalized `ApiError` / `ApiTransportError`.
 - **Automated Verification**:
-  - 100% passing Vitest test suites (29 tests across 3 suites).
+  - 100% passing Vitest test suites (32 tests across 3 suites).
   - 100% passing Playwright smoke tests (5 tests covering public landing, auth form shells, onboarding routes, 403 guards, and Urdu RTL flipping).
   - 0 TypeScript compilation errors (`tsc --noEmit`).
   - 0 ESLint warnings or errors (`eslint .`).
@@ -53,6 +53,11 @@ The web client is a single Next.js App Router application containing the doctor 
   - Authenticated session redirection: visiting `/` while logged in automatically routes to the user's active portal dashboard (`/doctor` or `/org`).
   - Active session detection on `/login`: authenticated users see their active session workspace card with quick access to their dashboard and a "Sign Out / Switch Account" button while the raw sign-in input form remains cleanly hidden.
   - Reactive header & portal controls: `PublicHeader` and `PortalLayout` both surface prominent "Sign Out" actions and dashboard navigation dynamically synchronized across tabs and windows using `useSyncExternalStore`.
+  - Confirmed Session Termination: all "Sign Out" actions trigger an accessible `LogoutConfirmDialog` modal. Confirming invokes `POST /v1/auth/logout` sending `{ refreshToken }` to revoke credentials on the backend before clearing browser state.
+  - Dedicated Role Boundaries: platform admins (`admin`) and patients (`patient`) are blocked from logging in with helpful instructions (patients are guided to download the mobile app; admins are directed to infrastructure tools).
+  - OTP-Only Password Recovery: password reset requires only the 6-digit verification code and new password, removing all user UUID inputs.
+  - Active Rate Limiting: 60-second cooldown timer activates upon 5 failed login attempts or backend HTTP 429 response, displaying a real-time countdown.
+  - Complete Edge Route Matrix: authenticated users attempting to access guest auth routes (`/login`, `/signup`, `/doctor/signup`, `/org/signup`, `/forgot-password`, `/reset-password`) are seamlessly redirected to their respective dashboard (`/doctor` or `/org`). Cross-portal access between Doctor and Organization routes is strictly blocked.
 
 ### 2.2 Deliberate Portal Stubs & Backend Contract Boundaries
 
@@ -148,7 +153,7 @@ All commands executed and verified locally:
 3. **Unit Tests (Vitest)**:
    ```bash
    npm run test
-   # Output: 3 test files passed, 25 tests passed
+   # Output: 3 test files passed, 32 tests passed
    ```
 4. **Code Formatting**:
    ```bash

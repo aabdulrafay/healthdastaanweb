@@ -15,6 +15,33 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const portalRole = request.cookies.get("portal_role")?.value;
 
+  // Block administrative portal on the web client (strictly for Doctors & Organizations)
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const unauthorizedUrl = new URL("/unauthorized", request.url);
+    unauthorizedUrl.searchParams.set("required", "doctor");
+    unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
+    return NextResponse.redirect(unauthorizedUrl);
+  }
+
+  // If user is already authenticated as doctor or org, prevent accessing guest auth routes
+  const isGuestAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/doctor/signup" ||
+    pathname === "/org/signup" ||
+    pathname === "/organization/register" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+
+  if (isGuestAuthRoute) {
+    if (portalRole === "doctor") {
+      return NextResponse.redirect(new URL("/doctor", request.url));
+    }
+    if (portalRole === "org") {
+      return NextResponse.redirect(new URL("/org", request.url));
+    }
+  }
+
   // Keep onboarding URLs aligned with the workspace that owns each account type.
   if (pathname === "/doctor/signup") {
     return NextResponse.rewrite(new URL("/signup", request.url));
@@ -47,5 +74,19 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/doctor", "/doctor/:path*", "/org", "/org/:path*"],
+  matcher: [
+    "/doctor",
+    "/doctor/:path*",
+    "/org",
+    "/org/:path*",
+    "/admin",
+    "/admin/:path*",
+    "/login",
+    "/signup",
+    "/doctor/signup",
+    "/org/signup",
+    "/organization/register",
+    "/forgot-password",
+    "/reset-password",
+  ],
 };
