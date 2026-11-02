@@ -42,10 +42,27 @@ export function getStoredUser(): StoredUser | undefined {
   return readSession()?.user;
 }
 
+export function notifyAuthChange(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("healthdastaan-auth-changed"));
+  }
+}
+
+export function subscribeAuth(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", callback);
+  window.addEventListener("healthdastaan-auth-changed", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("healthdastaan-auth-changed", callback);
+  };
+}
+
 export function saveSession(session: StoredSession): void {
   memorySession = session;
   if (typeof window !== "undefined") {
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    notifyAuthChange();
   }
 }
 
@@ -53,6 +70,7 @@ export function clearSession(): void {
   memorySession = null;
   if (typeof window !== "undefined") {
     window.sessionStorage.removeItem(SESSION_KEY);
+    notifyAuthChange();
   }
 }
 

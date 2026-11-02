@@ -44,10 +44,15 @@ The web client is a single Next.js App Router application containing the doctor 
 - **Localization (i18n)**: English (`en`) and Urdu (`ur`) message catalogs in `messages/` with cookie-backed language switching and dynamic `dir="rtl"` layout direction.
 - **API Transport**: Centralized typed `apiClient` with base-URL selection, JSON serialization, query parameter handling, `X-Request-Id` correlation, and normalized `ApiError` / `ApiTransportError`.
 - **Automated Verification**:
-  - 100% passing Vitest test suites (25 tests across 3 suites).
+  - 100% passing Vitest test suites (29 tests across 3 suites).
+  - 100% passing Playwright smoke tests (5 tests covering public landing, auth form shells, onboarding routes, 403 guards, and Urdu RTL flipping).
   - 0 TypeScript compilation errors (`tsc --noEmit`).
   - 0 ESLint warnings or errors (`eslint .`).
   - 100% successful Next.js production build (27 static and dynamic routes generated).
+- **Session & Navigation Refinements**:
+  - Authenticated session redirection: visiting `/` while logged in automatically routes to the user's active portal dashboard (`/doctor` or `/org`).
+  - Active session detection on `/login`: authenticated users see their active session workspace card with quick access to their dashboard and a "Sign Out / Switch Account" button while the raw sign-in input form remains cleanly hidden.
+  - Reactive header & portal controls: `PublicHeader` and `PortalLayout` both surface prominent "Sign Out" actions and dashboard navigation dynamically synchronized across tabs and windows using `useSyncExternalStore`.
 
 ### 2.2 Deliberate Portal Stubs & Backend Contract Boundaries
 

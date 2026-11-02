@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { LoginForm } from "./LoginForm";
 import { authService } from "./auth-service";
+import type { UserRole } from "@/types";
 
 describe("LoginForm Validation", () => {
   it("renders the login form fields and submit button", () => {
@@ -101,6 +102,60 @@ describe("LoginForm Validation", () => {
     await waitFor(() => {
       expect(screen.getByText(/Patient Account Detected/i)).toBeInTheDocument();
       expect(screen.getByText(/Download the Mobile App/i)).toBeInTheDocument();
+    });
+  });
+
+  it("hides the sign-in form when already logged in and displays dashboard and signout buttons", async () => {
+    vi.spyOn(authService, "getPortalRole").mockReturnValue("doctor");
+    vi.spyOn(authService, "getStoredUser").mockReturnValue({
+      id: "usr_doc1",
+      email: "dr.sarah@healthdastaan.com",
+      fullName: "Dr. Sarah Khan",
+      roles: ["practitioner"],
+      status: "active",
+    });
+
+    render(<LoginForm />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Already Signed In/i)).toBeInTheDocument();
+      expect(screen.getByText(/Dr\. Sarah Khan/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Go to Doctor Dashboard/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: /Sign Out \/ Switch Account/i })
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Password/i)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /^Sign In$/i })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("allows signing out from the already logged in state to reveal the sign-in form again", async () => {
+    let mockRole: UserRole | null = "doctor";
+    vi.spyOn(authService, "getPortalRole").mockImplementation(() => mockRole);
+    const logoutSpy = vi.spyOn(authService, "logout").mockImplementation(async () => {
+      mockRole = null;
+      window.dispatchEvent(new Event("healthdastaan-auth-changed"));
+    });
+
+    render(<LoginForm />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Already Signed In/i)).toBeInTheDocument();
+    });
+
+    const signOutBtn = screen.getByRole("button", {
+      name: /Sign Out \/ Switch Account/i,
+    });
+    fireEvent.click(signOutBtn);
+
+    await waitFor(() => {
+      expect(logoutSpy).toHaveBeenCalled();
+      expect(screen.getByLabelText(/Email or phone/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
     });
   });
 });
