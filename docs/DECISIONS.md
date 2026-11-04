@@ -291,3 +291,17 @@ This document records the architectural and technology decisions made during the
   4. **Active Rate Limit Cooldown**: Enforces a 60-second cooldown timer after 5 consecutive failed attempts or upon receiving HTTP 429 from the backend, disabling the submit button and showing a real-time countdown.
   5. **Route Access Matrix**: Authenticated users visiting guest auth routes (`/login`, `/signup`, `/doctor/signup`, `/org/signup`, `/forgot-password`, `/reset-password`) are automatically redirected to their active dashboard (`/doctor` or `/org`). Doctor and Organization portals enforce strict role boundaries, blocking cross-portal access.
 - **Rationale**: Protects clinical interfaces, aligns directly with backend security contracts, prevents brute-force credential stuffing, and delivers an enterprise-grade user experience.
+
+---
+
+### DEC-032: Web Performance Standards, Zero-Render-Blocking Architecture, and Core Web Vitals Optimization
+
+- **Date**: November 2026
+- **Context**: Rapid page loads, low latency, and smooth UI responsiveness are critical for clinical and administrative healthcare users. Initial analysis revealed render-blocking external font imports (`@import url(...)` in CSS), uncached static assets (`Cache-Control: max-age=0`), high-resolution PNG image payloads for compact emblems, and opportunities for package import tree-shaking.
+- **Decision**: Established a mandatory architectural standard to keep the web application fast, lightweight, and responsive across all devices and connection speeds:
+  1. **Zero Render-Blocking Font Architecture**: Eliminate external `@import url("https://fonts.googleapis.com/...")` in CSS. Use Next.js self-hosted `next/font/google` (`Plus_Jakarta_Sans`) with `display: "swap"` and preloading to eliminate external network roundtrips and eliminate Cumulative Layout Shift (CLS = 0).
+  2. **Aggressive Immutable Caching for Static Assets**: Configure HTTP response headers in `next.config.ts` so static bundles, images, icons, and fonts are served with `Cache-Control: public, max-age=31536000, immutable`, enabling instant 0ms repeat navigation from browser cache.
+  3. **High-Performance Image Optimization**: Utilize production image optimization via `sharp`, modern formats (WebP/AVIF), exact display sizes, and `priority` preloading on above-the-fold emblems to accelerate Largest Contentful Paint (LCP).
+  4. **Package Import Tree-Shaking & Compression**: Enable `optimizePackageImports: ["lucide-react"]`, `compress: true`, and remove `x-powered-by` in Next.js configuration to minimize JavaScript chunk sizes and reduce Time to Interactive (TTI).
+  5. **Edge-Aware Routing and Viewport Prefetching**: Leverage Next.js viewport prefetching on all `<Link>` components and lightweight edge middleware checks so that page transitions feel instantaneous.
+- **Rationale**: Clinical workspaces require immediate, friction-free access to health workflows. Eliminating network bottlenecks and enforcing strict performance standards guarantees exceptional Core Web Vitals (FCP, LCP, CLS, INP) and an outstanding user experience.
