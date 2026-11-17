@@ -1,12 +1,34 @@
+import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import messages from "../../../messages/en.json";
 import { LoginForm } from "./LoginForm";
 import { authService } from "./auth-service";
 import type { UserRole } from "@/types";
 
+const mockRouter = {
+  push: vi.fn(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+  prefetch: vi.fn(),
+  back: vi.fn(),
+  forward: vi.fn(),
+};
+
+const renderLoginForm = () =>
+  render(
+    <AppRouterContext.Provider value={mockRouter as any}>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <LoginForm />
+      </NextIntlClientProvider>
+    </AppRouterContext.Provider>
+  );
+
 describe("LoginForm Validation", () => {
   it("renders the login form fields and submit button", () => {
-    render(<LoginForm />);
+    renderLoginForm();
 
     expect(screen.getByLabelText(/Email or phone/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/Password/i)).toBeInTheDocument();
@@ -14,7 +36,7 @@ describe("LoginForm Validation", () => {
   });
 
   it("displays validation errors when submitting empty fields", async () => {
-    render(<LoginForm />);
+    renderLoginForm();
 
     const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
     fireEvent.click(submitBtn);
@@ -28,7 +50,7 @@ describe("LoginForm Validation", () => {
   });
 
   it("accepts a professional phone or email identifier", async () => {
-    render(<LoginForm />);
+    renderLoginForm();
 
     const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
@@ -44,7 +66,7 @@ describe("LoginForm Validation", () => {
   });
 
   it("validates short password less than 8 characters", async () => {
-    render(<LoginForm />);
+    renderLoginForm();
 
     const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
@@ -64,7 +86,7 @@ describe("LoginForm Validation", () => {
   it("submits the form successfully when inputs are valid", async () => {
     const loginSpy = vi.spyOn(authService, "login");
 
-    render(<LoginForm />);
+    renderLoginForm();
 
     const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
@@ -89,7 +111,7 @@ describe("LoginForm Validation", () => {
       error: "Patient accounts access their health records via our mobile app.",
     });
 
-    render(<LoginForm />);
+    renderLoginForm();
 
     const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);
@@ -115,7 +137,7 @@ describe("LoginForm Validation", () => {
       status: "active",
     });
 
-    render(<LoginForm />);
+    renderLoginForm();
 
     await waitFor(() => {
       expect(screen.getByText(/Already Signed In/i)).toBeInTheDocument();
@@ -141,7 +163,7 @@ describe("LoginForm Validation", () => {
       window.dispatchEvent(new Event("healthdastaan-auth-changed"));
     });
 
-    render(<LoginForm />);
+    renderLoginForm();
 
     await waitFor(() => {
       expect(screen.getByText(/Already Signed In/i)).toBeInTheDocument();
@@ -175,7 +197,7 @@ describe("LoginForm Validation", () => {
       message: "Too many requests. Please try again later.",
     });
 
-    render(<LoginForm />);
+    renderLoginForm();
 
     const emailInput = screen.getByLabelText(/Email or phone/i);
     const passwordInput = screen.getByLabelText(/Password/i);

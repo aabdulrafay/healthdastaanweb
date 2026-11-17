@@ -76,6 +76,7 @@ healthdastaanweb/
 ├── Dockerfile                 # Multi-stage standalone production build
 ├── docker-compose.yml         # Port 3001:3000 on external 'healthdastaan-net' network
 ├── docker-compose.dev.yml     # Development override with bind mounts and hot reload
+├── vercel.json                # Vercel deployment configuration & security headers
 └── Makefile                   # Developer convenience CLI commands
 ```
 
@@ -159,6 +160,20 @@ npm run docker:down
 npm run docker:dev
 # Or: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 ```
+
+---
+
+## ⚡ Deploying on Vercel
+
+HealthDastaan Web is configured for native deployment on [Vercel](https://vercel.com).
+
+1. Import the repository in your Vercel Dashboard.
+2. The included `vercel.json` automatically detects the Next.js framework and configures production HTTP security headers.
+3. In **Project Settings -> Environment Variables**, configure:
+   - `NEXT_PUBLIC_API_BASE_URL`: `https://api.healthdastaan.com` (or your staging API URL)
+   - `INTERNAL_API_BASE_URL`: `https://api.healthdastaan.com`
+   - `NEXT_PUBLIC_DEFAULT_LOCALE`: `en`
+4. Click **Deploy**. Vercel compiles serverless edge/lambda routes and global CDN caching automatically.
 
 ---
 
