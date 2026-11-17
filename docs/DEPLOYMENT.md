@@ -116,3 +116,46 @@ The staging environment mirrors production with:
 1. `NEXT_PUBLIC_API_BASE_URL=https://staging-api.healthdastaan.com`
 2. Staging database and sandbox AI models.
 3. Automated continuous deployment via GitHub Actions after successful CI runs on `chore/*` or feature branches.
+
+---
+
+## 5. Vercel Cloud Deployment
+
+HealthDastaan Web is optimized for native deployment on [Vercel](https://vercel.com):
+
+### Configuration File (`vercel.json`)
+
+The repository includes a top-level `vercel.json` defining the framework, build command, clean URLs, and production security headers:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+        { "key": "X-XSS-Protection", "value": "1; mode=block" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}
+```
+
+### Environment Variables on Vercel Dashboard
+
+Configure the following in **Project Settings -> Environment Variables**:
+
+| Variable                     | Environment          | Value                           | Description                      |
+| ---------------------------- | -------------------- | ------------------------------- | -------------------------------- |
+| `NEXT_PUBLIC_API_BASE_URL`   | Production & Preview | `https://api.healthdastaan.com` | Public NestJS API Gateway        |
+| `INTERNAL_API_BASE_URL`      | Production & Preview | `https://api.healthdastaan.com` | Server-side SSR requests         |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | Production & Preview | `en`                            | Default UI locale (`en` or `ur`) |
+
+> [!NOTE]
+> When deployed on Vercel, `next.config.ts` automatically switches `output` from `standalone` (used for Docker) to native Vercel serverless functions via `process.env.VERCEL`.
