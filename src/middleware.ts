@@ -24,6 +24,7 @@ export function middleware(request: NextRequest) {
   }
 
   // If user is already authenticated as doctor or org, prevent accessing guest auth routes
+  // unless explicitly requesting to switch accounts (?switch=true)
   const isGuestAuthRoute =
     pathname === "/login" ||
     pathname === "/signup" ||
@@ -33,13 +34,21 @@ export function middleware(request: NextRequest) {
     pathname === "/forgot-password" ||
     pathname === "/reset-password";
 
-  if (isGuestAuthRoute) {
+  const isSwitchingAccount = request.nextUrl.searchParams.get("switch") === "true";
+
+  if (isGuestAuthRoute && !isSwitchingAccount) {
     if (portalRole === "doctor") {
       return NextResponse.redirect(new URL("/doctor", request.url));
     }
     if (portalRole === "org") {
       return NextResponse.redirect(new URL("/org", request.url));
     }
+  }
+
+  if (isGuestAuthRoute && isSwitchingAccount) {
+    const response = NextResponse.next();
+    response.cookies.delete("portal_role");
+    return response;
   }
 
   // Keep onboarding URLs aligned with the workspace that owns each account type.

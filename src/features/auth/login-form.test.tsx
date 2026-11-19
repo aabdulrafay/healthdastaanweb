@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
 import {
   AppRouterContext,
@@ -30,6 +30,10 @@ const renderLoginForm = () =>
   );
 
 describe("LoginForm Validation", () => {
+  beforeEach(() => {
+    authService.clearPortalRole();
+    vi.clearAllMocks();
+  });
   it("renders the login form fields and submit button", () => {
     renderLoginForm();
 
