@@ -34,10 +34,10 @@ export function PublicHeader() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
   const navLinkClass = (href: string) =>
-    `rounded-full px-4 py-2 transition-all duration-300 ${
+    `rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ${
       isActive(href)
-        ? "bg-[#e2f5f1] text-[#006b5f] shadow-sm dark:bg-[#123b3b] dark:text-[#0ED2B0]"
-        : "hover:bg-slate-100 hover:text-[#006b5f] dark:hover:bg-slate-800 dark:hover:text-[#0ED2B0]"
+        ? "bg-[#e2f5f1] text-[#006b5f] shadow-xs dark:bg-[#123b3b] dark:text-[#0ED2B0]"
+        : "text-[#434750] hover:bg-slate-100 hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:bg-slate-800 dark:hover:text-white"
     }`;
 
   const dashboardLabel =
@@ -48,24 +48,26 @@ export function PublicHeader() {
         : "Dashboard";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/75 shadow-[0_1px_0_rgba(15,23,42,0.03)] backdrop-blur-xl transition-colors duration-500 dark:border-slate-800/80 dark:bg-[#0b131e]/75">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 shadow-xs backdrop-blur-md transition-colors duration-300 dark:border-slate-800/80 dark:bg-[#0b131e]/85">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href={activeRole ? `/${activeRole}` : "/"}
-          className="group flex items-center gap-3"
+          className="group flex items-center gap-2.5"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <BrandEmblem size={38} />
-          <div>
-            <span className="text-lg font-extrabold tracking-tight text-[#002654] transition-colors group-hover:text-[#00A896] dark:text-white dark:group-hover:text-[#0ED2B0]">
+          <BrandEmblem size={34} />
+          <div className="flex flex-col">
+            <span className="text-base font-extrabold tracking-tight text-[#002654] transition-colors group-hover:text-[#00A896] dark:text-white dark:group-hover:text-[#0ED2B0]">
               HealthDastaan
             </span>
-            <span className="block text-[10px] font-bold tracking-[0.16em] text-[#00A896] uppercase">
+            <span className="hidden text-[9px] font-bold tracking-[0.14em] text-[#00A896] uppercase sm:block">
               Connected care infrastructure
             </span>
           </div>
         </Link>
-        <nav className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-white/70 p-1 text-sm font-semibold text-[#434750] shadow-sm md:flex dark:border-slate-700 dark:bg-slate-900/40 dark:text-[#CBD5E1]">
+
+        {/* Primary Desktop Nav */}
+        <nav className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 p-1 shadow-2xs lg:flex dark:border-slate-800 dark:bg-slate-900/40">
           <Link
             href="/"
             aria-current={isActive("/") ? "page" : undefined}
@@ -85,14 +87,7 @@ export function PublicHeader() {
             aria-current={isActive("/services") ? "page" : undefined}
             className={navLinkClass("/services")}
           >
-            For care teams
-          </Link>
-          <Link
-            href="/mobile-app"
-            aria-current={isActive("/mobile-app") ? "page" : undefined}
-            className={navLinkClass("/mobile-app")}
-          >
-            Mobile app
+            For Care Teams
           </Link>
           <Link
             href="/contact"
@@ -102,61 +97,66 @@ export function PublicHeader() {
             Contact
           </Link>
         </nav>
+
+        {/* Right Utility Controls */}
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
+
           {activeRole ? (
             <div className="hidden items-center gap-2 sm:flex">
               <Link href={`/${activeRole}`}>
                 <Button
                   size="sm"
-                  className="gap-1.5 rounded-full px-4 shadow-lg shadow-[#00A896]/15 transition-transform duration-300 hover:-translate-y-0.5"
+                  className="h-9 gap-1.5 rounded-full px-4 text-xs font-bold shadow-sm shadow-[#00A896]/15 transition-transform duration-200 hover:-translate-y-0.5"
                 >
                   <LayoutDashboard className="h-3.5 w-3.5" />
-                  {dashboardLabel}
+                  <span>{dashboardLabel}</span>
                 </Button>
               </Link>
-              <Button
-                size="sm"
-                variant="outline"
+              <button
+                type="button"
                 onClick={() => setLogoutModalOpen(true)}
-                className="gap-1.5 rounded-full border-[rgba(186,26,26,0.25)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
+                className="flex h-9 items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/60 px-3 text-xs font-bold text-[#BA1A1A] transition-all hover:border-red-300 hover:bg-red-100/80 dark:border-red-950/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60"
+                title="Sign Out"
+                aria-label="Sign Out"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </Button>
+                <span>Sign Out</span>
+              </button>
             </div>
           ) : (
             <Link href="/login" className="hidden sm:block">
               <Button
                 size="sm"
                 variant={isActive("/login") ? "secondary" : "default"}
-                className="gap-1.5 rounded-full px-4 shadow-lg shadow-[#00A896]/15 transition-transform duration-300 hover:-translate-y-0.5"
+                className="h-9 gap-1.5 rounded-full px-5 text-xs font-bold shadow-sm shadow-[#00A896]/15 transition-transform duration-200 hover:-translate-y-0.5"
               >
-                Sign in
+                <span>Sign In</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Button>
             </Link>
           )}
+
           <button
             type="button"
             aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="rounded-full border border-slate-200 p-2 text-[#002654] transition-all hover:bg-slate-100 md:hidden dark:border-slate-700 dark:text-white dark:hover:bg-slate-800"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-[#002654] shadow-xs transition-all hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:bg-slate-900/60 dark:text-white dark:hover:bg-slate-800"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
+
       {mobileMenuOpen && (
-        <nav className="border-t border-slate-200/70 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl md:hidden dark:border-slate-800 dark:bg-[#0b131e]/95">
+        <nav className="border-t border-slate-200/70 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl lg:hidden dark:border-slate-800 dark:bg-[#0b131e]/95">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 text-sm font-semibold">
             {[
               ["/", "Home"],
               ["/about", "About"],
-              ["/services", "For care teams"],
-              ["/mobile-app", "Mobile app"],
+              ["/services", "For Care Teams"],
               ["/contact", "Contact"],
             ].map(([href, label]) => (
               <Link
@@ -164,7 +164,7 @@ export function PublicHeader() {
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`rounded-xl px-4 py-3 transition-colors ${
+                className={`rounded-xl px-4 py-2.5 transition-colors ${
                   isActive(href)
                     ? "bg-[#e2f5f1] text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]"
                     : "text-[#434750] hover:bg-slate-100 dark:text-[#CBD5E1] dark:hover:bg-slate-800"

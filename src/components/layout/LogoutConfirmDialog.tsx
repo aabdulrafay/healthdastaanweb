@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+const emptySubscribe = () => () => {};
 
 interface LogoutConfirmDialogProps {
   open: boolean;
@@ -18,6 +21,11 @@ export function LogoutConfirmDialog({
   roleName = "Doctor or Organization",
 }: LogoutConfirmDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -37,7 +45,7 @@ export function LogoutConfirmDialog({
     };
   }, [open, isSubmitting, onOpenChange]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const handleConfirm = async () => {
     setIsSubmitting(true);
@@ -49,16 +57,16 @@ export function LogoutConfirmDialog({
     }
   };
 
-  return (
+  const dialogContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="logout-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
     >
-      {/* Dimmed backdrop */}
+      {/* Dimmed full-screen backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={() => {
           if (!isSubmitting) onOpenChange(false);
         }}
@@ -118,4 +126,6 @@ export function LogoutConfirmDialog({
       </div>
     </div>
   );
+
+  return createPortal(dialogContent, document.body);
 }

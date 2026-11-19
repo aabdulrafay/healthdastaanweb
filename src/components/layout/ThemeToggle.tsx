@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 type Theme = "light" | "dark";
 
@@ -36,20 +35,19 @@ export function ThemeToggle() {
   const isDark = theme === "dark";
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
+    <button
+      type="button"
       onClick={toggleTheme}
-      className="shadow-clinical-1 flex items-center gap-1.5 border-[rgba(11,60,120,0.12)] bg-white/90 text-xs font-semibold text-[var(--on-surface)] transition-all hover:border-[#00a896]/40 hover:text-[#002654] dark:bg-[#111c2a]/90 dark:hover:text-white"
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-[#434750] shadow-xs transition-all hover:border-[#00a896]/50 hover:bg-[#edf4ff] hover:text-[#002654] dark:border-slate-700 dark:bg-slate-900/60 dark:text-[#CBD5E1] dark:hover:border-[#00a896]/50 dark:hover:bg-slate-800 dark:hover:text-white"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={isDark}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       {isDark ? (
-        <Sun className="h-4 w-4 text-[#f6c453]" />
+        <Sun className="h-4 w-4 text-amber-400 transition-transform duration-300 hover:rotate-45" />
       ) : (
-        <Moon className="h-4 w-4 text-[#006b5f]" />
+        <Moon className="h-4 w-4 text-[#006b5f] transition-transform duration-300 hover:-rotate-12 dark:text-[#0ED2B0]" />
       )}
-      <span className="hidden sm:inline">{isDark ? "Light mode" : "Dark mode"}</span>
-    </Button>
+    </button>
   );
 }

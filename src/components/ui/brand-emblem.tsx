@@ -16,18 +16,20 @@ export function BrandEmblem({ size = 36, className, style, ...props }: BrandEmbl
       style={{ width: size, height: size, ...style }}
     >
       <Image
-        src="/logo.png"
-        alt=""
+        src="/emblem.png"
+        alt="HealthDastaan"
         fill
         sizes={`${size}px`}
-        className="absolute inset-0 h-full w-full object-cover dark:hidden"
+        className="absolute inset-0 h-full w-full object-contain dark:hidden"
+        priority
       />
       <Image
-        src="/logo-white.png"
-        alt=""
+        src="/emblem-white.png"
+        alt="HealthDastaan"
         fill
         sizes={`${size}px`}
-        className="absolute inset-0 hidden h-full w-full object-cover dark:block"
+        className="absolute inset-0 hidden h-full w-full object-contain dark:block"
+        priority
       />
     </span>
   );
