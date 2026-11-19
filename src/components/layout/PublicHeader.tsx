@@ -7,6 +7,7 @@ import { useState, useSyncExternalStore } from "react";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
 
@@ -103,6 +104,7 @@ export function PublicHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
+          <LanguageSwitcher />
           {activeRole ? (
             <div className="hidden items-center gap-2 sm:flex">
               <Link href={`/${activeRole}`}>
