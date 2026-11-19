@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -26,13 +26,14 @@ import {
   FileText,
   LucideIcon,
   CircleDot,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { ThemeToggle } from "./ThemeToggle";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
-import { authService } from "@/features/auth/auth-service";
+import { authService, subscribeAuth } from "@/features/auth/auth-service";
 import { UserRole } from "@/types";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -80,6 +81,36 @@ export function PortalLayout({
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+
+  // Zero-Client-Trust: verify active token role on client
+  const verifiedRole = useSyncExternalStore(
+    subscribeAuth,
+    () => authService.getPortalRole(),
+    () => role
+  );
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && verifiedRole !== role) {
+      if (!verifiedRole) {
+        router.replace("/login");
+      } else {
+        router.replace(`/unauthorized?required=${role}&current=${verifiedRole}`);
+      }
+    }
+  }, [verifiedRole, role, router]);
+
+  if (verifiedRole !== role) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--surface)]">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#006b5f]" />
+          <p className="text-xs font-semibold text-[var(--on-surface-variant)]">
+            Verifying clinical workstation authorization...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const handleLogoutClick = () => {
     setLogoutModalOpen(true);

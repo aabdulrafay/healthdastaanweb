@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/api-client";
 import { UserRole, UserSession } from "@/types";
+import { verifyAccessToken } from "@/lib/jwt-auth";
 import {
   clearSession,
   getAccessToken,
@@ -231,26 +232,47 @@ export const authService = {
 
   getPortalRole(): UserRole | null {
     if (typeof document === "undefined") return null;
-    const cookie = document.cookie
+
+    // Zero-Client-Trust: Always verify backend cryptographic token before honoring any role hint
+    const token =
+      getAccessToken() ||
+      document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("hd_access_token="))
+        ?.split("=")[1];
+
+    if (!token) {
+      // No token present - immediately strip any spoofed portal_role cookie
+      const rawCookie = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith("portal_role="));
+      if (rawCookie) {
+        document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
+      }
+      return null;
+    }
+
+    const verification = verifyAccessToken(token);
+    if (!verification.isValid || verification.isExpired || verification.verifiedRoles.length === 0) {
+      return null;
+    }
+
+    // If a portal_role cookie exists, honor it ONLY if it is among verifiedRoles
+    const cookieRole = document.cookie
       .split("; ")
       .find((row) => row.startsWith("portal_role="))
-      ?.split("=")[1];
-    if (cookie === "doctor" || cookie === "org") {
-      return cookie as UserRole;
+      ?.split("=")[1] as UserRole | undefined;
+
+    if (cookieRole && verification.verifiedRoles.includes(cookieRole)) {
+      return cookieRole;
     }
-    const user = getStoredUser();
-    if (user) {
-      const roles = resolveUserRoles(user.roles, user.organizations ?? []);
-      return roles[0] ?? null;
-    }
-    return null;
+
+    // Fallback to the first cryptographically verified role
+    return verification.verifiedRoles[0] ?? null;
   },
 
   isAuthenticated(): boolean {
-    const role = authService.getPortalRole();
-    const token = getAccessToken();
-    const user = getStoredUser();
-    return Boolean(role && (token || user));
+    return Boolean(authService.getPortalRole());
   },
 
   setPortalRole(role: UserRole): void {
@@ -263,6 +285,7 @@ export const authService = {
   clearPortalRole(): void {
     if (typeof document !== "undefined") {
       document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
+      document.cookie = "hd_access_token=; path=/; max-age=0; SameSite=Lax";
       notifyAuthChange();
     }
   },

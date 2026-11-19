@@ -1,30 +1,30 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { verifyAccessToken } from "@/lib/jwt-auth";
 
 /**
- * Shared role route guard.
+ * Edge Middleware enforcing Zero-Client-Trust across all routes.
  *
- * IMPORTANT SECURITY & ARCHITECTURAL NOTE:
- * This middleware and the layout guards are provided for UI navigation convenience ONLY.
- * The browser hiding a menu or redirecting is merely a UX aid.
- * The NestJS backend (at /v1, api.healthdastaan.com) is the single source of truth
- * and strictly verifies cryptographically signed tokens, user roles, and patient consent
- * on every single API request.
+ * Verifies backend cryptographic JWT tokens (`hd_access_token`) before
+ * granting access to protected clinician or organization workspaces.
+ *
+ * Tampering with `portal_role` in browser storage or cookies without a
+ * corresponding valid backend token is strictly rejected.
  */
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const portalRole = request.cookies.get("portal_role")?.value;
+  const token = request.cookies.get("hd_access_token")?.value;
+  const auth = verifyAccessToken(token);
 
-  // Block administrative portal on the web client (strictly for Doctors & Organizations)
+  // Block platform-administration portal on web client (managed via internal infra)
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const unauthorizedUrl = new URL("/unauthorized", request.url);
     unauthorizedUrl.searchParams.set("required", "doctor");
-    unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
+    unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthenticated");
     return NextResponse.redirect(unauthorizedUrl);
   }
 
-  // If user is already authenticated as doctor or org, prevent accessing guest auth routes
-  // unless explicitly requesting to switch accounts (?switch=true)
+  // Guest authentication routes
   const isGuestAuthRoute =
     pathname === "/login" ||
     pathname === "/signup" ||
@@ -36,11 +36,11 @@ export function middleware(request: NextRequest) {
 
   const isSwitchingAccount = request.nextUrl.searchParams.get("switch") === "true";
 
-  if (isGuestAuthRoute && !isSwitchingAccount) {
-    if (portalRole === "doctor") {
+  if (isGuestAuthRoute && !isSwitchingAccount && auth.isValid && !auth.isExpired) {
+    if (auth.verifiedRoles.includes("doctor")) {
       return NextResponse.redirect(new URL("/doctor", request.url));
     }
-    if (portalRole === "org") {
+    if (auth.verifiedRoles.includes("org")) {
       return NextResponse.redirect(new URL("/org", request.url));
     }
   }
@@ -48,10 +48,11 @@ export function middleware(request: NextRequest) {
   if (isGuestAuthRoute && isSwitchingAccount) {
     const response = NextResponse.next();
     response.cookies.delete("portal_role");
+    response.cookies.delete("hd_access_token");
     return response;
   }
 
-  // Keep onboarding URLs aligned with the workspace that owns each account type.
+  // Keep onboarding URLs aligned with the workspace that owns each account type
   if (pathname === "/doctor/signup") {
     return NextResponse.rewrite(new URL("/signup", request.url));
   }
@@ -59,22 +60,38 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL("/organization/register", request.url));
   }
 
-  // Protect /doctor portal
-  if (pathname.startsWith("/doctor")) {
-    if (portalRole !== "doctor") {
+  // Zero-Client-Trust protection for /doctor portal
+  if (pathname === "/doctor" || pathname.startsWith("/doctor/")) {
+    if (!auth.isValid || auth.isExpired) {
+      const loginUrl = new URL("/login", request.url);
+      const response = NextResponse.redirect(loginUrl);
+      response.cookies.delete("portal_role");
+      response.cookies.delete("hd_access_token");
+      return response;
+    }
+
+    if (!auth.verifiedRoles.includes("doctor")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "doctor");
-      unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
+      unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthorized");
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
 
-  // Protect /org portal
-  if (pathname.startsWith("/org")) {
-    if (portalRole !== "org") {
+  // Zero-Client-Trust protection for /org portal
+  if (pathname === "/org" || pathname.startsWith("/org/")) {
+    if (!auth.isValid || auth.isExpired) {
+      const loginUrl = new URL("/login", request.url);
+      const response = NextResponse.redirect(loginUrl);
+      response.cookies.delete("portal_role");
+      response.cookies.delete("hd_access_token");
+      return response;
+    }
+
+    if (!auth.verifiedRoles.includes("org")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "org");
-      unauthorizedUrl.searchParams.set("current", portalRole || "unauthenticated");
+      unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthorized");
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
