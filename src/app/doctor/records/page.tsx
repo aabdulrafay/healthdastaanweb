@@ -9,7 +9,6 @@ import {
   Activity,
   Pill,
   Stethoscope,
-  Code,
   Download,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -164,7 +163,7 @@ export default function DoctorRecordsPage() {
 
         <div className="flex items-center gap-2">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            FHIR Base: /v1/phr/records
+            Consented Medical Records
           </Badge>
         </div>
       </div>
@@ -393,8 +392,8 @@ export default function DoctorRecordsPage() {
                     onClick={() => setInspectRecord(record)}
                     className="gap-1.5 text-xs font-semibold"
                   >
-                    <Code className="h-3.5 w-3.5 text-[#00A896]" />
-                    <span>Inspect FHIR JSON</span>
+                    <FileText className="h-3.5 w-3.5 text-[#00A896]" />
+                    <span>View Record Summary</span>
                   </Button>
                   <Button
                     size="sm"
@@ -411,17 +410,17 @@ export default function DoctorRecordsPage() {
         ))}
       </div>
 
-      {/* FHIR Inspection Modal Drawer */}
+      {/* Clinical Record Details Modal */}
       {inspectRecord && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="shadow-clinical-3 w-full max-w-2xl rounded-3xl border border-[rgba(11,60,120,0.15)] bg-white p-6 dark:border-[#1E3046] dark:bg-[#111C2A]">
+          <div className="shadow-clinical-3 w-full max-w-xl rounded-3xl border border-[rgba(11,60,120,0.15)] bg-white p-6 dark:border-[#1E3046] dark:bg-[#111C2A]">
             <div className="flex items-center justify-between border-b border-[rgba(11,60,120,0.08)] pb-3 dark:border-[#1E3046]">
               <div>
                 <h3 className="text-base font-extrabold text-[#002654] dark:text-white">
-                  HL7 FHIR R4 Resource Snapshot
+                  Clinical Record Overview
                 </h3>
                 <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
-                  ID: {inspectRecord.id} • SHA-256 Validated
+                  Record Reference: {inspectRecord.id}
                 </p>
               </div>
               <Button
@@ -434,57 +433,46 @@ export default function DoctorRecordsPage() {
               </Button>
             </div>
 
-            <div className="mt-4 max-h-80 overflow-y-auto rounded-xl bg-[#0F1A24] p-4 font-mono text-xs text-[#0ED2B0]">
-              <pre>
-                {JSON.stringify(
-                  {
-                    resourceType: inspectRecord.resourceType,
-                    id: inspectRecord.id,
-                    status: inspectRecord.status.toLowerCase(),
-                    code: {
-                      text: inspectRecord.title,
-                      coding: [
-                        {
-                          display: inspectRecord.coding,
-                        },
-                      ],
-                    },
-                    subject: {
-                      reference: `Patient/${inspectRecord.patientId}`,
-                      display: inspectRecord.patientName,
-                    },
-                    effectiveDateTime: inspectRecord.date,
-                    performer: [
-                      {
-                        display: inspectRecord.issuer,
-                      },
-                    ],
-                    valueString: inspectRecord.valuesSummary,
-                    meta: {
-                      versionId: "1",
-                      lastUpdated: new Date().toISOString(),
-                      security: [
-                        {
-                          system:
-                            "http://terminology.hl7.org/CodeSystem/v3-Confidentiality",
-                          code: "R",
-                          display: "Restricted",
-                        },
-                      ],
-                    },
-                  },
-                  null,
-                  2
-                )}
-              </pre>
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="rounded-xl bg-[#f7f9ff] p-3.5 dark:bg-[#162232]">
+                <p className="font-extrabold text-[#002654] dark:text-white">
+                  {inspectRecord.title}
+                </p>
+                <p className="mt-0.5 text-[#00A896]">{inspectRecord.coding}</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[rgba(11,60,120,0.06)] p-3 dark:border-[#1E3046]">
+                  <span className="text-[11px] text-[#737781]">Patient:</span>
+                  <p className="font-bold text-[#121d27] dark:text-[#f1f5f9]">
+                    {inspectRecord.patientName} ({inspectRecord.patientId})
+                  </p>
+                </div>
+                <div className="rounded-xl border border-[rgba(11,60,120,0.06)] p-3 dark:border-[#1E3046]">
+                  <span className="text-[11px] text-[#737781]">Issuing Facility:</span>
+                  <p className="font-bold text-[#121d27] dark:text-[#f1f5f9]">
+                    {inspectRecord.issuer}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-[rgba(11,60,120,0.06)] p-3.5 dark:border-[#1E3046]">
+                <span className="text-[11px] font-bold text-[#002654] dark:text-white">
+                  Recorded Clinical Findings:
+                </span>
+                <p className="mt-1 font-semibold text-[#121d27] dark:text-[#f1f5f9]">
+                  {inspectRecord.valuesSummary}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-[#737781]">
+                <span>Recorded on: {inspectRecord.date}</span>
+                <Badge variant="cleared">Status: {inspectRecord.status}</Badge>
+              </div>
             </div>
 
-            <div className="mt-4 flex justify-end">
-              <Button
-                onClick={() => setInspectRecord(null)}
-                size="sm"
-                className="font-bold"
-              >
+            <div className="mt-5 flex justify-end">
+              <Button onClick={() => setInspectRecord(null)} size="sm" className="font-bold">
                 Done
               </Button>
             </div>

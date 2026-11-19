@@ -379,8 +379,7 @@ export default function DoctorSchedulePage() {
             Clinical Office Hours & Booking Policy
           </CardTitle>
           <CardDescription className="text-xs">
-            Appointments conform strictly to the FHIR R4 Encounter schema and respect
-            patient-controlled cryptographic consent scopes.
+            Consultations are scheduled in accordance with clinical availability and patient records.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-xs text-[#434750] dark:text-[#94A3B8]">
@@ -391,7 +390,7 @@ export default function DoctorSchedulePage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[rgba(11,60,120,0.06)] pb-2 dark:border-[#1E3046]">
             <span className="font-semibold">Consultation Duration:</span>
             <span>
-              Standard 30-minute clinical intervals with 5-minute telemetry buffer
+              Standard 30-minute clinical intervals with 5-minute transition buffer
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">

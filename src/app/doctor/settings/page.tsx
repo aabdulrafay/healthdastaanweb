@@ -163,10 +163,10 @@ export default function DoctorSettingsPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-bold text-[#002654] dark:text-white">
-                    End-to-End Encrypted Telehealth
+                    Encrypted Telehealth Consultations
                   </p>
                   <p className="text-[11px] text-[#737781] dark:text-[#94A3B8]">
-                    WebRTC audio/video streamed peer-to-peer with DTLS-SRTP encryption
+                    Secure peer-to-peer audio and video stream
                   </p>
                 </div>
                 <Badge variant="cleared">Enforced</Badge>
@@ -174,12 +174,12 @@ export default function DoctorSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="digisign">Prescription Digital Signature Key</Label>
+              <Label htmlFor="digisign">Prescription Digital Signature Status</Label>
               <Input
                 id="digisign"
-                defaultValue="Ed25519-SHA512: 4a9f...e02c (Hardware Token Active)"
+                defaultValue="Verified Practitioner Digital Certificate (Active)"
                 readOnly
-                className="font-mono text-xs text-[#00875A] dark:text-[#10B981]"
+                className="font-semibold text-xs text-[#00875A] dark:text-[#10B981]"
               />
             </div>
           </CardContent>

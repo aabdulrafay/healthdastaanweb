@@ -22,7 +22,7 @@ export default function OrgDashboardPage() {
     {
       id: "NODE-PK-01",
       name: "Main Clinical Hospital EHR Gateway",
-      endpoint: "https://fhir.healthdastaan.com/r4",
+      endpoint: "Main Clinical EHR Channel",
       status: "Operational",
       recordsSynced: "14,820",
       compliance: "100%",
@@ -30,7 +30,7 @@ export default function OrgDashboardPage() {
     {
       id: "NODE-PK-02",
       name: "Psychiatric & Mental Health Department Subnode",
-      endpoint: "https://mentalhealth.healthdastaan.com/fhir",
+      endpoint: "Mental Health EHR Channel",
       status: "Operational",
       recordsSynced: "3,410",
       compliance: "100%",
@@ -38,7 +38,7 @@ export default function OrgDashboardPage() {
     {
       id: "NODE-PK-03",
       name: "Decentralized Diagnostic Pathology Lab",
-      endpoint: "https://labs.healthdastaan.com/r4",
+      endpoint: "Pathology Diagnostic Channel",
       status: "Operational",
       recordsSynced: "9,250",
       compliance: "99.8%",
@@ -57,8 +57,8 @@ export default function OrgDashboardPage() {
             <Badge variant="tracking">Hospital Admin Active</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage clinical departments, staff credentials, and HL7 FHIR R4
-            interoperability federation nodes.
+            Manage clinical departments, staff credentials, and departmental health records
+            exchange networks.
           </p>
         </div>
 
@@ -93,7 +93,7 @@ export default function OrgDashboardPage() {
         <Card telemetryAccent="cleared">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
-              FHIR R4 Nodes
+              Connected Systems
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,135,90,0.1)] text-[#00875A] dark:text-[#10B981]">
               <GitFork className="h-4 w-4" />
@@ -143,7 +143,7 @@ export default function OrgDashboardPage() {
               Optimal
             </div>
             <div className="mt-1.5 text-xs text-[#002654] dark:text-[#8da8de]">
-              <span>Latency 12ms to backend</span>
+              <span>Real-Time Clinical Sync</span>
             </div>
           </CardContent>
         </Card>
@@ -156,11 +156,10 @@ export default function OrgDashboardPage() {
             <div>
               <CardTitle className="text-lg">Connected Interoperability Nodes</CardTitle>
               <CardDescription>
-                Live federation status with HealthDastaan backend /v1/org interoperability
-                endpoints.
+                Live synchronization status across clinical departments and diagnostic laboratories.
               </CardDescription>
             </div>
-            <Badge variant="cleared">HL7 FHIR R4</Badge>
+            <Badge variant="cleared">Active Network</Badge>
           </div>
         </CardHeader>
 
