@@ -62,6 +62,9 @@ export function saveSession(session: StoredSession): void {
   memorySession = session;
   if (typeof window !== "undefined") {
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    if (session.accessToken) {
+      document.cookie = `hd_access_token=${session.accessToken}; path=/; max-age=604800; SameSite=Lax`;
+    }
     notifyAuthChange();
   }
 }
@@ -70,6 +73,8 @@ export function clearSession(): void {
   memorySession = null;
   if (typeof window !== "undefined") {
     window.sessionStorage.removeItem(SESSION_KEY);
+    document.cookie = "hd_access_token=; path=/; max-age=0; SameSite=Lax";
+    document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
     notifyAuthChange();
   }
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldAlert, ArrowLeft, KeyRound, LayoutDashboard, Building2 } from "lucide-react";
+import { ShieldAlert, KeyRound, LayoutDashboard, Building2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -35,14 +35,14 @@ export default async function UnauthorizedPage({
     ? "Doctor Account (Active)"
     : isOrg
       ? "Facility Admin Account (Active)"
-      : "Not Signed In";
+      : "No Active Authorized Session";
 
-  const primaryHref = isDoctor ? "/doctor" : isOrg ? "/org" : "/";
+  const primaryHref = isDoctor ? "/doctor" : isOrg ? "/org" : "/login";
   const primaryLabel = isDoctor
     ? "Return to Doctor Dashboard"
     : isOrg
       ? "Return to Hospital Dashboard"
-      : t("backHome");
+      : "Sign In to Access";
 
   return (
     <div className="flex min-h-screen flex-col overflow-hidden bg-[var(--surface)]">
@@ -95,7 +95,7 @@ export default async function UnauthorizedPage({
                   ) : isOrg ? (
                     <Building2 className="h-4 w-4" />
                   ) : (
-                    <ArrowLeft className="h-4 w-4" />
+                    <LogIn className="h-4 w-4" />
                   )}
                   <span>{primaryLabel}</span>
                 </Button>
@@ -104,13 +104,13 @@ export default async function UnauthorizedPage({
               <Link href="/login?switch=true" className="flex-1">
                 <Button variant="outline" className="w-full gap-2 font-bold">
                   <KeyRound className="h-4 w-4 text-[#00A896]" />
-                  <span>{isDoctor || isOrg ? "Switch Account" : t("goToLogin")}</span>
+                  <span>{isDoctor || isOrg ? "Switch Account" : "Sign In with Another Account"}</span>
                 </Button>
               </Link>
             </div>
 
             <p className="text-center text-[11px] leading-relaxed text-[var(--outline)]">
-              HealthDastaan clinical records are protected by strict institutional privacy and consent governance. If you need access to this facility station, please sign in with an authorized account or contact your hospital administrator.
+              HealthDastaan clinical records are protected by institutional privacy and consent governance. If you need access to this facility station, please sign in with an authorized account or contact your hospital administrator.
             </p>
           </CardContent>
         </Card>

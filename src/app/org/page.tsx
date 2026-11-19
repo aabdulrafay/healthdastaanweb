@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -18,32 +19,15 @@ import {
 import { Button } from "@/components/ui/button";
 
 export default function OrgDashboardPage() {
-  const fhirNodes = [
-    {
-      id: "NODE-PK-01",
-      name: "Main Clinical Hospital EHR Gateway",
-      endpoint: "Main Clinical EHR Channel",
-      status: "Operational",
-      recordsSynced: "14,820",
-      compliance: "100%",
-    },
-    {
-      id: "NODE-PK-02",
-      name: "Psychiatric & Mental Health Department Subnode",
-      endpoint: "Mental Health EHR Channel",
-      status: "Operational",
-      recordsSynced: "3,410",
-      compliance: "100%",
-    },
-    {
-      id: "NODE-PK-03",
-      name: "Decentralized Diagnostic Pathology Lab",
-      endpoint: "Pathology Diagnostic Channel",
-      status: "Operational",
-      recordsSynced: "9,250",
-      compliance: "99.8%",
-    },
-  ];
+  // Empty interoperability nodes state aligned with DEC-023: Honest API Surface Coverage
+  const fhirNodes: Array<{
+    id: string;
+    name: string;
+    endpoint: string;
+    status: string;
+    recordsSynced: string;
+    compliance: string;
+  }> = [];
 
   return (
     <div className="space-y-7">
@@ -64,7 +48,7 @@ export default function OrgDashboardPage() {
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Facility ID: #HSP-LHR-004
+            Facility Station Active
           </Badge>
         </div>
       </div>
@@ -82,10 +66,10 @@ export default function OrgDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              42
+              0
             </div>
             <div className="mt-1.5 text-xs text-[#006b5f] dark:text-[#0ED2B0]">
-              <span>Verified credentials</span>
+              <span>No affiliated staff registered yet</span>
             </div>
           </CardContent>
         </Card>
@@ -101,11 +85,11 @@ export default function OrgDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              3 Active
+              0
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <span>Full synchronization</span>
+              <span>Awaiting node registration</span>
             </div>
           </CardContent>
         </Card>
@@ -124,7 +108,7 @@ export default function OrgDashboardPage() {
               100%
             </div>
             <div className="mt-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
-              <span>Zero consent violations</span>
+              <span>Zero compliance alerts</span>
             </div>
           </CardContent>
         </Card>
@@ -140,10 +124,10 @@ export default function OrgDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              Optimal
+              Active
             </div>
             <div className="mt-1.5 text-xs text-[#002654] dark:text-[#8da8de]">
-              <span>Real-Time Clinical Sync</span>
+              <span>Facility Gateway Ready</span>
             </div>
           </CardContent>
         </Card>
@@ -164,48 +148,71 @@ export default function OrgDashboardPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="divide-y divide-[rgba(11,60,120,0.06)] dark:divide-[#1E3046]">
-            {fhirNodes.map((node) => (
-              <div
-                key={node.id}
-                className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#f7f9ff] sm:flex-row sm:items-center dark:hover:bg-[#162436]/50"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:text-[#0ED2B0]">
-                    <Server className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#002654] dark:text-white">
-                        {node.name}
-                      </span>
-                      <Badge variant="cleared" className="text-[10px]">
-                        {node.status}
-                      </Badge>
+          {fhirNodes.length > 0 ? (
+            <div className="divide-y divide-[rgba(11,60,120,0.06)] dark:divide-[#1E3046]">
+              {fhirNodes.map((node) => (
+                <div
+                  key={node.id}
+                  className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#f7f9ff] sm:flex-row sm:items-center dark:hover:bg-[#162436]/50"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:text-[#0ED2B0]">
+                      <Server className="h-5 w-5" />
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#737781] dark:text-[#94A3B8]">
-                      <span className="font-mono text-[#006b5f] dark:text-[#0ED2B0]">
-                        {node.endpoint}
-                      </span>
-                      <span>•</span>
-                      <span>Records Synced: {node.recordsSynced}</span>
-                      <span>•</span>
-                      <span className="text-[#00875A] dark:text-[#10B981]">
-                        Compliance: {node.compliance}
-                      </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[#002654] dark:text-white">
+                          {node.name}
+                        </span>
+                        <Badge variant="cleared" className="text-[10px]">
+                          {node.status}
+                        </Badge>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#737781] dark:text-[#94A3B8]">
+                        <span className="font-mono text-[#006b5f] dark:text-[#0ED2B0]">
+                          {node.endpoint}
+                        </span>
+                        <span>•</span>
+                        <span>Records Synced: {node.recordsSynced}</span>
+                        <span>•</span>
+                        <span className="text-[#00875A] dark:text-[#10B981]">
+                          Compliance: {node.compliance}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                    <span>Inspect Node</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                      <span>Inspect Node</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center p-12 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:bg-[rgba(14,210,176,0.15)] dark:text-[#0ED2B0]">
+                <GitFork className="h-7 w-7" />
               </div>
-            ))}
-          </div>
+              <h3 className="mt-4 text-base font-bold text-[#002654] dark:text-white">
+                No Interoperability Channels Registered
+              </h3>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
+                Connect your clinical hospital EHR gateways, diagnostic laboratory feeds, and
+                department nodes to start synchronizing encrypted health records.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <Link href="/org/nodes">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
+                    <Server className="h-3.5 w-3.5" />
+                    <span>Register Facility Channel</span>
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
