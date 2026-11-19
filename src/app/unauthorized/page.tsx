@@ -101,7 +101,7 @@ export default async function UnauthorizedPage({
                 </Button>
               </Link>
 
-              <Link href="/login" className="flex-1">
+              <Link href="/login?switch=true" className="flex-1">
                 <Button variant="outline" className="w-full gap-2 font-bold">
                   <KeyRound className="h-4 w-4 text-[#00A896]" />
                   <span>{isDoctor || isOrg ? "Switch Account" : t("goToLogin")}</span>
