@@ -51,7 +51,7 @@ export default function ContactPage() {
               </h1>
               <p className="mt-4 max-w-2xl text-lg text-[#434750] dark:text-[#CBD5E1]">
                 Speak to our team regarding practitioner verification, healthcare facility
-                onboarding, or secure HL7 FHIR integration endpoints.
+                onboarding, or hospital system integration.
               </p>
             </div>
 

@@ -32,13 +32,13 @@ export default function OrganizationSettingsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Healthcare Facility Profile & Federation Settings
+              Healthcare Facility Profile & Network Settings
             </h1>
             <Badge variant="cleared">PHC Verified: #HSP-LHR-004</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Configure institutional identity, official communication coordinates, FHIR
-            federation policies, and staff security rules.
+            Configure institutional identity, official communication coordinates, clinical
+            record exchange policies, and staff security rules.
           </p>
         </div>
 
@@ -52,7 +52,7 @@ export default function OrganizationSettingsPage() {
         <div className="flex items-center gap-2 rounded-xl border border-[#00A896]/30 bg-[#edfbf8] p-3 text-xs font-semibold text-[#006b5f] dark:bg-[#002654]/30 dark:text-[#0ED2B0]">
           <CheckCircle2 className="h-4 w-4 text-[#00A896]" />
           <span>
-            Facility parameters and FHIR federation policies saved successfully.
+            Facility parameters and clinical record exchange policies saved successfully.
           </span>
         </div>
       )}
@@ -166,25 +166,25 @@ export default function OrganizationSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Section 3: HL7 FHIR Federation Policies */}
+        {/* Section 3: Health Data Exchange Policies */}
         <Card>
           <CardHeader>
             <div className="flex items-center gap-2">
               <GitFork className="h-5 w-5 text-[#00A896]" />
               <CardTitle className="text-base font-bold text-[#002654] dark:text-white">
-                FHIR R4 Interoperability Policies
+                Health Data Exchange Policies
               </CardTitle>
             </div>
             <CardDescription className="text-xs">
-              Rules governing cross-facility health record exchanges.
+              Rules governing cross-facility health record exchanges and laboratory links.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="fhir-base">Federation Base Endpoint URL</Label>
+              <Label htmlFor="fhir-base">Clinical Exchange Network Address</Label>
               <Input
                 id="fhir-base"
-                defaultValue="https://fhir.healthdastaan.com/r4"
+                defaultValue="https://network.healthdastaan.com/exchange"
                 className="font-mono text-xs"
               />
             </div>
@@ -192,10 +192,10 @@ export default function OrganizationSettingsPage() {
             <div className="flex items-center justify-between rounded-xl border border-[rgba(11,60,120,0.08)] bg-[#f7f9ff] p-3 text-xs dark:border-[#1E3046] dark:bg-[#162232]">
               <div>
                 <p className="font-bold text-[#002654] dark:text-white">
-                  Mutual TLS (mTLS) Ingress Requirement
+                  Encrypted Digital Certificate Ingress
                 </p>
                 <p className="text-[11px] text-[#737781] dark:text-[#94A3B8]">
-                  Require X.509 client certificate on all FHIR webhook deliveries
+                  Require verified security certificate for external laboratory exchanges
                 </p>
               </div>
               <input
@@ -207,7 +207,7 @@ export default function OrganizationSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="token-ttl">OAuth2 Client Token TTL (Minutes)</Label>
+              <Label htmlFor="token-ttl">Session Inactivity Timeout (Minutes)</Label>
               <Input id="token-ttl" defaultValue="60" className="font-mono text-xs" />
             </div>
           </CardContent>

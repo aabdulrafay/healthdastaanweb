@@ -17,7 +17,7 @@ export default function AboutPage() {
       icon: ShieldCheck,
       title: "Trust by design",
       description:
-        "Every protected action is checked by the backend cryptographic gate and tied to patient consent.",
+        "Every clinical action is tied directly to verified patient consent and protected by enterprise health standards.",
       accent: "text-[#00875A] dark:text-[#10B981]",
       bg: "bg-[rgba(0,135,90,0.1)] dark:bg-[rgba(16,185,129,0.15)]",
     },

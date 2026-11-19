@@ -28,9 +28,9 @@ type FormData = z.infer<typeof schema>;
 
 export function OtpVerificationForm() {
   const searchParams = useSearchParams();
-  const initialUserId = searchParams.get("userId") || "";
+  const initialUserId = searchParams?.get("userId") || "";
   const initialPurpose =
-    (searchParams.get("purpose") as "verify_account" | "reset_password") ||
+    (searchParams?.get("purpose") as "verify_account" | "reset_password") ||
     "verify_account";
 
   const [verifiedData, setVerifiedData] = useState<{

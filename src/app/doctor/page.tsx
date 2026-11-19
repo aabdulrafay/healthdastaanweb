@@ -71,7 +71,7 @@ export default function DoctorDashboardPage() {
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Backend API: GET /v1/doctor/patients
+            Dr. Tariq Mahmood • On Duty
           </Badge>
         </div>
       </div>
@@ -113,7 +113,7 @@ export default function DoctorDashboardPage() {
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
               <FileCheck2 className="h-3.5 w-3.5" />
-              <span>Backend consent validated</span>
+              <span>Patient consent verified</span>
             </div>
           </CardContent>
         </Card>
@@ -166,8 +166,7 @@ export default function DoctorDashboardPage() {
                 Recent Consented Patient Consultations
               </CardTitle>
               <CardDescription>
-                Telemetry and longitudinal trends fetched from NestJS /v1/doctor endpoints
-                with consent enforcement.
+                Longitudinal health trends and recent clinical vitals for active patients.
               </CardDescription>
             </div>
             <Badge variant="cleared">Consent Enforced</Badge>

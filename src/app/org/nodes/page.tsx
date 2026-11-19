@@ -45,7 +45,7 @@ export default function OrganizationNodesPage() {
     {
       id: "NODE-PK-01",
       name: "Main Clinical Hospital EHR Gateway",
-      endpoint: "https://fhir.healthdastaan.com/r4",
+      endpoint: "Main Clinical EHR Channel",
       status: "Operational",
       recordsSynced: "14,820",
       compliance: "100%",
@@ -54,7 +54,7 @@ export default function OrganizationNodesPage() {
     {
       id: "NODE-PK-02",
       name: "Psychiatric & Mental Health Department Subnode",
-      endpoint: "https://mentalhealth.healthdastaan.com/fhir",
+      endpoint: "Mental Health EHR Channel",
       status: "Operational",
       recordsSynced: "3,410",
       compliance: "100%",
@@ -63,7 +63,7 @@ export default function OrganizationNodesPage() {
     {
       id: "NODE-PK-03",
       name: "Decentralized Diagnostic Pathology Lab",
-      endpoint: "https://labs.healthdastaan.com/r4",
+      endpoint: "Pathology Diagnostic Channel",
       status: "Operational",
       recordsSynced: "9,250",
       compliance: "99.8%",
@@ -76,7 +76,7 @@ export default function OrganizationNodesPage() {
       id: "client-001",
       name: "Hospital Internal EHR Ingress Pipeline",
       clientId: "hd_cli_live_9a8f102c44",
-      scopes: ["phr.read", "phr.write", "fhir.r4.export"],
+      scopes: ["Records Read", "Records Write", "Export Data"],
       status: "active",
       createdAt: "Nov 01, 2026",
     },
@@ -84,7 +84,7 @@ export default function OrganizationNodesPage() {
       id: "client-002",
       name: "Pathology LIS Automation Bridge",
       clientId: "hd_cli_live_77bc3301de",
-      scopes: ["phr.write/diagnostic-report"],
+      scopes: ["Diagnostic Reports"],
       status: "active",
       createdAt: "Nov 05, 2026",
     },
@@ -92,7 +92,7 @@ export default function OrganizationNodesPage() {
       id: "client-003",
       name: "Radiology PACS Tele-Imaging Gateway",
       clientId: "hd_cli_live_11fa9942a0",
-      scopes: ["phr.read", "imaging.dicom.link"],
+      scopes: ["Records Read", "Imaging Links"],
       status: "active",
       createdAt: "Nov 12, 2026",
     },
@@ -116,8 +116,7 @@ export default function OrganizationNodesPage() {
             <Badge variant="cleared">HL7 FHIR R4 Ready</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Configure HL7 FHIR R4 federation endpoints and issue OAuth2 client credentials
-            for hospital EHR/LIS systems.
+            Manage hospital federation gateways and automated laboratory integrations.
           </p>
         </div>
 
@@ -151,7 +150,7 @@ export default function OrganizationNodesPage() {
         <Card telemetryAccent="monitoring">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
-              API Clients
+              Connected Systems
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,168,150,0.12)] text-[#00A896] dark:text-[#0ED2B0]">
               <KeyRound className="h-4 w-4" />
@@ -162,7 +161,7 @@ export default function OrganizationNodesPage() {
               3
             </div>
             <div className="mt-1 text-xs text-[#006b5f] dark:text-[#0ED2B0]">
-              <span>OAuth2 M2M tokens active</span>
+              <span>Verified system keys active</span>
             </div>
           </CardContent>
         </Card>
@@ -181,7 +180,7 @@ export default function OrganizationNodesPage() {
               27,480
             </div>
             <div className="mt-1 text-xs text-[#434750] dark:text-[#94A3B8]">
-              <span>Synchronized across federation</span>
+              <span>Synchronized across departments</span>
             </div>
           </CardContent>
         </Card>
@@ -189,7 +188,7 @@ export default function OrganizationNodesPage() {
         <Card telemetryAccent="cleared">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <span className="text-xs font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
-              Mean Gateway Latency
+              Exchange Response
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[rgba(0,135,90,0.1)] text-[#00875A] dark:text-[#10B981]">
               <Activity className="h-4 w-4" />
@@ -200,20 +199,19 @@ export default function OrganizationNodesPage() {
               18 ms
             </div>
             <div className="mt-1 text-xs text-[#00875A] dark:text-[#10B981]">
-              <span>Sub-25ms target met</span>
+              <span>Instantaneous responsiveness</span>
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Section 1: Active FHIR Nodes */}
+      {/* Section 1: Active Departmental Gateways */}
       <div>
         <h2 className="text-lg font-extrabold text-[#002654] dark:text-white">
-          Active FHIR Federation Gateways
+          Active Departmental Gateways
         </h2>
         <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
-          Hospital departments and external clinical systems communicating over HL7 FHIR
-          R4 standard interfaces.
+          Hospital departments and diagnostic laboratories securely sharing clinical records.
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -268,11 +266,10 @@ export default function OrganizationNodesPage() {
       {/* Section 2: Provisioned API Clients */}
       <div>
         <h2 className="text-lg font-extrabold text-[#002654] dark:text-white">
-          Provisioned Integration Clients (Machine-to-Machine)
+          Hospital & Laboratory System Connections
         </h2>
         <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
-          Managed client IDs and cryptographic scopes used by laboratory and hospital
-          backends.
+          Verified access keys used by laboratory information systems and hospital medical records.
         </p>
 
         <div className="mt-4 space-y-3">
@@ -396,7 +393,7 @@ export default function OrganizationNodesPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Authorized Scopes</Label>
+                <Label>Authorized Access Permissions</Label>
                 <div className="space-y-1.5 text-xs">
                   <label className="flex items-center gap-2 text-[#434750] dark:text-[#94A3B8]">
                     <input
@@ -404,7 +401,7 @@ export default function OrganizationNodesPage() {
                       defaultChecked
                       className="rounded border-[#00A896] text-[#00A896]"
                     />
-                    <span>phr.read (Read longitudinal FHIR observations)</span>
+                    <span>Read longitudinal patient health records</span>
                   </label>
                   <label className="flex items-center gap-2 text-[#434750] dark:text-[#94A3B8]">
                     <input
@@ -412,14 +409,14 @@ export default function OrganizationNodesPage() {
                       defaultChecked
                       className="rounded border-[#00A896] text-[#00A896]"
                     />
-                    <span>phr.write (Ingest lab and vitals diagnostic records)</span>
+                    <span>Ingest laboratory results & vital diagnostics</span>
                   </label>
                   <label className="flex items-center gap-2 text-[#434750] dark:text-[#94A3B8]">
                     <input
                       type="checkbox"
                       className="rounded border-[#00A896] text-[#00A896]"
                     />
-                    <span>fhir.r4.export (Full FHIR bulk data export)</span>
+                    <span>Export verified clinical health summaries</span>
                   </label>
                 </div>
               </div>

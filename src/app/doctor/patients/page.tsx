@@ -149,14 +149,13 @@ export default function DoctorPatientsPage() {
             <Badge variant="cleared">FHIR Consent Enforced</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Longitudinal patient charts accessed through zero-knowledge cryptographic
-            consent scopes.
+            Longitudinal patient charts accessible with verified patient consent.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Backend Endpoint: GET /v1/phr/records
+            Active Patient Registry
           </Badge>
         </div>
       </div>
@@ -385,15 +384,15 @@ export default function DoctorPatientsPage() {
         ))}
       </div>
 
-      {/* Security notice */}
+      {/* Confidentiality notice */}
       <div className="rounded-2xl border border-[rgba(0,135,90,0.2)] bg-[rgba(0,135,90,0.04)] p-4 text-xs text-[#002e1c] dark:border-[#10B981]/30 dark:bg-[#10B981]/5 dark:text-[#d1fae5]">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A] dark:text-[#10B981]" />
           <div>
-            <span className="font-bold">Zero-Trust Patient Data Access:</span> Clinicians
-            only receive PHR telemetry when the backend cryptographically verifies a live
-            consent directive signed by the patient. No patient identifiers are stored in
-            the browser cache.
+            <span className="font-bold">Patient Privacy Governance:</span> Medical records
+            and clinical observations are accessible strictly in accordance with verified
+            patient consent directives. All patient data is protected under healthcare
+            confidentiality standards.
           </div>
         </div>
       </div>

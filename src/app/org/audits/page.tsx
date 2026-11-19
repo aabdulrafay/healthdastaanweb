@@ -173,7 +173,7 @@ export default function OrganizationAuditsPage() {
               1,842
             </div>
             <div className="mt-1 text-xs text-[#00875A] dark:text-[#10B981]">
-              <span>Evaluated by NestJS backend</span>
+              <span>Verified Access Events</span>
             </div>
           </CardContent>
         </Card>
@@ -366,15 +366,15 @@ export default function OrganizationAuditsPage() {
         </div>
       </div>
 
-      {/* Immutable ledger guarantee notice */}
+      {/* Access audit policy notice */}
       <div className="rounded-2xl border border-[rgba(0,135,90,0.2)] bg-[rgba(0,135,90,0.04)] p-4 text-xs text-[#002e1c] dark:border-[#10B981]/30 dark:bg-[#10B981]/5 dark:text-[#d1fae5]">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A] dark:text-[#10B981]" />
           <div>
-            <span className="font-bold">Cryptographically Immutable Audit Log:</span>{" "}
-            Every API request processed by the NestJS backend generates a tamper-evident
-            audit entry chained with SHA-256 block hashing. Even hospital administrators
-            cannot alter or delete access records.
+            <span className="font-bold">Access Audit Governance:</span> Every access request
+            is verified against active patient consent before medical records are displayed.
+            All access events are recorded in an unalterable security audit stream for
+            healthcare regulatory compliance.
           </div>
         </div>
       </div>

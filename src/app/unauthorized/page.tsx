@@ -45,17 +45,17 @@ export default async function UnauthorizedPage({
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 font-mono text-xs">
+            <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 text-xs">
               <div className="flex justify-between border-b border-[rgba(11,60,120,0.06)] py-1.5">
-                <span className="text-[var(--outline)]">Required Role Guard:</span>
-                <span className="font-bold text-[#002654]">
-                  {params.required || "Role required"}
+                <span className="text-[var(--outline)]">Required Access Level:</span>
+                <span className="font-bold capitalize text-[#002654]">
+                  {params.required ? `${params.required} Portal Access` : "Authorized Account Required"}
                 </span>
               </div>
               <div className="flex justify-between py-1.5 pt-2">
-                <span className="text-[var(--outline)]">Current Mock Session:</span>
+                <span className="text-[var(--outline)]">Account Status:</span>
                 <span className="font-bold text-[#BA1A1A]">
-                  {params.current || "None / Unauthenticated"}
+                  Authentication Required
                 </span>
               </div>
             </div>
@@ -77,8 +77,7 @@ export default async function UnauthorizedPage({
             </div>
 
             <p className="text-center text-[11px] text-[var(--outline)]">
-              Architectural reminder: Real authorization and consent evaluation are
-              enforced cryptographically by the NestJS backend on every API request.
+              If you require access to this clinical station, please sign in with your authorized credentials or contact your healthcare facility administrator.
             </p>
           </CardContent>
         </Card>
