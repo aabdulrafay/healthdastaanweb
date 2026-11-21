@@ -46,21 +46,21 @@
     "notice": "Your account and health information are kept private."
   },
   "status": {
-    "title": "System Health & Connectivity",
-    "subtitle": "Real-time diagnostic verification between Web UI and NestJS API at /v1/health",
-    "backendService": "NestJS Backend API",
-    "databaseService": "PostgreSQL Database",
-    "aiService": "AI Mental Health Inference Engine",
-    "refresh": "Refresh Diagnostic",
+    "title": "System Health & Service Status",
+    "subtitle": "Real-time diagnostic verification of clinical portals and secure services",
+    "backendService": "Health Records Service",
+    "databaseService": "Clinical Data Store",
+    "aiService": "Clinical AI Assistance",
+    "refresh": "Refresh Status",
     "operational": "Operational",
     "degraded": "Degraded",
-    "down": "Down / Unreachable",
-    "requestId": "Request ID",
-    "targetHost": "Target Backend URL"
+    "down": "Service Interrupted",
+    "requestId": "Reference ID",
+    "targetHost": "Service Network"
   },
   "unauthorized": {
-    "title": "403 - Unauthorized Access",
-    "message": "You do not possess the required role to view this section. The NestJS backend is the sole source of truth for authorization.",
+    "title": "Access Restricted",
+    "message": "You do not have permission to view this section with your current account. Please sign in with an authorized clinician or administrator account.",
     "backHome": "Return to Home",
     "goToLogin": "Switch Account / Role"
   },

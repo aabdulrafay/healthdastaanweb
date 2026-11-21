@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -15,42 +16,21 @@ import {
   Clock,
   ArrowUpRight,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function DoctorDashboardPage() {
-  const mockPatients = [
-    {
-      id: "PT-9014",
-      name: "Tariq Mahmood",
-      age: 48,
-      vitals: "124/82 mmHg • 74 bpm",
-      vitalsStatus: "cleared" as const,
-      mentalHealth: "PHQ-9: 2 (Minimal)",
-      consentGranted: true,
-      lastSeen: "2 hours ago",
-    },
-    {
-      id: "PT-8842",
-      name: "Zainab Fatima",
-      age: 34,
-      vitals: "118/76 mmHg • 68 bpm",
-      vitalsStatus: "cleared" as const,
-      mentalHealth: "GAD-7: 3 (Balanced)",
-      consentGranted: true,
-      lastSeen: "Yesterday",
-    },
-    {
-      id: "PT-7719",
-      name: "Bilal Ahmed",
-      age: 52,
-      vitals: "135/88 mmHg • 82 bpm",
-      vitalsStatus: "monitoring" as const,
-      mentalHealth: "PHQ-9: 7 (Mild Tracking)",
-      consentGranted: true,
-      lastSeen: "3 days ago",
-    },
-  ];
+  // Empty active patient state aligned with DEC-023: Honest API Surface Coverage
+  const activePatients: Array<{
+    id: string;
+    name: string;
+    age: number;
+    vitals: string;
+    vitalsStatus: "cleared" | "monitoring";
+    mentalHealth: string;
+    lastSeen: string;
+  }> = [];
 
   return (
     <div className="space-y-7">
@@ -71,7 +51,7 @@ export default function DoctorDashboardPage() {
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Backend API: GET /v1/doctor/patients
+            Clinical Station Online
           </Badge>
         </div>
       </div>
@@ -89,11 +69,11 @@ export default function DoctorDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              18
+              0
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
               <TrendingUp className="h-3.5 w-3.5" />
-              <span>Full longitudinal records linked</span>
+              <span>Awaiting patient consent linkage</span>
             </div>
           </CardContent>
         </Card>
@@ -109,11 +89,11 @@ export default function DoctorDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              100%
+              0
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
               <FileCheck2 className="h-3.5 w-3.5" />
-              <span>Backend consent validated</span>
+              <span>Patient consent verified</span>
             </div>
           </CardContent>
         </Card>
@@ -129,10 +109,10 @@ export default function DoctorDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold text-[#002654] dark:text-white">
-              6 Pending
+              0
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#006b5f] dark:text-[#0ED2B0]">
-              <span>AI triage review needed</span>
+              <span>No pending evaluations</span>
             </div>
           </CardContent>
         </Card>
@@ -151,7 +131,7 @@ export default function DoctorDashboardPage() {
               0
             </div>
             <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[#00875A] dark:text-[#10B981]">
-              <span>All patient vitals in baseline</span>
+              <span>Nominal clinical state</span>
             </div>
           </CardContent>
         </Card>
@@ -166,8 +146,7 @@ export default function DoctorDashboardPage() {
                 Recent Consented Patient Consultations
               </CardTitle>
               <CardDescription>
-                Telemetry and longitudinal trends fetched from NestJS /v1/doctor endpoints
-                with consent enforcement.
+                Longitudinal health trends and recent clinical vitals for active patients.
               </CardDescription>
             </div>
             <Badge variant="cleared">Consent Enforced</Badge>
@@ -175,61 +154,85 @@ export default function DoctorDashboardPage() {
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="divide-y divide-[rgba(11,60,120,0.06)] dark:divide-[#1E3046]">
-            {mockPatients.map((patient) => (
-              <div
-                key={patient.id}
-                className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#f7f9ff] sm:flex-row sm:items-center dark:hover:bg-[#162436]/50"
-              >
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf4ff] font-bold text-[#002654] dark:bg-[#1f3d6b] dark:text-[#abc7fe]">
-                    {patient.name.substring(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#002654] dark:text-white">
-                        {patient.name}
-                      </span>
-                      <span className="font-mono text-xs text-[#737781] dark:text-[#94A3B8]">
-                        ({patient.id})
-                      </span>
-                      <Badge
-                        variant={
-                          patient.vitalsStatus === "cleared" ? "cleared" : "tracking"
-                        }
-                      >
-                        {patient.vitalsStatus === "cleared" ? "Stable" : "Monitoring"}
-                      </Badge>
+          {activePatients.length > 0 ? (
+            <div className="divide-y divide-[rgba(11,60,120,0.06)] dark:divide-[#1E3046]">
+              {activePatients.map((patient) => (
+                <div
+                  key={patient.id}
+                  className="flex flex-col justify-between gap-4 p-5 transition-colors hover:bg-[#f7f9ff] sm:flex-row sm:items-center dark:hover:bg-[#162436]/50"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf4ff] font-bold text-[#002654] dark:bg-[#1f3d6b] dark:text-[#abc7fe]">
+                      {patient.name.substring(0, 2).toUpperCase()}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#434750] dark:text-[#CBD5E1]">
-                      <span>Age: {patient.age}</span>
-                      <span>•</span>
-                      <span className="font-semibold text-[#002654] dark:text-white">
-                        {patient.vitals}
-                      </span>
-                      <span>•</span>
-                      <span className="text-[#00875A] dark:text-[#10B981]">
-                        {patient.mentalHealth}
-                      </span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-[#002654] dark:text-white">
+                          {patient.name}
+                        </span>
+                        <span className="font-mono text-xs text-[#737781] dark:text-[#94A3B8]">
+                          ({patient.id})
+                        </span>
+                        <Badge
+                          variant={
+                            patient.vitalsStatus === "cleared" ? "cleared" : "tracking"
+                          }
+                        >
+                          {patient.vitalsStatus === "cleared" ? "Stable" : "Monitoring"}
+                        </Badge>
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-[#434750] dark:text-[#CBD5E1]">
+                        <span>Age: {patient.age}</span>
+                        <span>•</span>
+                        <span className="font-semibold text-[#002654] dark:text-white">
+                          {patient.vitals}
+                        </span>
+                        <span>•</span>
+                        <span className="text-[#00875A] dark:text-[#10B981]">
+                          {patient.mentalHealth}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3">
-                  <div className="text-end text-xs text-[#737781] dark:text-[#94A3B8]">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      <span>{patient.lastSeen}</span>
+                  <div className="flex items-center gap-3">
+                    <div className="text-end text-xs text-[#737781] dark:text-[#94A3B8]">
+                      <div className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        <span>{patient.lastSeen}</span>
+                      </div>
                     </div>
+                    <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                      <span>Clinical Chart</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Button>
                   </div>
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                    <span>Clinical Chart</span>
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                  </Button>
                 </div>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center p-12 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[rgba(0,135,90,0.1)] text-[#00875A] dark:bg-[rgba(16,185,129,0.15)] dark:text-[#10B981]">
+                <Stethoscope className="h-7 w-7" />
               </div>
-            ))}
-          </div>
+              <h3 className="mt-4 text-base font-bold text-[#002654] dark:text-white">
+                No Active Patient Consultations
+              </h3>
+              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
+                Patient clinical records, longitudinal vital signs, and mental health telemetry
+                will populate here in real-time as patients grant consent through the HealthDastaan
+                connected care network.
+              </p>
+              <div className="mt-6 flex items-center gap-3">
+                <Link href="/doctor/patients">
+                  <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
+                    <Users className="h-3.5 w-3.5" />
+                    <span>View Patient Directory</span>
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

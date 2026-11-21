@@ -1,8 +1,11 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextIntlClientProvider } from "next-intl";
-import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import {
+  AppRouterContext,
+  type AppRouterInstance,
+} from "next/dist/shared/lib/app-router-context.shared-runtime";
 import messages from "../../../messages/en.json";
 import { LoginForm } from "./LoginForm";
 import { authService } from "./auth-service";
@@ -19,7 +22,7 @@ const mockRouter = {
 
 const renderLoginForm = () =>
   render(
-    <AppRouterContext.Provider value={mockRouter as any}>
+    <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
       <NextIntlClientProvider locale="en" messages={messages}>
         <LoginForm />
       </NextIntlClientProvider>
@@ -27,6 +30,10 @@ const renderLoginForm = () =>
   );
 
 describe("LoginForm Validation", () => {
+  beforeEach(() => {
+    authService.clearPortalRole();
+    vi.clearAllMocks();
+  });
   it("renders the login form fields and submit button", () => {
     renderLoginForm();
 
