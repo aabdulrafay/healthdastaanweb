@@ -139,7 +139,7 @@ export function LoginForm() {
             <BrandEmblem size={52} className="mb-1" />
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e2f5f1] px-3 py-1 text-xs font-bold text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[#00A896]" />
-              Active Session Active
+              Active Session
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
               Already Signed In

@@ -72,7 +72,7 @@ export default function MobileAppPage() {
           {benefits.map(({ icon: Icon, title, description }) => (
             <article
               key={title}
-              className="rounded-3xl border border-[#dbe5f2] bg-white p-7 shadow-sm dark:border-[#1E3046] dark:bg-[#111C2A]"
+              className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-[#111C2A]"
             >
               <Icon className="h-7 w-7 text-[#00A896] dark:text-[#0ED2B0]" />
               <h2 className="mt-5 text-xl font-bold text-[#002654] dark:text-white">

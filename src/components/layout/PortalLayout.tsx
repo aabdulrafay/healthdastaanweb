@@ -234,8 +234,8 @@ export function PortalLayout({
               <CircleDot className="h-3 w-3 animate-pulse text-[#00875A]" />
               <span>Protected workspace</span>
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-[#737781] dark:text-[#94A3B8]">
-              Role: <strong className="text-[#006b5f] dark:text-[#0ED2B0]">{role}</strong>
+            <div className="mt-0.5 text-[11px] text-[#737781] dark:text-[#94A3B8]">
+              Station: <strong className="font-semibold text-[#006b5f] dark:text-[#0ED2B0]">{role === "doctor" ? "Practitioner" : "Healthcare Facility"}</strong>
             </div>
           </div>
           <Button
