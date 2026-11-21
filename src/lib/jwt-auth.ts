@@ -56,7 +56,10 @@ export function parseJwtPayload(
  * Extracts and maps cryptographically issued roles from a JWT payload
  * into authorized HealthDastaan web portal roles ('doctor' | 'org').
  */
-export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[] {
+export function resolveRolesFromPayload(
+  payload: DecodedTokenPayload,
+  supplementaryRoles?: string[]
+): UserRole[] {
   const rawRoles: string[] = [];
 
   if (Array.isArray(payload.roles)) {
@@ -64,6 +67,26 @@ export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[
   }
   if (typeof payload.role === "string") {
     rawRoles.push(payload.role.toLowerCase());
+  }
+  if (Array.isArray(payload.user_roles)) {
+    rawRoles.push(
+      ...(payload.user_roles as string[]).map((r) => String(r).toLowerCase())
+    );
+  }
+  if (Array.isArray(payload.userRoles)) {
+    rawRoles.push(...(payload.userRoles as string[]).map((r) => String(r).toLowerCase()));
+  }
+  if (typeof payload.userRole === "string") {
+    rawRoles.push((payload.userRole as string).toLowerCase());
+  }
+  if (typeof payload.type === "string") {
+    rawRoles.push((payload.type as string).toLowerCase());
+  }
+  if (typeof payload.category === "string") {
+    rawRoles.push((payload.category as string).toLowerCase());
+  }
+  if (Array.isArray(supplementaryRoles)) {
+    rawRoles.push(...supplementaryRoles.map((r) => String(r).toLowerCase()));
   }
 
   const verified: UserRole[] = [];
@@ -97,7 +120,8 @@ export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[
  * Inspects token structure, checks expiration timestamp, and verifies authorized roles.
  */
 export function verifyAccessToken(
-  token: string | null | undefined
+  token: string | null | undefined,
+  supplementaryRoles?: string[]
 ): TokenVerificationResult {
   const payload = parseJwtPayload(token);
   if (!payload) {
@@ -122,7 +146,7 @@ export function verifyAccessToken(
     }
   }
 
-  const verifiedRoles = resolveRolesFromPayload(payload);
+  const verifiedRoles = resolveRolesFromPayload(payload, supplementaryRoles);
 
   return {
     isValid: true,
@@ -138,9 +162,10 @@ export function verifyAccessToken(
  */
 export function isAuthorizedForPortalRole(
   token: string | null | undefined,
-  requiredRole: UserRole
+  requiredRole: UserRole,
+  supplementaryRoles?: string[]
 ): boolean {
-  const result = verifyAccessToken(token);
+  const result = verifyAccessToken(token, supplementaryRoles);
   if (!result.isValid || result.isExpired) return false;
   return result.verifiedRoles.includes(requiredRole);
 }

@@ -103,4 +103,20 @@ describe("jwt-auth Zero-Client-Trust verification", () => {
     expect(isAuthorizedForPortalRole(patientToken, "doctor")).toBe(false);
     expect(isAuthorizedForPortalRole(patientToken, "org")).toBe(false);
   });
+
+  it("verifies tokens when roles are provided via authenticated session claims", () => {
+    const futureExp = Math.floor(Date.now() / 1000) + 3600;
+    const tokenWithoutRoles = createMockJwt({
+      sub: "usr-doc-noroles",
+      email: "doc@healthdastaan.com",
+      exp: futureExp,
+    });
+
+    const result = verifyAccessToken(tokenWithoutRoles, ["practitioner"]);
+    expect(result.isValid).toBe(true);
+    expect(result.verifiedRoles).toEqual(["doctor"]);
+    expect(isAuthorizedForPortalRole(tokenWithoutRoles, "doctor", ["practitioner"])).toBe(
+      true
+    );
+  });
 });
