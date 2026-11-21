@@ -58,12 +58,23 @@ export function subscribeAuth(callback: () => void): () => void {
   };
 }
 
+function getCookieSecurityFlags(): string {
+  if (typeof window !== "undefined" && window.location.protocol === "https:") {
+    return "; Secure; SameSite=Lax";
+  }
+  return "; SameSite=Lax";
+}
+
 export function saveSession(session: StoredSession): void {
   memorySession = session;
   if (typeof window !== "undefined") {
     window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    const sec = getCookieSecurityFlags();
     if (session.accessToken) {
-      document.cookie = `hd_access_token=${session.accessToken}; path=/; max-age=604800; SameSite=Lax`;
+      document.cookie = `hd_access_token=${session.accessToken}; path=/; max-age=604800${sec}`;
+    }
+    if (session.user?.roles && Array.isArray(session.user.roles)) {
+      document.cookie = `hd_user_roles=${encodeURIComponent(JSON.stringify(session.user.roles))}; path=/; max-age=604800${sec}`;
     }
     notifyAuthChange();
   }
@@ -73,8 +84,10 @@ export function clearSession(): void {
   memorySession = null;
   if (typeof window !== "undefined") {
     window.sessionStorage.removeItem(SESSION_KEY);
-    document.cookie = "hd_access_token=; path=/; max-age=0; SameSite=Lax";
-    document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
+    const sec = getCookieSecurityFlags();
+    document.cookie = `hd_access_token=; path=/; max-age=0${sec}`;
+    document.cookie = `portal_role=; path=/; max-age=0${sec}`;
+    document.cookie = `hd_user_roles=; path=/; max-age=0${sec}`;
     notifyAuthChange();
   }
 }

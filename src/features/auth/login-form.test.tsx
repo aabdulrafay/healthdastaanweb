@@ -6,6 +6,7 @@ import {
   AppRouterContext,
   type AppRouterInstance,
 } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { AlertProvider } from "@/components/ui/alert-system";
 import messages from "../../../messages/en.json";
 import { LoginForm } from "./LoginForm";
 import { authService } from "./auth-service";
@@ -24,7 +25,9 @@ const renderLoginForm = () =>
   render(
     <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
       <NextIntlClientProvider locale="en" messages={messages}>
-        <LoginForm />
+        <AlertProvider>
+          <LoginForm />
+        </AlertProvider>
       </NextIntlClientProvider>
     </AppRouterContext.Provider>
   );
@@ -215,7 +218,7 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Rate limit active/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Rate limit active/i)[0]).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Locked/i })).toBeDisabled();
     });
   });

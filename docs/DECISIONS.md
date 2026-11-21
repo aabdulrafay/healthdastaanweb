@@ -305,3 +305,27 @@ This document records the architectural and technology decisions made during the
   4. **Package Import Tree-Shaking & Compression**: Enable `optimizePackageImports: ["lucide-react"]`, `compress: true`, and remove `x-powered-by` in Next.js configuration to minimize JavaScript chunk sizes and reduce Time to Interactive (TTI).
   5. **Edge-Aware Routing and Viewport Prefetching**: Leverage Next.js viewport prefetching on all `<Link>` components and lightweight edge middleware checks so that page transitions feel instantaneous.
 - **Rationale**: Clinical workspaces require immediate, friction-free access to health workflows. Eliminating network bottlenecks and enforcing strict performance standards guarantees exceptional Core Web Vitals (FCP, LCP, CLS, INP) and an outstanding user experience.
+
+---
+
+### DEC-033: Unified Clinical Alert & Toast Notification System
+
+- **Date**: November 2026
+- **Context**: The web platform needed an institutional, Apple-grade alert & notification system to communicate operational outcomes (e.g. login success, clinical session active, network error, validation failure) across public and clinical workspaces without crude browser dialogs or developer debug text.
+- **Decision**: Implemented an accessible, lightweight, and reactive Toast & Alert architecture (`@/components/ui/alert-system`):
+  1. **Global React Context Provider**: Mounted at root `layout.tsx` (`<AlertProvider>`), providing the `useAlert()` hook with typed methods: `alert.success()`, `alert.error()`, `alert.warning()`, and `alert.info()`.
+  2. **Institutional Visual Styling**: Styled using the Clinical Vitality color system (`--secondary-cyan`, `--tertiary-emerald`, `--error`), smooth cubic-bezier transitions (`cubic-bezier(0.16, 1, 0.3, 1)`), glassmorphism backdrop blur, and animated auto-dismiss progress indicators.
+  3. **Accessibility**: Conforms to WAI-ARIA with `role="alert"` for errors and `role="status"` for non-critical notices. Supports pause-on-hover, stack limits (maximum 4 simultaneous notices), and manual dismissal.
+- **Rationale**: Elevates user feedback to enterprise standards, ensures smooth HCI feedback loops, and eliminates raw technical exception displays.
+
+---
+
+### DEC-034: Cross-Environment Cookie Security & Production Fallback Alignment
+
+- **Date**: November 2026
+- **Context**: In production environments (Vercel, custom HTTPS domains), client-side cookie assignment lacked HTTPS `Secure` attributes, Edge Middleware race conditions could clear newly set cookies during asynchronous flight requests, and missing `NEXT_PUBLIC_API_BASE_URL` env vars defaulted to `localhost:3000`, causing mixed-content failures.
+- **Decision**: Hardened authentication persistence and cross-environment deployment reliability:
+  1. **Secure Cookie Assignment**: Dynamic protocol detection automatically attaches `; Secure; SameSite=Lax` on all HTTPS connections for `hd_access_token`, `portal_role`, and `hd_user_roles`.
+  2. **Production API Fallback**: In `src/lib/config.ts`, production builds safely default to `https://api.healthdastaan.com` if `NEXT_PUBLIC_API_BASE_URL` is omitted, eliminating mixed-content and connection-refused errors on cloud deployments.
+  3. **Guaranteed Cookie Settlement**: Replaced instant RSC `router.push()` upon initial login with `window.location.assign()`, guaranteeing that browser cookie state is committed to network headers before Vercel Edge Middleware evaluates the initial workstation request.
+- **Rationale**: Completely resolves deployment workstation bounce-back issues while strictly maintaining Zero-Client-Trust verification across both local development and cloud production.

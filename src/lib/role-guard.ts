@@ -28,7 +28,20 @@ export async function assertPortalRole(
     redirect("/login");
   }
 
-  const verification = verifyAccessToken(token);
+  let supplementaryRoles: string[] | undefined;
+  const rawRoles = cookieStore.get("hd_user_roles")?.value;
+  if (rawRoles) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(rawRoles));
+      if (Array.isArray(parsed)) {
+        supplementaryRoles = parsed;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const verification = verifyAccessToken(token, supplementaryRoles);
 
   if (!verification.isValid || verification.isExpired) {
     // Expired or structurally malformed token

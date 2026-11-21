@@ -14,15 +14,21 @@ const envSchema = z.object({
 });
 
 const parseEnv = () => {
+  const nodeEnv = process.env.NODE_ENV ?? "development";
+  const defaultApiUrl =
+    nodeEnv === "production" ? "https://api.healthdastaan.com" : "http://localhost:3000";
+
+  const publicApiUrl = process.env.NEXT_PUBLIC_API_BASE_URL || defaultApiUrl;
+  const internalApiUrl =
+    process.env.INTERNAL_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    defaultApiUrl;
+
   const result = envSchema.safeParse({
-    NEXT_PUBLIC_API_BASE_URL:
-      process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:3000",
-    INTERNAL_API_BASE_URL:
-      process.env.INTERNAL_API_BASE_URL ||
-      process.env.NEXT_PUBLIC_API_BASE_URL ||
-      "http://localhost:3000",
+    NEXT_PUBLIC_API_BASE_URL: publicApiUrl,
+    INTERNAL_API_BASE_URL: internalApiUrl,
     NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE ?? "en",
-    NODE_ENV: process.env.NODE_ENV ?? "development",
+    NODE_ENV: nodeEnv,
   });
 
   if (!result.success) {
