@@ -23,7 +23,7 @@ export default function ContactPage() {
       icon: Clock,
       title: "Response SLA",
       value: "Within 24 Hours",
-      description: "Dedicated technical response for clinical integration nodes.",
+      description: "Dedicated assistance for hospital and clinic care teams.",
     },
     {
       icon: MapPin,
@@ -51,7 +51,7 @@ export default function ContactPage() {
               </h1>
               <p className="mt-4 max-w-2xl text-lg text-[#434750] dark:text-[#CBD5E1]">
                 Speak to our team regarding practitioner verification, healthcare facility
-                onboarding, or hospital system integration.
+                onboarding, or hospital care network connections.
               </p>
             </div>
 

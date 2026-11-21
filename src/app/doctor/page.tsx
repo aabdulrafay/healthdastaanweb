@@ -41,22 +41,22 @@ export default function DoctorDashboardPage() {
             <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
               Clinician Dashboard
             </h1>
-            <Badge variant="cleared">Clinical Station Active</Badge>
+            <Badge variant="cleared">Clinical Workspace Active</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Longitudinal Personal Health Records with integrated Mental Health telemetry
-            and FHIR consent compliance.
+            Personal health records with integrated wellbeing insights and verified
+            patient consent.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Clinical Station Online
+            Care Station Ready
           </Badge>
         </div>
       </div>
 
-      {/* Top Telemetry KPI Cards with 4px left-hand vertical accent bars */}
+      {/* Top Clinical Metrics */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card telemetryAccent="cleared">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -219,13 +219,17 @@ export default function DoctorDashboardPage() {
                 No Active Patient Consultations
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
-                Patient clinical records, longitudinal vital signs, and mental health telemetry
-                will populate here in real-time as patients grant consent through the HealthDastaan
-                connected care network.
+                Patient clinical records, longitudinal vital signs, and mental health
+                telemetry will populate here in real-time as patients grant consent
+                through the HealthDastaan connected care network.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <Link href="/doctor/patients">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                  >
                     <Users className="h-3.5 w-3.5" />
                     <span>View Patient Directory</span>
                   </Button>

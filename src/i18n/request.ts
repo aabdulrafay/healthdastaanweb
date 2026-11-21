@@ -1,24 +1,16 @@
 import { getRequestConfig } from "next-intl/server";
-import { cookies } from "next/headers";
 import { SupportedLocale } from "@/types";
 
-export const locales: SupportedLocale[] = ["en", "ur"];
+export const locales: SupportedLocale[] = ["en"];
 export const defaultLocale: SupportedLocale = "en";
 
-export function isRtlLocale(locale: string): boolean {
-  return locale === "ur";
+export function isRtlLocale(): boolean {
+  return false;
 }
 
 export default getRequestConfig(async () => {
-  const cookieStore = await cookies();
-  const rawLocale = cookieStore.get("NEXT_LOCALE")?.value;
-  const locale: SupportedLocale =
-    rawLocale && locales.includes(rawLocale as SupportedLocale)
-      ? (rawLocale as SupportedLocale)
-      : defaultLocale;
-
   return {
-    locale,
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    locale: "en",
+    messages: (await import("../../messages/en.json")).default,
   };
 });

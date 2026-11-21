@@ -18,8 +18,8 @@ export default function ServicesPage() {
     ],
     [
       KeyRound,
-      "Secure integrations",
-      "Provision controlled machine-to-machine credentials for approved health information connections.",
+      "Secure connections",
+      "Connect verified clinics, hospitals, and diagnostic partners through safe, authorized health information channels.",
     ],
   ];
   return (
@@ -38,7 +38,7 @@ export default function ServicesPage() {
             return (
               <div
                 key={String(title)}
-                className="rounded-3xl border border-[#dbe5f2] bg-white p-7 dark:border-[#1E3046] dark:bg-[#111C2A]"
+                className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-[#111C2A]"
               >
                 <ServiceIcon className="h-8 w-8 text-[#00A896]" />
                 <h2 className="mt-6 text-xl font-bold">{String(title)}</h2>

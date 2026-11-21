@@ -62,7 +62,7 @@ export function LogoutConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="logout-dialog-title"
-      className="fixed inset-0 z-[100] flex min-h-screen items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4 sm:p-6"
     >
       {/* Dimmed full-screen backdrop */}
       <div
@@ -73,7 +73,7 @@ export function LogoutConfirmDialog({
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative z-10 w-full max-w-md transform overflow-hidden rounded-3xl border border-[rgba(186,26,26,0.2)] bg-white p-6 shadow-2xl transition-all sm:p-7 dark:border-red-950/60 dark:bg-[#111C2A]">
+      <div className="relative z-10 my-auto w-full max-w-md overflow-hidden rounded-3xl border border-[rgba(186,26,26,0.2)] bg-white p-6 shadow-2xl transition-all sm:p-7 dark:border-red-950/60 dark:bg-[#111C2A]">
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-[#BA1A1A] dark:bg-red-950/40 dark:text-red-400">
             <AlertTriangle className="h-6 w-6" />

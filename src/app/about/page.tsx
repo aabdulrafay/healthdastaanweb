@@ -25,15 +25,15 @@ export default function AboutPage() {
       icon: Users,
       title: "Built for clinical teams",
       description:
-        "Practitioners, clinics, hospitals, and laboratories collaborate seamlessly on one interoperable standard.",
+        "Practitioners, clinics, hospitals, and laboratories collaborate seamlessly on one secure, shared network.",
       accent: "text-[#00A896] dark:text-[#0ED2B0]",
       bg: "bg-[rgba(0,168,150,0.1)] dark:bg-[rgba(14,210,176,0.15)]",
     },
     {
       icon: Network,
-      title: "Interoperable by default",
+      title: "Open health collaboration",
       description:
-        "Built on HL7 FHIR R4 schemas, enabling medical facilities to connect existing EHR systems reliably.",
+        "Built on modern healthcare standards, enabling clinics and hospitals to connect their existing clinical records smoothly.",
       accent: "text-[#002654] dark:text-[#abc7fe]",
       bg: "bg-[rgba(0,38,84,0.08)] dark:bg-[rgba(171,199,254,0.15)]",
     },
@@ -57,7 +57,7 @@ export default function AboutPage() {
             <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-[#434750] dark:text-[#CBD5E1]">
               HealthDastaan provides healthcare practitioners and clinical organizations
               with a dependable, consent-driven workspace for unified patient records,
-              longitudinal telemetry, and secure health data exchange.
+              continuous health records, and secure care collaboration.
             </p>
           </div>
         </section>
