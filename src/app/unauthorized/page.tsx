@@ -74,14 +74,20 @@ export default async function UnauthorizedPage({
           <CardContent className="space-y-6">
             <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 text-xs">
               <div className="flex justify-between border-b border-[rgba(11,60,120,0.06)] py-2">
-                <span className="text-[#737781] dark:text-[#94A3B8]">Required Access:</span>
+                <span className="text-[#737781] dark:text-[#94A3B8]">
+                  Required Access:
+                </span>
                 <span className="font-bold text-[#002654] dark:text-white">
                   {requiredLabel}
                 </span>
               </div>
               <div className="flex justify-between py-2 pt-2.5">
-                <span className="text-[#737781] dark:text-[#94A3B8]">Your Active Session:</span>
-                <span className={`font-bold ${isDoctor || isOrg ? "text-[#006b5f] dark:text-[#0ED2B0]" : "text-[#BA1A1A]"}`}>
+                <span className="text-[#737781] dark:text-[#94A3B8]">
+                  Your Active Session:
+                </span>
+                <span
+                  className={`font-bold ${isDoctor || isOrg ? "text-[#006b5f] dark:text-[#0ED2B0]" : "text-[#BA1A1A]"}`}
+                >
                   {currentLabel}
                 </span>
               </div>
@@ -104,13 +110,19 @@ export default async function UnauthorizedPage({
               <Link href="/login?switch=true" className="flex-1">
                 <Button variant="outline" className="w-full gap-2 font-bold">
                   <KeyRound className="h-4 w-4 text-[#00A896]" />
-                  <span>{isDoctor || isOrg ? "Switch Account" : "Sign In with Another Account"}</span>
+                  <span>
+                    {isDoctor || isOrg
+                      ? "Switch Account"
+                      : "Sign In with Another Account"}
+                  </span>
                 </Button>
               </Link>
             </div>
 
             <p className="text-center text-[11px] leading-relaxed text-[var(--outline)]">
-              HealthDastaan clinical records are protected by institutional privacy and consent governance. If you need access to this facility station, please sign in with an authorized account or contact your hospital administrator.
+              HealthDastaan clinical records are protected by institutional privacy and
+              consent governance. If you need access to this facility station, please sign
+              in with an authorized account or contact your hospital administrator.
             </p>
           </CardContent>
         </Card>

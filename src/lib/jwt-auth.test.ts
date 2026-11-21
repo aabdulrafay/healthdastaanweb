@@ -6,7 +6,9 @@ import {
 } from "./jwt-auth";
 
 function createMockJwt(payload: Record<string, unknown>): string {
-  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+  const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
+    "base64url"
+  );
   const payloadStr = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = "fake_signature_bytes_for_testing";
   return `${header}.${payloadStr}.${signature}`;

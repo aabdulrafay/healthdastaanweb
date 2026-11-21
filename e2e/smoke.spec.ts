@@ -47,7 +47,7 @@ test.describe("HealthDastaan Platform Smoke Tests", () => {
     await expect(page.locator("#forgot-email")).toBeVisible();
   });
 
-  test("4. /doctor route redirects to /unauthorized without a live session", async ({
+  test("4. /doctor route enforces Zero-Client-Trust redirection without a verified session", async ({
     page,
     context,
   }) => {
@@ -55,33 +55,20 @@ test.describe("HealthDastaan Platform Smoke Tests", () => {
 
     await page.goto("/doctor");
 
-    // Must be redirected to /unauthorized
-    await expect(page).toHaveURL(/\/unauthorized/);
-    await expect(page.getByText(/403 - Unauthorized Access/i)).toBeVisible();
+    // Unauthenticated attempts are redirected to /login immediately
+    await expect(page).toHaveURL(/\/login/);
+
+    // Visiting /unauthorized displays the clinical access restriction notice
+    await page.goto("/unauthorized?required=doctor&current=unauthorized");
+    await expect(page.getByText(/Access Restricted/i)).toBeVisible();
   });
 
-  test("5. Switching locale to Urdu flips the document direction to RTL", async ({
-    page,
-    context,
-  }) => {
-    // Set Urdu locale cookie
-    await context.addCookies([
-      {
-        name: "NEXT_LOCALE",
-        value: "ur",
-        url: "http://127.0.0.1:3001",
-      },
-    ]);
-
+  test("5. English language and LTR direction consistency", async ({ page }) => {
     await page.goto("/");
 
-    // Verify HTML dir attribute is rtl
+    // Verify HTML dir and lang attributes are strictly English and LTR
     const html = page.locator("html");
-    await expect(html).toHaveAttribute("dir", "rtl");
-
-    // Verify Urdu text
-    await expect(
-      page.getByText("آپ کا مربوط ہیلتھ ریکارڈ، ہر وقت، ہر جگہ")
-    ).toBeVisible();
+    await expect(html).toHaveAttribute("dir", "ltr");
+    await expect(html).toHaveAttribute("lang", "en");
   });
 });

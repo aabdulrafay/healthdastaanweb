@@ -3,13 +3,7 @@ import { cn } from "@/lib/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?:
-    | "default"
-    | "secondary"
-    | "outline"
-    | "ghost"
-    | "destructive"
-    | "gradient"
-    | "link";
+    "default" | "secondary" | "outline" | "ghost" | "destructive" | "gradient" | "link";
   size?: "default" | "sm" | "lg" | "icon";
 }
 

@@ -253,7 +253,11 @@ export const authService = {
     }
 
     const verification = verifyAccessToken(token);
-    if (!verification.isValid || verification.isExpired || verification.verifiedRoles.length === 0) {
+    if (
+      !verification.isValid ||
+      verification.isExpired ||
+      verification.verifiedRoles.length === 0
+    ) {
       return null;
     }
 

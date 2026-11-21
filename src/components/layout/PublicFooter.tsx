@@ -107,7 +107,10 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/mobile-app" className="transition-colors hover:text-[#00A896]">
+                <Link
+                  href="/mobile-app"
+                  className="transition-colors hover:text-[#00A896]"
+                >
                   Mobile Application
                 </Link>
               </li>
@@ -164,7 +167,8 @@ export function PublicFooter() {
 
             <div className="space-y-2 text-xs text-[#434750] dark:text-[#94A3B8]">
               <p className="leading-relaxed">
-                Dedicated clinical support for registered practitioners and facility teams.
+                Dedicated clinical support for registered practitioners and facility
+                teams.
               </p>
               <a
                 href="mailto:support@healthdastaan.com"
@@ -203,7 +207,7 @@ export function PublicFooter() {
         <div className="mt-14 flex flex-col gap-4 border-t border-slate-200/70 pt-6 text-xs text-[#737781] sm:flex-row sm:items-center sm:justify-between dark:border-slate-800/80 dark:text-[#94A3B8]">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span>© 2026 HealthDastaan. All rights reserved.</span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
+            <span className="hidden text-slate-300 sm:inline dark:text-slate-700">•</span>
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006b5f] dark:text-[#0ED2B0]">
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>Institutional Privacy & Consent Governance</span>

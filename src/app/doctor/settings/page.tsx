@@ -179,7 +179,7 @@ export default function DoctorSettingsPage() {
                 id="digisign"
                 defaultValue="Verified Practitioner Digital Certificate (Active)"
                 readOnly
-                className="font-semibold text-xs text-[#00875A] dark:text-[#10B981]"
+                className="text-xs font-semibold text-[#00875A] dark:text-[#10B981]"
               />
             </div>
           </CardContent>
