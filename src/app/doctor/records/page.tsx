@@ -472,7 +472,11 @@ export default function DoctorRecordsPage() {
             </div>
 
             <div className="mt-5 flex justify-end">
-              <Button onClick={() => setInspectRecord(null)} size="sm" className="font-bold">
+              <Button
+                onClick={() => setInspectRecord(null)}
+                size="sm"
+                className="font-bold"
+              >
                 Done
               </Button>
             </div>

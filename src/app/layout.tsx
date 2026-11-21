@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
-import { getLocale, getMessages } from "next-intl/server";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
-import { isRtlLocale } from "@/i18n/request";
 import "./globals.css";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+  variable: "--font-plus-jakarta",
+});
 
 export const metadata: Metadata = {
   title: "HealthDastaan | Personal Health Record & Mental Health Platform",
@@ -16,14 +23,12 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const locale = await getLocale();
   const messages = await getMessages();
-  const dir = isRtlLocale(locale) ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className="h-full">
+    <html lang="en" dir="ltr" className={`h-full ${plusJakarta.variable}`}>
       <body className="min-h-full bg-[var(--surface)] text-[var(--on-surface)] antialiased selection:bg-[#00a896] selection:text-white">
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <NextIntlClientProvider locale="en" messages={messages}>
           {children}
         </NextIntlClientProvider>
       </body>

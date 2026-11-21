@@ -211,7 +211,8 @@ export default function OrganizationNodesPage() {
           Active Departmental Gateways
         </h2>
         <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
-          Hospital departments and diagnostic laboratories securely sharing clinical records.
+          Hospital departments and diagnostic laboratories securely sharing clinical
+          records.
         </p>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -269,7 +270,8 @@ export default function OrganizationNodesPage() {
           Hospital & Laboratory System Connections
         </h2>
         <p className="text-xs text-[#737781] dark:text-[#94A3B8]">
-          Verified access keys used by laboratory information systems and hospital medical records.
+          Verified access keys used by laboratory information systems and hospital medical
+          records.
         </p>
 
         <div className="mt-4 space-y-3">

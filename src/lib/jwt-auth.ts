@@ -37,7 +37,9 @@ function decodeBase64Url(base64Url: string): string {
  * Parses the payload segment of a JWT token.
  * Returns null if the token structure is malformed or invalid JSON.
  */
-export function parseJwtPayload(token: string | null | undefined): DecodedTokenPayload | null {
+export function parseJwtPayload(
+  token: string | null | undefined
+): DecodedTokenPayload | null {
   if (!token || typeof token !== "string") return null;
   const parts = token.split(".");
   if (parts.length !== 3) return null;
@@ -94,7 +96,9 @@ export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[
  * Zero-Client-Trust Token Verifier:
  * Inspects token structure, checks expiration timestamp, and verifies authorized roles.
  */
-export function verifyAccessToken(token: string | null | undefined): TokenVerificationResult {
+export function verifyAccessToken(
+  token: string | null | undefined
+): TokenVerificationResult {
   const payload = parseJwtPayload(token);
   if (!payload) {
     return {

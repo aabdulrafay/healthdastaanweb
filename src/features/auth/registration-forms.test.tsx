@@ -38,7 +38,8 @@ describe("Frontend Forms Data Ingress Tests", () => {
         .mockResolvedValueOnce({
           userId: "new-doc-uuid",
           roles: ["practitioner"],
-          message: "Practitioner account registered successfully. Please verify your OTP.",
+          message:
+            "Practitioner account registered successfully. Please verify your OTP.",
         });
 
       renderWithRouter(<SignupForm />);
@@ -182,9 +183,7 @@ describe("Frontend Forms Data Ingress Tests", () => {
       });
 
       await waitFor(() => {
-        expect(
-          screen.getByText(/Account verification confirmed!/i)
-        ).toBeInTheDocument();
+        expect(screen.getByText(/Account verification confirmed!/i)).toBeInTheDocument();
       });
     });
   });

@@ -41,14 +41,14 @@ export default function OrgDashboardPage() {
             <Badge variant="tracking">Hospital Admin Active</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage clinical departments, staff credentials, and departmental health records
-            exchange networks.
+            Manage clinical departments, staff credentials, and connected care channels
+            across your facility.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Facility Station Active
+            Healthcare Facility Active
           </Badge>
         </div>
       </div>
@@ -140,7 +140,8 @@ export default function OrgDashboardPage() {
             <div>
               <CardTitle className="text-lg">Connected Interoperability Nodes</CardTitle>
               <CardDescription>
-                Live synchronization status across clinical departments and diagnostic laboratories.
+                Live synchronization status across clinical departments and diagnostic
+                laboratories.
               </CardDescription>
             </div>
             <Badge variant="cleared">Active Network</Badge>
@@ -200,12 +201,16 @@ export default function OrgDashboardPage() {
                 No Interoperability Channels Registered
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
-                Connect your clinical hospital EHR gateways, diagnostic laboratory feeds, and
-                department nodes to start synchronizing encrypted health records.
+                Connect your clinical hospital EHR gateways, diagnostic laboratory feeds,
+                and department nodes to start synchronizing encrypted health records.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <Link href="/org/nodes">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                  >
                     <Server className="h-3.5 w-3.5" />
                     <span>Register Facility Channel</span>
                   </Button>
