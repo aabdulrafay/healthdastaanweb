@@ -12,9 +12,14 @@ function createMockJwt(payload: Record<string, unknown>): string {
 
 function getRedirectUrl(error: unknown): string | null {
   if (!error || typeof error !== "object") return null;
-  const e = error as { digest?: string; message?: string };
+  const e = error as { digest?: string; message?: string; url?: string };
+  if (typeof e.url === "string") return e.url;
   if (typeof e.digest === "string" && e.digest.startsWith("NEXT_REDIRECT;")) {
     const parts = e.digest.split(";");
+    return parts[2] || parts[1] || null;
+  }
+  if (typeof e.message === "string" && e.message.startsWith("NEXT_REDIRECT;")) {
+    const parts = e.message.split(";");
     return parts[2] || parts[1] || null;
   }
   return null;
