@@ -252,7 +252,23 @@ export const authService = {
       return null;
     }
 
-    const verification = verifyAccessToken(token);
+    let supplementaryRoles: string[] | undefined;
+    const rawRolesCookie = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("hd_user_roles="))
+      ?.split("=")[1];
+    if (rawRolesCookie) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(rawRolesCookie));
+        if (Array.isArray(parsed)) {
+          supplementaryRoles = parsed;
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    const verification = verifyAccessToken(token, supplementaryRoles);
     if (
       !verification.isValid ||
       verification.isExpired ||
@@ -281,15 +297,22 @@ export const authService = {
 
   setPortalRole(role: UserRole): void {
     if (typeof document !== "undefined") {
-      document.cookie = `portal_role=${role}; path=/; max-age=604800; SameSite=Lax`;
+      const isHttps =
+        typeof window !== "undefined" && window.location.protocol === "https:";
+      const sec = isHttps ? "; Secure; SameSite=Lax" : "; SameSite=Lax";
+      document.cookie = `portal_role=${role}; path=/; max-age=604800${sec}`;
       notifyAuthChange();
     }
   },
 
   clearPortalRole(): void {
     if (typeof document !== "undefined") {
-      document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
-      document.cookie = "hd_access_token=; path=/; max-age=0; SameSite=Lax";
+      const isHttps =
+        typeof window !== "undefined" && window.location.protocol === "https:";
+      const sec = isHttps ? "; Secure; SameSite=Lax" : "; SameSite=Lax";
+      document.cookie = `portal_role=; path=/; max-age=0${sec}`;
+      document.cookie = `hd_access_token=; path=/; max-age=0${sec}`;
+      document.cookie = `hd_user_roles=; path=/; max-age=0${sec}`;
       notifyAuthChange();
     }
   },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
+import { AlertProvider } from "@/components/ui/alert-system";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" dir="ltr" className={`h-full ${plusJakarta.variable}`}>
       <body className="min-h-full bg-[var(--surface)] text-[var(--on-surface)] antialiased selection:bg-[#00a896] selection:text-white">
         <NextIntlClientProvider locale="en" messages={messages}>
-          {children}
+          <AlertProvider>{children}</AlertProvider>
         </NextIntlClientProvider>
       </body>
     </html>
