@@ -371,10 +371,10 @@ export default function OrganizationAuditsPage() {
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#00875A] dark:text-[#10B981]" />
           <div>
-            <span className="font-bold">Access Audit Governance:</span> Every access request
-            is verified against active patient consent before medical records are displayed.
-            All access events are recorded in an unalterable security audit stream for
-            healthcare regulatory compliance.
+            <span className="font-bold">Access Audit Governance:</span> Every access
+            request is verified against active patient consent before medical records are
+            displayed. All access events are recorded in an unalterable security audit
+            stream for healthcare regulatory compliance.
           </div>
         </div>
       </div>

@@ -379,7 +379,8 @@ export default function DoctorSchedulePage() {
             Clinical Office Hours & Booking Policy
           </CardTitle>
           <CardDescription className="text-xs">
-            Consultations are scheduled in accordance with clinical availability and patient records.
+            Consultations are scheduled in accordance with clinical availability and
+            patient records.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-xs text-[#434750] dark:text-[#94A3B8]">

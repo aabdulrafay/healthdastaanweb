@@ -61,7 +61,10 @@ export const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <p
     ref={ref}
-    className={cn("text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]", className)}
+    className={cn(
+      "text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]",
+      className
+    )}
     {...props}
   />
 ));

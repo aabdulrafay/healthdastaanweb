@@ -44,8 +44,8 @@ export default function DoctorDashboardPage() {
             <Badge variant="cleared">Clinical Workspace Active</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Personal health records with integrated wellbeing insights and verified patient
-            consent.
+            Personal health records with integrated wellbeing insights and verified
+            patient consent.
           </p>
         </div>
 
@@ -219,13 +219,17 @@ export default function DoctorDashboardPage() {
                 No Active Patient Consultations
               </h3>
               <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
-                Patient clinical records, longitudinal vital signs, and mental health telemetry
-                will populate here in real-time as patients grant consent through the HealthDastaan
-                connected care network.
+                Patient clinical records, longitudinal vital signs, and mental health
+                telemetry will populate here in real-time as patients grant consent
+                through the HealthDastaan connected care network.
               </p>
               <div className="mt-6 flex items-center gap-3">
                 <Link href="/doctor/patients">
-                  <Button variant="outline" size="sm" className="gap-1.5 text-xs font-semibold">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5 text-xs font-semibold"
+                  >
                     <Users className="h-3.5 w-3.5" />
                     <span>View Patient Directory</span>
                   </Button>

@@ -235,7 +235,10 @@ export function PortalLayout({
               <span>Protected workspace</span>
             </div>
             <div className="mt-0.5 text-[11px] text-[#737781] dark:text-[#94A3B8]">
-              Station: <strong className="font-semibold text-[#006b5f] dark:text-[#0ED2B0]">{role === "doctor" ? "Practitioner" : "Healthcare Facility"}</strong>
+              Station:{" "}
+              <strong className="font-semibold text-[#006b5f] dark:text-[#0ED2B0]">
+                {role === "doctor" ? "Practitioner" : "Healthcare Facility"}
+              </strong>
             </div>
           </div>
           <Button

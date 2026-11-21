@@ -20,7 +20,10 @@ export function middleware(request: NextRequest) {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const unauthorizedUrl = new URL("/unauthorized", request.url);
     unauthorizedUrl.searchParams.set("required", "doctor");
-    unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthenticated");
+    unauthorizedUrl.searchParams.set(
+      "current",
+      auth.verifiedRoles[0] || "unauthenticated"
+    );
     return NextResponse.redirect(unauthorizedUrl);
   }
 
@@ -73,7 +76,10 @@ export function middleware(request: NextRequest) {
     if (!auth.verifiedRoles.includes("doctor")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "doctor");
-      unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthorized");
+      unauthorizedUrl.searchParams.set(
+        "current",
+        auth.verifiedRoles[0] || "unauthorized"
+      );
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
@@ -91,7 +97,10 @@ export function middleware(request: NextRequest) {
     if (!auth.verifiedRoles.includes("org")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "org");
-      unauthorizedUrl.searchParams.set("current", auth.verifiedRoles[0] || "unauthorized");
+      unauthorizedUrl.searchParams.set(
+        "current",
+        auth.verifiedRoles[0] || "unauthorized"
+      );
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
