@@ -14,7 +14,21 @@ import { verifyAccessToken } from "@/lib/jwt-auth";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("hd_access_token")?.value;
-  const auth = verifyAccessToken(token);
+
+  let supplementaryRoles: string[] | undefined;
+  const rawRoles = request.cookies.get("hd_user_roles")?.value;
+  if (rawRoles) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(rawRoles));
+      if (Array.isArray(parsed)) {
+        supplementaryRoles = parsed;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const auth = verifyAccessToken(token, supplementaryRoles);
 
   // Block platform-administration portal on web client (managed via internal infra)
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -52,6 +66,7 @@ export function middleware(request: NextRequest) {
     const response = NextResponse.next();
     response.cookies.delete("portal_role");
     response.cookies.delete("hd_access_token");
+    response.cookies.delete("hd_user_roles");
     return response;
   }
 
@@ -67,10 +82,7 @@ export function middleware(request: NextRequest) {
   if (pathname === "/doctor" || pathname.startsWith("/doctor/")) {
     if (!auth.isValid || auth.isExpired) {
       const loginUrl = new URL("/login", request.url);
-      const response = NextResponse.redirect(loginUrl);
-      response.cookies.delete("portal_role");
-      response.cookies.delete("hd_access_token");
-      return response;
+      return NextResponse.redirect(loginUrl);
     }
 
     if (!auth.verifiedRoles.includes("doctor")) {
@@ -88,10 +100,7 @@ export function middleware(request: NextRequest) {
   if (pathname === "/org" || pathname.startsWith("/org/")) {
     if (!auth.isValid || auth.isExpired) {
       const loginUrl = new URL("/login", request.url);
-      const response = NextResponse.redirect(loginUrl);
-      response.cookies.delete("portal_role");
-      response.cookies.delete("hd_access_token");
-      return response;
+      return NextResponse.redirect(loginUrl);
     }
 
     if (!auth.verifiedRoles.includes("org")) {

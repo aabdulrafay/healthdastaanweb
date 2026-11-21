@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
+import { useAlert } from "@/components/ui/alert-system";
 import { loginSchema, LoginFormData } from "./login-schema";
 import { authService, subscribeAuth } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
@@ -20,6 +21,7 @@ import { getUserFacingErrorMessage } from "@/lib/api-client";
 export function LoginForm() {
   const t = useTranslations("login");
   const router = useRouter();
+  const alert = useAlert();
   const searchParams = useSearchParams();
   const isSwitching = searchParams?.get("switch") === "true";
   const [serverError, setServerError] = useState<string | null>(null);
@@ -79,22 +81,37 @@ export function LoginForm() {
       if (result.success && result.user) {
         setFailedAttempts(0);
         authService.setPortalRole(result.user.role);
-        router.push(`/${result.user.role}`);
-      } else if (result.isPatientOnly) {
-        setPatientNotice(
-          result.error ||
-            "Patient accounts access their health records and mental health tools via our mobile app. The web portal is reserved for Doctors and Healthcare Facilities."
+        const destination = `/${result.user.role}`;
+        alert.success(
+          "Welcome back",
+          `Signed in to ${result.user.role === "doctor" ? "Doctor Clinical Workspace" : "Hospital Dashboard"}`
         );
+        // Direct browser navigation guarantees cookies are committed to headers on deployment
+        if (typeof window !== "undefined") {
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.assign(destination);
+        } else {
+          router.push(destination);
+        }
+      } else if (result.isPatientOnly) {
+        const notice =
+          result.error ||
+          "Patient accounts access their health records and mental health tools via our mobile app. The web portal is reserved for Doctors and Healthcare Facilities.";
+        setPatientNotice(notice);
+        alert.info("Mobile App Access Required", notice);
       } else {
         const nextAttempts = failedAttempts + 1;
         setFailedAttempts(nextAttempts);
         if (nextAttempts >= 5) {
           setCooldownSeconds(60);
-          setServerError(
-            "Too many failed login attempts. Please wait 60 seconds before trying again."
-          );
+          const lockMsg =
+            "Too many failed login attempts. Please wait 60 seconds before trying again.";
+          setServerError(lockMsg);
+          alert.error("Access Temporarily Locked", lockMsg);
         } else {
-          setServerError(result.error || "Authentication failed");
+          const errMsg = result.error || "Authentication failed";
+          setServerError(errMsg);
+          alert.error("Sign-in Failed", errMsg);
         }
       }
     } catch (error) {
@@ -110,11 +127,13 @@ export function LoginForm() {
         nextAttempts >= 5
       ) {
         setCooldownSeconds(60);
-        setServerError(
-          "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again."
-        );
+        const rateLimitMsg =
+          "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again.";
+        setServerError(rateLimitMsg);
+        alert.error("Too Many Requests", rateLimitMsg);
       } else {
         setServerError(msg);
+        alert.error("Sign-in Failed", msg);
       }
     }
   };
