@@ -89,6 +89,13 @@ export function PublicHeader() {
             For Care Teams
           </Link>
           <Link
+            href="/mobile-app"
+            aria-current={isActive("/mobile-app") ? "page" : undefined}
+            className={navLinkClass("/mobile-app")}
+          >
+            Mobile App
+          </Link>
+          <Link
             href="/contact"
             aria-current={isActive("/contact") ? "page" : undefined}
             className={navLinkClass("/contact")}
@@ -155,6 +162,7 @@ export function PublicHeader() {
               ["/", "Home"],
               ["/about", "About"],
               ["/services", "For Care Teams"],
+              ["/mobile-app", "Mobile App"],
               ["/contact", "Contact"],
             ].map(([href, label]) => (
               <Link
