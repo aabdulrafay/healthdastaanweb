@@ -1,6 +1,9 @@
 # HealthDastaan Web Client
 
-[![CI](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/ci.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/ci.yml)
+[![Build](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/production-build.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/production-build.yml)
+[![Tests](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/unit-tests.yml)
+[![Typecheck](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/typecheck.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/typecheck.yml)
+[![Lint](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/lint.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/lint.yml)
 [![Node.js LTS](https://img.shields.io/badge/node-22%20LTS-brightgreen.svg)](https://nodejs.org/)
 [![Next.js 15](https://img.shields.io/badge/Next.js-App%20Router-black.svg)](https://nextjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -34,7 +37,7 @@ This repository contains the **single Next.js web application** that hosts two l
 
 ```
 healthdastaanweb/
-├── .github/workflows/ci.yml   # CI pipeline (lint, typecheck, tests, build, docker)
+├── .github/workflows/         # Modular CI pipelines (format, lint, typecheck, tests, build, docker, e2e)
 ├── docs/
 │   ├── DECISIONS.md           # Architectural decision records (ADRs)
 │   └── DEPLOYMENT.md          # Nginx, SSL, staging, and deployment guide
