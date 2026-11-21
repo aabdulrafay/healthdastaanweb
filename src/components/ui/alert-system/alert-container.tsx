@@ -24,7 +24,7 @@ export function AlertContainer({ alerts, onDismiss }: AlertContainerProps) {
   const content = (
     <aside
       aria-label="Alerts and notifications"
-      className="pointer-events-none fixed top-4 right-4 z-[9999] flex w-full max-w-sm flex-col gap-2.5 px-4 sm:right-6 sm:max-w-md sm:px-0"
+      className="pointer-events-none fixed right-4 bottom-4 z-[9999] flex w-full max-w-sm flex-col-reverse gap-2.5 px-4 sm:right-6 sm:bottom-6 sm:max-w-md sm:px-0"
     >
       {alerts.map((alert) => (
         <AlertItem key={alert.id} alert={alert} onDismiss={onDismiss} />
