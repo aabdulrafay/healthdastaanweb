@@ -41,14 +41,14 @@ export default function OrgDashboardPage() {
             <Badge variant="tracking">Hospital Admin Active</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage clinical departments, staff credentials, and departmental health records
-            exchange networks.
+            Manage clinical departments, staff credentials, and connected care channels across
+            your facility.
           </p>
         </div>
 
         <div className="flex items-center gap-3">
           <Badge variant="primary" className="px-3 py-1 text-xs">
-            Facility Station Active
+            Healthcare Facility Active
           </Badge>
         </div>
       </div>

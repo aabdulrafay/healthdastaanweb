@@ -78,7 +78,7 @@ export default async function HomePage() {
           {highlights.map(({ icon: Icon, title, description }) => (
             <article
               key={title}
-              className="rounded-3xl border border-[#dbe5f2] bg-white p-7 shadow-sm dark:border-[#1E3046] dark:bg-[#111C2A]"
+              className="rounded-3xl border border-slate-200/80 bg-white p-7 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-[#111C2A]"
             >
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e2f5f1] text-[#008375] dark:bg-[#123b3b] dark:text-[#0ED2B0]">
                 <Icon className="h-6 w-6" />

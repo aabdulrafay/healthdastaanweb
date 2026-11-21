@@ -34,7 +34,7 @@ export function PublicHeader() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
   const navLinkClass = (href: string) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ${
+    `rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] active:scale-[0.98] ${
       isActive(href)
         ? "bg-[#e2f5f1] text-[#006b5f] shadow-xs dark:bg-[#123b3b] dark:text-[#0ED2B0]"
         : "text-[#434750] hover:bg-slate-100 hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:bg-slate-800 dark:hover:text-white"
@@ -48,7 +48,7 @@ export function PublicHeader() {
         : "Dashboard";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 shadow-xs backdrop-blur-md transition-colors duration-300 dark:border-slate-800/80 dark:bg-[#0b131e]/85">
+    <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/75 shadow-xs backdrop-blur-xl saturate-180 transition-colors duration-300 dark:border-slate-800/60 dark:bg-[#0b131e]/75">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href={activeRole ? `/${activeRole}` : "/"}
