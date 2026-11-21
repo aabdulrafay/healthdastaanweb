@@ -41,14 +41,27 @@ export default function MobileAppPage() {
               The HealthDastaan mobile app is coming soon. We are creating a simple,
               caring way to stay connected with the information that matters to you.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 text-left opacity-75 dark:border-slate-700 dark:bg-[#111C2A]">
-                <Download className="h-6 w-6" />
+            <div className="mt-9 flex flex-wrap justify-center gap-4">
+              <div className="shadow-clinical-1 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-left transition-all hover:border-[#00A896] dark:border-slate-700 dark:bg-[#111C2A]">
+                <Download className="h-6 w-6 text-[#00A896]" />
                 <span>
-                  <span className="block text-[10px] font-semibold uppercase">
+                  <span className="block text-[10px] font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
                     Coming soon on
                   </span>
-                  <span className="font-bold">Google Play</span>
+                  <span className="text-sm font-bold text-[#002654] dark:text-white">
+                    Google Play Store
+                  </span>
+                </span>
+              </div>
+              <div className="shadow-clinical-1 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-left transition-all hover:border-[#00A896] dark:border-slate-700 dark:bg-[#111C2A]">
+                <Smartphone className="h-6 w-6 text-[#002654] dark:text-[#abc7fe]" />
+                <span>
+                  <span className="block text-[10px] font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+                    Coming soon on
+                  </span>
+                  <span className="text-sm font-bold text-[#002654] dark:text-white">
+                    Apple App Store
+                  </span>
                 </span>
               </div>
             </div>

@@ -48,10 +48,10 @@ export default function ServicesPage() {
                 <Link
                   href={
                     String(title).startsWith("Hospital")
-                      ? "/org/signup"
-                      : "/doctor/signup"
+                      ? "/organization/register"
+                      : "/signup"
                   }
-                  className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#006b5f] hover:underline"
+                  className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-[#006b5f] transition-all hover:translate-x-0.5 hover:text-[#00A896] dark:text-[#0ED2B0]"
                 >
                   Get started <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -59,19 +59,21 @@ export default function ServicesPage() {
             );
           })}
         </div>
-        <div className="mt-16 rounded-3xl bg-[#002654] p-8 text-white sm:p-12">
+        <div className="shadow-clinical-2 mt-16 rounded-3xl bg-[#002654] p-8 text-white sm:p-12">
           <h2 className="text-2xl font-bold">Ready to bring your team together?</h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-[#dbe8ff]">
             Choose a professional workspace and begin with a verified account.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/doctor/signup">
-              <Button variant="secondary">Join as a practitioner</Button>
+            <Link href="/signup">
+              <Button variant="secondary" className="shadow-glow-aqua font-bold">
+                Join as a practitioner
+              </Button>
             </Link>
-            <Link href="/org/signup">
+            <Link href="/organization/register">
               <Button
                 variant="outline"
-                className="border-white/30 bg-transparent text-white hover:bg-white/10"
+                className="border-white/30 bg-transparent font-bold text-white hover:bg-white/10"
               >
                 Register a facility
               </Button>

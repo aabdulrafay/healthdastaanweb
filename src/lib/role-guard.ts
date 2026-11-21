@@ -1,24 +1,46 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { UserRole } from "@/types";
+import { verifyAccessToken } from "@/lib/jwt-auth";
+
+export interface CookieReader {
+  get: (name: string) => { value: string } | undefined;
+}
 
 /**
- * Server-side layout check for the role selected by the live authenticated session.
+ * Server-side layout guard enforcing Zero-Client-Trust.
  *
- * IMPORTANT ARCHITECTURAL NOTE:
- * This layout check and the corresponding middleware check are for UI navigation
- * convenience ONLY. The NestJS backend is the sole source of truth and enforces
- * cryptographic authentication, role authorizations, and patient consent contracts
- * on every single API request.
+ * Verifies that the request carries a cryptographically valid, non-expired
+ * backend access token (`hd_access_token`) and that its verified claims include
+ * the required portal role.
+ *
+ * Never trusts unauthenticated client cookies or storage alone.
  */
-export async function assertPortalRole(requiredRole: UserRole): Promise<void> {
-  const cookieStore = await cookies();
-  const currentRole = cookieStore.get("portal_role")?.value;
+export async function assertPortalRole(
+  requiredRole: UserRole,
+  cookieStoreOverride?: CookieReader
+): Promise<void> {
+  const cookieStore = cookieStoreOverride ?? (await cookies());
+  const token = cookieStore.get("hd_access_token")?.value;
 
-  if (currentRole !== requiredRole) {
+  if (!token) {
+    // Unauthenticated access attempt: reject to login immediately
+    redirect("/login");
+  }
+
+  const verification = verifyAccessToken(token);
+
+  if (!verification.isValid || verification.isExpired) {
+    // Expired or structurally malformed token
+    redirect("/login");
+  }
+
+  if (!verification.verifiedRoles.includes(requiredRole)) {
+    // Token is valid but user lacks the required role for this portal
+    const currentActive = verification.verifiedRoles[0] || "unauthorized";
     redirect(
       `/unauthorized?required=${encodeURIComponent(requiredRole)}&current=${encodeURIComponent(
-        currentRole || "unauthenticated"
+        currentActive
       )}`
     );
   }

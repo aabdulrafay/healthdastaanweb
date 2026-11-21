@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
@@ -20,11 +20,19 @@ import { getUserFacingErrorMessage } from "@/lib/api-client";
 export function LoginForm() {
   const t = useTranslations("login");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isSwitching = searchParams?.get("switch") === "true";
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    if (isSwitching) {
+      void authService.logout();
+    }
+  }, [isSwitching]);
 
   const activeRole = useSyncExternalStore(
     subscribeAuth,

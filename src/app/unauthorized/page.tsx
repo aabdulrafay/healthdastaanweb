@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldAlert, ArrowLeft, KeyRound } from "lucide-react";
+import { ShieldAlert, KeyRound, LayoutDashboard, Building2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +21,29 @@ export default async function UnauthorizedPage({
   const t = await getTranslations("unauthorized");
   const params = await searchParams;
 
+  const isDoctor = params.current === "doctor";
+  const isOrg = params.current === "org";
+
+  const requiredLabel =
+    params.required === "org"
+      ? "Healthcare Organization Portal"
+      : params.required === "doctor"
+        ? "Doctor Clinical Workspace"
+        : "Restricted Clinical Station";
+
+  const currentLabel = isDoctor
+    ? "Doctor Account (Active)"
+    : isOrg
+      ? "Facility Admin Account (Active)"
+      : "No Active Authorized Session";
+
+  const primaryHref = isDoctor ? "/doctor" : isOrg ? "/org" : "/login";
+  const primaryLabel = isDoctor
+    ? "Return to Doctor Dashboard"
+    : isOrg
+      ? "Return to Hospital Dashboard"
+      : "Sign In to Access";
+
   return (
     <div className="flex min-h-screen flex-col overflow-hidden bg-[var(--surface)]">
       <PublicHeader />
@@ -39,46 +62,55 @@ export default async function UnauthorizedPage({
             <CardTitle className="text-2xl font-extrabold tracking-tight text-[var(--on-surface)]">
               {t("title")}
             </CardTitle>
-            <CardDescription className="text-xs text-[var(--on-surface-variant)]">
-              {t("message")}
+            <CardDescription className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--on-surface-variant)]">
+              {isDoctor && params.required === "org"
+                ? "You are currently signed in with a Doctor account. The Organization portal is reserved for facility administrators."
+                : isOrg && params.required === "doctor"
+                  ? "You are currently signed in with a Facility Admin account. The Clinical Workspace is reserved for licensed doctors."
+                  : t("message")}
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 font-mono text-xs">
-              <div className="flex justify-between border-b border-[rgba(11,60,120,0.06)] py-1.5">
-                <span className="text-[var(--outline)]">Required Role Guard:</span>
-                <span className="font-bold text-[#002654]">
-                  {params.required || "Role required"}
+            <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 text-xs">
+              <div className="flex justify-between border-b border-[rgba(11,60,120,0.06)] py-2">
+                <span className="text-[#737781] dark:text-[#94A3B8]">Required Access:</span>
+                <span className="font-bold text-[#002654] dark:text-white">
+                  {requiredLabel}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5 pt-2">
-                <span className="text-[var(--outline)]">Current Mock Session:</span>
-                <span className="font-bold text-[#BA1A1A]">
-                  {params.current || "None / Unauthenticated"}
+              <div className="flex justify-between py-2 pt-2.5">
+                <span className="text-[#737781] dark:text-[#94A3B8]">Your Active Session:</span>
+                <span className={`font-bold ${isDoctor || isOrg ? "text-[#006b5f] dark:text-[#0ED2B0]" : "text-[#BA1A1A]"}`}>
+                  {currentLabel}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <Link href="/" className="flex-1">
-                <Button variant="outline" className="w-full gap-2 font-semibold">
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>{t("backHome")}</span>
+              <Link href={primaryHref} className="flex-1">
+                <Button className="w-full gap-2 font-bold shadow-xs">
+                  {isDoctor ? (
+                    <LayoutDashboard className="h-4 w-4" />
+                  ) : isOrg ? (
+                    <Building2 className="h-4 w-4" />
+                  ) : (
+                    <LogIn className="h-4 w-4" />
+                  )}
+                  <span>{primaryLabel}</span>
                 </Button>
               </Link>
 
-              <Link href="/login" className="flex-1">
-                <Button className="w-full gap-2 font-semibold">
-                  <KeyRound className="h-4 w-4" />
-                  <span>{t("goToLogin")}</span>
+              <Link href="/login?switch=true" className="flex-1">
+                <Button variant="outline" className="w-full gap-2 font-bold">
+                  <KeyRound className="h-4 w-4 text-[#00A896]" />
+                  <span>{isDoctor || isOrg ? "Switch Account" : "Sign In with Another Account"}</span>
                 </Button>
               </Link>
             </div>
 
-            <p className="text-center text-[11px] text-[var(--outline)]">
-              Architectural reminder: Real authorization and consent evaluation are
-              enforced cryptographically by the NestJS backend on every API request.
+            <p className="text-center text-[11px] leading-relaxed text-[var(--outline)]">
+              HealthDastaan clinical records are protected by institutional privacy and consent governance. If you need access to this facility station, please sign in with an authorized account or contact your hospital administrator.
             </p>
           </CardContent>
         </Card>

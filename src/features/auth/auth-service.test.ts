@@ -287,6 +287,62 @@ describe("Auth Service & Role Resolution", () => {
       expect(getAccessToken()).toBeNull();
     });
 
+    it("verifies 6-digit OTP code with purpose", async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({
+        message: "Account verified successfully",
+      });
+
+      const result = await authService.verifyOtp("user-123", "654321", "verify_account");
+
+      expect(apiClient).toHaveBeenCalledWith("/v1/auth/verify-otp", {
+        method: "POST",
+        body: {
+          userId: "user-123",
+          code: "654321",
+          purpose: "verify_account",
+        },
+      });
+      expect(result.message).toBe("Account verified successfully");
+    });
+
+    it("sends forgot password request with identifier", async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({
+        message: "Password reset code dispatched",
+      });
+
+      const result = await authService.forgotPassword("dr.tariq@hospital.pk");
+
+      expect(apiClient).toHaveBeenCalledWith("/v1/auth/forgot-password", {
+        method: "POST",
+        body: {
+          identifier: "dr.tariq@hospital.pk",
+        },
+      });
+      expect(result.message).toBe("Password reset code dispatched");
+    });
+
+    it("resets password with verified OTP and new password", async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({
+        message: "Password has been updated",
+      });
+
+      const result = await authService.resetPassword(
+        "user-123",
+        "123456",
+        "NewSecurePassword123!"
+      );
+
+      expect(apiClient).toHaveBeenCalledWith("/v1/auth/reset-password", {
+        method: "POST",
+        body: {
+          userId: "user-123",
+          code: "123456",
+          newPassword: "NewSecurePassword123!",
+        },
+      });
+      expect(result.message).toBe("Password has been updated");
+    });
+
     it("clears session and cookie on logout", async () => {
       vi.mocked(apiClient).mockResolvedValueOnce({ message: "Logged out successfully" });
 

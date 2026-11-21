@@ -46,13 +46,13 @@ export function PublicFooter() {
             <Link href="/login" className="transition-colors hover:text-[#00A896]">
               Sign in
             </Link>
-            <Link
-              href="/doctor/signup"
-              className="transition-colors hover:text-[#00A896]"
-            >
+            <Link href="/signup" className="transition-colors hover:text-[#00A896]">
               Join as a practitioner
             </Link>
-            <Link href="/org/signup" className="transition-colors hover:text-[#00A896]">
+            <Link
+              href="/organization/register"
+              className="transition-colors hover:text-[#00A896]"
+            >
               Register a facility
             </Link>
           </div>
@@ -95,7 +95,9 @@ export function PublicFooter() {
       </div>
       <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-2 border-t border-slate-200/80 px-4 pt-5 text-xs text-[#737781] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8 dark:border-slate-800 dark:text-[#94A3B8]">
         <span>© 2026 HealthDastaan. Built for safer connected care.</span>
-        <span>Professional access only</span>
+        <div className="flex items-center gap-4">
+          <span>Healthcare Professional & Facility Access</span>
+        </div>
       </div>
     </footer>
   );
