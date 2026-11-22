@@ -188,13 +188,15 @@ export function ForgotPasswordForm({
   // Action: Step 2 Submit (Reset Password with OTP + New Password)
   const onResetSubmit = async (data: ResetFormData) => {
     setError(null);
-    const targetUserId = userId || "00000000-0000-0000-0000-000000000000";
+    const targetUserId =
+      userId && userId !== "00000000-0000-0000-0000-000000000000" ? userId : undefined;
 
     try {
       const response = await authService.resetPassword(
         targetUserId,
         data.code,
-        data.newPassword
+        data.newPassword,
+        identifier
       );
 
       if (typeof window !== "undefined") {

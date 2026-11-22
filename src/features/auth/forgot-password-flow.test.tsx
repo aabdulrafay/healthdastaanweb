@@ -162,7 +162,8 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
       expect(resetSpy).toHaveBeenCalledWith(
         "user-abc-123",
         "654321",
-        "NewClinicalSecret88!"
+        "NewClinicalSecret88!",
+        "doc@clinic.com"
       );
     });
 
