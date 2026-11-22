@@ -138,7 +138,8 @@ export interface ForgotPasswordResponseDto {
 }
 
 export interface ResetPasswordRequestDto {
-  userId: string;
+  userId?: string;
+  identifier?: string;
   code: string;
   newPassword: string;
 }

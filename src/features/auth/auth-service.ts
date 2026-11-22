@@ -193,12 +193,25 @@ export const authService = {
     });
   },
 
-  async resetPassword(userId: string, code: string, newPassword: string) {
+  async resetPassword(
+    userId?: string,
+    code: string = "",
+    newPassword: string = "",
+    identifier?: string
+  ) {
     const payload: ResetPasswordRequestDto = {
-      userId: userId.trim(),
       code: code.trim(),
       newPassword,
     };
+
+    if (userId && userId.trim() && userId !== "00000000-0000-0000-0000-000000000000") {
+      payload.userId = userId.trim();
+    }
+
+    if (identifier && identifier.trim()) {
+      payload.identifier = identifier.trim();
+    }
+
     return apiClient<ResetPasswordResponseDto>("/v1/auth/reset-password", {
       method: "POST",
       body: payload,

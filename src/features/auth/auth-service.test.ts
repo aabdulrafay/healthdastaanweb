@@ -343,6 +343,29 @@ describe("Auth Service & Role Resolution", () => {
       expect(result.message).toBe("Password has been updated");
     });
 
+    it("resets password with identifier when userId is absent", async () => {
+      vi.mocked(apiClient).mockResolvedValueOnce({
+        message: "Password has been updated",
+      });
+
+      const result = await authService.resetPassword(
+        undefined,
+        "123456",
+        "NewSecurePassword123!",
+        "doctor@hospital.pk"
+      );
+
+      expect(apiClient).toHaveBeenCalledWith("/v1/auth/reset-password", {
+        method: "POST",
+        body: {
+          code: "123456",
+          newPassword: "NewSecurePassword123!",
+          identifier: "doctor@hospital.pk",
+        },
+      });
+      expect(result.message).toBe("Password has been updated");
+    });
+
     it("clears session and cookie on logout", async () => {
       vi.mocked(apiClient).mockResolvedValueOnce({ message: "Logged out successfully" });
 
