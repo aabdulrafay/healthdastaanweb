@@ -101,10 +101,21 @@ export function AlertProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+const noopAlert: AlertContextValue = {
+  alerts: [],
+  showAlert: () => "",
+  dismiss: () => {},
+  clear: () => {},
+  success: () => "",
+  error: () => "",
+  warning: () => "",
+  info: () => "",
+};
+
 export function useAlert(): AlertContextValue {
   const context = useContext(AlertContext);
   if (!context) {
-    throw new Error("useAlert must be used within an <AlertProvider>");
+    return noopAlert;
   }
   return context;
 }
