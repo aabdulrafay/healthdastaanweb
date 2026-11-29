@@ -35,6 +35,15 @@ export interface UserOrganizationMembership {
   status: OrganizationStatus | string;
 }
 
+export interface PractitionerSummaryDto {
+  id: string;
+  verified: boolean;
+  verificationStatus: "pending" | "approved" | "rejected" | string;
+  registrationNumber?: string;
+  registrationAuthority?: string | null;
+  category?: string;
+}
+
 export interface AuthUserDto {
   id: string;
   roles: string[];
@@ -44,6 +53,7 @@ export interface AuthUserDto {
   phone?: string;
   fullName?: string;
   status: UserStatus | string;
+  practitioner?: PractitionerSummaryDto | null;
   organizations?: UserOrganizationMembership[];
 }
 

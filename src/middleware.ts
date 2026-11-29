@@ -1,47 +1,26 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyAccessToken } from "@/lib/jwt-auth";
+import { verifyServerAccessToken } from "@/lib/jwt-auth";
 
 /**
- * Edge Middleware enforcing Zero-Client-Trust across all routes.
+ * Middleware enforcing Zero-Client-Trust across all routes.
  *
- * Verifies backend cryptographic JWT tokens (`hd_access_token`) before
- * granting access to protected clinician or organization workspaces.
- *
- * Tampering with `portal_role` in browser storage or cookies without a
- * corresponding valid backend token is strictly rejected.
+ * Verifies backend JWT tokens (`hd_access_token`) and live backend approval
+ * status via `/v1/auth/me` before granting access to `/doctor` or `/org`.
+ * Never trusts client-mutable cookies (`portal_role`, `hd_user_roles`).
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = request.cookies.get("hd_access_token")?.value;
 
-  let supplementaryRoles: string[] | undefined;
-  const rawRoles = request.cookies.get("hd_user_roles")?.value;
-  if (rawRoles) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(rawRoles));
-      if (Array.isArray(parsed)) {
-        supplementaryRoles = parsed;
-      }
-    } catch {
-      // ignore
-    }
-  }
+  const isProtectedPortal =
+    pathname === "/doctor" ||
+    pathname.startsWith("/doctor/") ||
+    pathname === "/org" ||
+    pathname.startsWith("/org/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
 
-  const auth = verifyAccessToken(token, supplementaryRoles);
-
-  // Block platform-administration portal on web client (managed via internal infra)
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    const unauthorizedUrl = new URL("/unauthorized", request.url);
-    unauthorizedUrl.searchParams.set("required", "doctor");
-    unauthorizedUrl.searchParams.set(
-      "current",
-      auth.verifiedRoles[0] || "unauthenticated"
-    );
-    return NextResponse.redirect(unauthorizedUrl);
-  }
-
-  // Guest authentication routes
   const isGuestAuthRoute =
     pathname === "/login" ||
     pathname === "/signup" ||
@@ -53,6 +32,32 @@ export function middleware(request: NextRequest) {
 
   const isSwitchingAccount = request.nextUrl.searchParams.get("switch") === "true";
 
+  // Keep onboarding URLs aligned with the workspace that owns each account type
+  if (isGuestAuthRoute && isSwitchingAccount) {
+    const response = NextResponse.next();
+    response.cookies.delete("portal_role");
+    response.cookies.delete("hd_access_token");
+    response.cookies.delete("hd_user_roles");
+    return response;
+  }
+
+  // Verify token only on protected or guest-redirect routes to avoid needless auth calls
+  const auth =
+    (isProtectedPortal || isGuestAuthRoute) && token
+      ? await verifyServerAccessToken(token)
+      : { isValid: false, isExpired: false, verifiedRoles: [] as string[] };
+
+  // Block platform-administration portal on web client (managed via dedicated admin app)
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const unauthorizedUrl = new URL("/unauthorized", request.url);
+    unauthorizedUrl.searchParams.set("required", "doctor");
+    unauthorizedUrl.searchParams.set(
+      "current",
+      auth.verifiedRoles[0] || "unauthenticated"
+    );
+    return NextResponse.redirect(unauthorizedUrl);
+  }
+
   if (isGuestAuthRoute && !isSwitchingAccount && auth.isValid && !auth.isExpired) {
     if (auth.verifiedRoles.includes("doctor")) {
       return NextResponse.redirect(new URL("/doctor", request.url));
@@ -62,15 +67,6 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  if (isGuestAuthRoute && isSwitchingAccount) {
-    const response = NextResponse.next();
-    response.cookies.delete("portal_role");
-    response.cookies.delete("hd_access_token");
-    response.cookies.delete("hd_user_roles");
-    return response;
-  }
-
-  // Keep onboarding URLs aligned with the workspace that owns each account type
   if (pathname === "/doctor/signup") {
     return NextResponse.rewrite(new URL("/signup", request.url));
   }
@@ -78,11 +74,16 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL("/organization/register", request.url));
   }
 
-  // Zero-Client-Trust protection for /doctor portal
   if (pathname === "/doctor" || pathname.startsWith("/doctor/")) {
     if (!auth.isValid || auth.isExpired) {
       const loginUrl = new URL("/login", request.url);
-      return NextResponse.redirect(loginUrl);
+      const response = NextResponse.redirect(loginUrl);
+      if (token) {
+        response.cookies.delete("hd_access_token");
+        response.cookies.delete("portal_role");
+        response.cookies.delete("hd_user_roles");
+      }
+      return response;
     }
 
     if (!auth.verifiedRoles.includes("doctor")) {
@@ -96,11 +97,16 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // Zero-Client-Trust protection for /org portal
   if (pathname === "/org" || pathname.startsWith("/org/")) {
     if (!auth.isValid || auth.isExpired) {
       const loginUrl = new URL("/login", request.url);
-      return NextResponse.redirect(loginUrl);
+      const response = NextResponse.redirect(loginUrl);
+      if (token) {
+        response.cookies.delete("hd_access_token");
+        response.cookies.delete("portal_role");
+        response.cookies.delete("hd_user_roles");
+      }
+      return response;
     }
 
     if (!auth.verifiedRoles.includes("org")) {
