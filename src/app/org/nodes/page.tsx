@@ -144,8 +144,8 @@ export default function OrganizationNodesPage() {
             <Badge variant="cleared">OAuth2 Client Credentials</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage live EHR and laboratory machine-to-machine credentials for your verified
-            organization.
+            Manage live EHR and laboratory machine-to-machine credentials for your
+            verified organization.
           </p>
         </div>
 
@@ -160,7 +160,11 @@ export default function OrganizationNodesPage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-          <Button size="sm" onClick={() => setModalOpen(true)} className="gap-1.5 font-bold">
+          <Button
+            size="sm"
+            onClick={() => setModalOpen(true)}
+            className="gap-1.5 font-bold"
+          >
             <Plus className="h-4 w-4" />
             Provision Client
           </Button>
@@ -210,8 +214,8 @@ export default function OrganizationNodesPage() {
               No API integration clients provisioned
             </p>
             <p className="mt-1 max-w-md text-xs text-[#737781] dark:text-[#94A3B8]">
-              Verified organization owners and admins can provision OAuth2 credentials
-              to integrate external EHR or lab systems.
+              Verified organization owners and admins can provision OAuth2 credentials to
+              integrate external EHR or lab systems.
             </p>
           </CardContent>
         </Card>

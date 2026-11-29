@@ -9,8 +9,8 @@ import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { authService } from "@/features/auth/auth-service";
 
 export default function OrganizationStaffPage() {
-  const [user, setUser] = useState<AuthUserDto | null>(() =>
-    authService.getStoredUser() ?? null
+  const [user, setUser] = useState<AuthUserDto | null>(
+    () => authService.getStoredUser() ?? null
   );
 
   useEffect(() => {
@@ -56,9 +56,7 @@ export default function OrganizationStaffPage() {
                     {org.name}
                   </CardTitle>
                 </div>
-                <Badge
-                  variant={org.status === "verified" ? "cleared" : "warning"}
-                >
+                <Badge variant={org.status === "verified" ? "cleared" : "warning"}>
                   {org.status}
                 </Badge>
               </CardHeader>
