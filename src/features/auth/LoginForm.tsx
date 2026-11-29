@@ -100,40 +100,61 @@ export function LoginForm() {
         setPatientNotice(notice);
         alert.info("Mobile App Access Required", notice);
       } else {
-        const nextAttempts = failedAttempts + 1;
-        setFailedAttempts(nextAttempts);
-        if (nextAttempts >= 5) {
-          setCooldownSeconds(60);
-          const lockMsg =
-            "Too many failed login attempts. Please wait 60 seconds before trying again.";
-          setServerError(lockMsg);
-          alert.error("Access Temporarily Locked", lockMsg);
-        } else {
-          const errMsg = result.error || "Authentication failed";
+        const errMsg = result.error || "Authentication failed";
+        const isApprovalBlock =
+          errMsg.toLowerCase().includes("pending") ||
+          errMsg.toLowerCase().includes("rejected") ||
+          errMsg.toLowerCase().includes("suspended");
+        if (isApprovalBlock) {
           setServerError(errMsg);
-          alert.error("Sign-in Failed", errMsg);
+          alert.info("Approval Status Notice", errMsg);
+        } else {
+          const nextAttempts = failedAttempts + 1;
+          setFailedAttempts(nextAttempts);
+          if (nextAttempts >= 5) {
+            setCooldownSeconds(60);
+            const lockMsg =
+              "Too many failed login attempts. Please wait 60 seconds before trying again.";
+            setServerError(lockMsg);
+            alert.error("Access Temporarily Locked", lockMsg);
+          } else {
+            setServerError(errMsg);
+            alert.error("Sign-in Failed", errMsg);
+          }
         }
       }
     } catch (error) {
       const errorObj = error as { statusCode?: number; message?: string } | undefined;
       const is429 = errorObj?.statusCode === 429;
       const msg = getUserFacingErrorMessage(error, "Sign-in could not be completed.");
-      const nextAttempts = failedAttempts + 1;
-      setFailedAttempts(nextAttempts);
-      if (
-        is429 ||
-        msg.toLowerCase().includes("rate limit") ||
-        msg.toLowerCase().includes("too many") ||
-        nextAttempts >= 5
-      ) {
-        setCooldownSeconds(60);
-        const rateLimitMsg =
-          "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again.";
-        setServerError(rateLimitMsg);
-        alert.error("Too Many Requests", rateLimitMsg);
-      } else {
+      const isApprovalOrVerification =
+        errorObj?.statusCode === 403 &&
+        (msg.toLowerCase().includes("pending") ||
+          msg.toLowerCase().includes("rejected") ||
+          msg.toLowerCase().includes("suspended") ||
+          msg.toLowerCase().includes("blocked"));
+
+      if (isApprovalOrVerification) {
         setServerError(msg);
-        alert.error("Sign-in Failed", msg);
+        alert.info("Account Access Status", msg);
+      } else {
+        const nextAttempts = failedAttempts + 1;
+        setFailedAttempts(nextAttempts);
+        if (
+          is429 ||
+          msg.toLowerCase().includes("rate limit") ||
+          msg.toLowerCase().includes("too many") ||
+          nextAttempts >= 5
+        ) {
+          setCooldownSeconds(60);
+          const rateLimitMsg =
+            "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again.";
+          setServerError(rateLimitMsg);
+          alert.error("Too Many Requests", rateLimitMsg);
+        } else {
+          setServerError(msg);
+          alert.error("Sign-in Failed", msg);
+        }
       }
     }
   };

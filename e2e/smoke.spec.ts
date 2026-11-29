@@ -44,7 +44,7 @@ test.describe("HealthDastaan Platform Smoke Tests", () => {
     await expect(
       page.getByRole("heading", { name: /Forgot your password/i })
     ).toBeVisible();
-    await expect(page.locator("#forgot-email")).toBeVisible();
+    await expect(page.locator("#forgot-identifier")).toBeVisible();
   });
 
   test("4. /doctor route enforces Zero-Client-Trust redirection without a verified session", async ({

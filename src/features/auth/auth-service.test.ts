@@ -36,8 +36,12 @@ describe("Auth Service & Role Resolution", () => {
       expect(resolveUserRoles(["org_staff"])).toEqual(["org"]);
       expect(resolveUserRoles(["org_owner"])).toEqual(["org"]);
       expect(resolveUserRoles(["org_admin"])).toEqual(["org"]);
-      expect(resolveUserRoles(["owner"], [{ id: "org-1" }])).toEqual(["org"]);
-      expect(resolveUserRoles(["admin"], [{ id: "org-1" }])).toEqual(["org"]);
+      expect(resolveUserRoles(["owner"], [{ id: "org-1", status: "verified" }])).toEqual([
+        "org",
+      ]);
+      expect(resolveUserRoles(["admin"], [{ id: "org-1", status: "verified" }])).toEqual([
+        "org",
+      ]);
     });
 
     it("does not resolve org role for platform-only admin without organization membership", () => {
@@ -45,10 +49,31 @@ describe("Auth Service & Role Resolution", () => {
       expect(resolveUserRoles(["super_admin"], [])).toEqual([]);
     });
 
-    it("resolves org role when user has associated organizations", () => {
-      expect(resolveUserRoles([], [{ id: "org-1", name: "Shifa Hospital" }])).toEqual([
+    it("resolves org role only for verified organization memberships", () => {
+      expect(resolveUserRoles([], [{ id: "org-1", status: "verified" }])).toEqual([
         "org",
       ]);
+      expect(resolveUserRoles([], [{ id: "org-pending", status: "pending" }])).toEqual(
+        []
+      );
+      expect(resolveUserRoles([], [{ id: "org-rejected", status: "rejected" }])).toEqual(
+        []
+      );
+    });
+
+    it("does not resolve doctor role when practitioner profile is pending approval", () => {
+      expect(
+        resolveUserRoles(["practitioner"], [], {
+          verified: false,
+          verificationStatus: "pending",
+        })
+      ).toEqual([]);
+      expect(
+        resolveUserRoles(["practitioner"], [], {
+          verified: true,
+          verificationStatus: "approved",
+        })
+      ).toEqual(["doctor"]);
     });
 
     it("resolves both doctor and org roles for dual-role users", () => {
