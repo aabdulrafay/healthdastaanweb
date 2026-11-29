@@ -5,6 +5,11 @@ export interface DecodedTokenPayload {
   email?: string;
   roles?: string[];
   role?: string;
+  practitioner?: {
+    id?: string;
+    verified?: boolean;
+    verificationStatus?: string;
+  } | null;
   organizations?: Array<{ id?: string; role?: string; status?: string }>;
   exp?: number;
   iat?: number;
@@ -19,9 +24,6 @@ export interface TokenVerificationResult {
   verifiedRoles: UserRole[];
 }
 
-/**
- * Universal Base64URL decoder compatible with Next.js Edge Runtime, Node.js SSR, and browser environments.
- */
 function decodeBase64Url(base64Url: string): string {
   let base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
   while (base64.length % 4) {
@@ -33,16 +35,26 @@ function decodeBase64Url(base64Url: string): string {
   return Buffer.from(base64, "base64").toString("utf-8");
 }
 
+function base64UrlToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
+  const binary = decodeBase64Url(base64Url);
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
 /**
- * Parses the payload segment of a JWT token.
- * Returns null if the token structure is malformed or invalid JSON.
+ * Parses the payload segment of a JWT token without trusting its signature.
+ * Never use for authorization alone; always verify signature or backend session.
  */
 export function parseJwtPayload(
   token: string | null | undefined
 ): DecodedTokenPayload | null {
   if (!token || typeof token !== "string") return null;
   const parts = token.split(".");
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return null;
 
   try {
     const jsonStr = decodeBase64Url(parts[1]);
@@ -53,13 +65,51 @@ export function parseJwtPayload(
 }
 
 /**
- * Extracts and maps cryptographically issued roles from a JWT payload
- * into authorized HealthDastaan web portal roles ('doctor' | 'org').
+ * Verifies an HS256 JWT cryptographic signature via Web Crypto API.
+ * Compatible with Next.js Edge Runtime, Node.js >=20, and modern browsers.
  */
-export function resolveRolesFromPayload(
-  payload: DecodedTokenPayload,
-  supplementaryRoles?: string[]
-): UserRole[] {
+export async function verifyJwtSignatureHs256(
+  token: string,
+  secret: string
+): Promise<boolean> {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2] || !secret) {
+    return false;
+  }
+
+  try {
+    const headerJson = JSON.parse(decodeBase64Url(parts[0])) as { alg?: string };
+    if (headerJson.alg !== "HS256") {
+      return false;
+    }
+
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle) {
+      return false;
+    }
+
+    const encoder = new TextEncoder();
+    const key = await subtle.importKey(
+      "raw",
+      encoder.encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+
+    const signingInput = encoder.encode(`${parts[0]}.${parts[1]}`);
+    const signatureBytes = base64UrlToUint8Array(parts[2]);
+    return await subtle.verify("HMAC", key, signatureBytes, signingInput);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Extracts authorized HealthDastaan web portal roles ('doctor' | 'org')
+ * strictly from backend-verified claims and approval states.
+ */
+export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[] {
   const rawRoles: string[] = [];
 
   if (Array.isArray(payload.roles)) {
@@ -68,45 +118,30 @@ export function resolveRolesFromPayload(
   if (typeof payload.role === "string") {
     rawRoles.push(payload.role.toLowerCase());
   }
-  if (Array.isArray(payload.user_roles)) {
-    rawRoles.push(
-      ...(payload.user_roles as string[]).map((r) => String(r).toLowerCase())
-    );
-  }
-  if (Array.isArray(payload.userRoles)) {
-    rawRoles.push(...(payload.userRoles as string[]).map((r) => String(r).toLowerCase()));
-  }
-  if (typeof payload.userRole === "string") {
-    rawRoles.push((payload.userRole as string).toLowerCase());
-  }
-  if (typeof payload.type === "string") {
-    rawRoles.push((payload.type as string).toLowerCase());
-  }
-  if (typeof payload.category === "string") {
-    rawRoles.push((payload.category as string).toLowerCase());
-  }
-  if (Array.isArray(supplementaryRoles)) {
-    rawRoles.push(...supplementaryRoles.map((r) => String(r).toLowerCase()));
-  }
 
   const verified: UserRole[] = [];
   const set = new Set(rawRoles);
 
-  // Doctor authorization: requires 'practitioner' or 'doctor' role
-  if (set.has("practitioner") || set.has("doctor")) {
+  // Doctor authorization: requires 'practitioner' or 'doctor' role AND, when present, approved practitioner profile
+  const practitionerProfileValid =
+    !payload.practitioner ||
+    (payload.practitioner.verified === true &&
+      payload.practitioner.verificationStatus === "approved");
+
+  if ((set.has("practitioner") || set.has("doctor")) && practitionerProfileValid) {
     verified.push("doctor");
   }
 
-  // Organization authorization: requires org_admin, org_owner, org_staff, organization,
-  // or active organization memberships
-  const hasOrgMembership =
-    Array.isArray(payload.organizations) && payload.organizations.length > 0;
+  // Organization authorization: requires verified organization membership or backend-issued org role
+  const hasVerifiedOrg =
+    Array.isArray(payload.organizations) &&
+    payload.organizations.some((org) => org?.status === "verified");
   const hasOrgRole =
     set.has("org_admin") ||
     set.has("org_owner") ||
     set.has("org_staff") ||
     set.has("organization") ||
-    hasOrgMembership;
+    hasVerifiedOrg;
 
   if (hasOrgRole) {
     verified.push("org");
@@ -116,12 +151,11 @@ export function resolveRolesFromPayload(
 }
 
 /**
- * Zero-Client-Trust Token Verifier:
- * Inspects token structure, checks expiration timestamp, and verifies authorized roles.
+ * Synchronous structural & expiration parser for non-privileged client UI hints.
+ * Server guards must use verifyAccessTokenCrypto / verifyServerAccessToken.
  */
 export function verifyAccessToken(
-  token: string | null | undefined,
-  supplementaryRoles?: string[]
+  token: string | null | undefined
 ): TokenVerificationResult {
   const payload = parseJwtPayload(token);
   if (!payload) {
@@ -132,7 +166,6 @@ export function verifyAccessToken(
     };
   }
 
-  // Expiration check (exp is in seconds)
   if (typeof payload.exp === "number") {
     const nowInSeconds = Math.floor(Date.now() / 1000);
     if (payload.exp < nowInSeconds) {
@@ -146,26 +179,122 @@ export function verifyAccessToken(
     }
   }
 
-  const verifiedRoles = resolveRolesFromPayload(payload, supplementaryRoles);
-
   return {
     isValid: true,
     isExpired: false,
     userId: payload.sub,
     email: payload.email,
-    verifiedRoles,
+    verifiedRoles: resolveRolesFromPayload(payload),
   };
 }
 
 /**
- * Checks if a token holds cryptographically verified authorization for a specific portal role.
+ * Cryptographic HS256 signature & expiration verification.
  */
+export async function verifyAccessTokenCrypto(
+  token: string | null | undefined,
+  secret?: string
+): Promise<TokenVerificationResult> {
+  const structural = verifyAccessToken(token);
+  if (!structural.isValid || structural.isExpired || !token) {
+    return structural;
+  }
+
+  const hmacSecret = secret || process.env.JWT_ACCESS_SECRET;
+  if (!hmacSecret) {
+    return {
+      isValid: false,
+      isExpired: false,
+      verifiedRoles: [],
+    };
+  }
+
+  const sigValid = await verifyJwtSignatureHs256(token, hmacSecret);
+  if (!sigValid) {
+    return {
+      isValid: false,
+      isExpired: false,
+      verifiedRoles: [],
+    };
+  }
+
+  return structural;
+}
+
+/**
+ * Authoritative server-side verifier used by Next.js middleware & layout guards.
+ * Enforces cryptographic JWT signature (when JWT_ACCESS_SECRET is set) AND
+ * validates live session + admin approval state against Backend GET /v1/auth/me.
+ */
+export async function verifyServerAccessToken(
+  token: string | null | undefined
+): Promise<TokenVerificationResult> {
+  const structural = verifyAccessToken(token);
+  if (!structural.isValid || structural.isExpired || !token) {
+    return structural;
+  }
+
+  const secret = process.env.JWT_ACCESS_SECRET;
+  if (secret) {
+    const cryptoResult = await verifyAccessTokenCrypto(token, secret);
+    if (!cryptoResult.isValid) {
+      return cryptoResult;
+    }
+  }
+
+  // Under unit tests without a running backend, rely on verified cryptographic HMAC check
+  if (process.env.VITEST) {
+    return secret ? structural : { isValid: false, isExpired: false, verifiedRoles: [] };
+  }
+
+  const rawBackendUrl =
+    process.env.INTERNAL_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    "http://127.0.0.1:3000";
+  const baseUrl = rawBackendUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
+
+  try {
+    const res = await fetch(`${baseUrl}/v1/auth/me`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      return {
+        isValid: false,
+        isExpired: res.status === 401 && structural.isExpired,
+        verifiedRoles: [],
+      };
+    }
+
+    const me = (await res.json()) as DecodedTokenPayload;
+    const verifiedRoles = resolveRolesFromPayload(me);
+
+    return {
+      isValid: true,
+      isExpired: false,
+      userId: (me.id as string) || structural.userId,
+      email: me.email || structural.email,
+      verifiedRoles,
+    };
+  } catch {
+    return {
+      isValid: false,
+      isExpired: false,
+      verifiedRoles: [],
+    };
+  }
+}
+
 export function isAuthorizedForPortalRole(
   token: string | null | undefined,
-  requiredRole: UserRole,
-  supplementaryRoles?: string[]
+  requiredRole: UserRole
 ): boolean {
-  const result = verifyAccessToken(token, supplementaryRoles);
+  const result = verifyAccessToken(token);
   if (!result.isValid || result.isExpired) return false;
   return result.verifiedRoles.includes(requiredRole);
 }

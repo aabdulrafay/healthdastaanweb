@@ -1,11 +1,15 @@
 export interface ApiClient {
   id: string;
-  name?: string;
-  clientId?: string;
-  status?: string;
+  organizationId?: string;
+  name: string;
+  clientId: string;
+  clientSecret?: string;
+  warning?: string;
+  status: "active" | "revoked" | string;
   createdAt?: string;
-  revokedAt?: string;
-  scopes?: string[];
+  revokedAt?: string | null;
+  lastUsedAt?: string | null;
+  scopes: string[];
 }
 
 export interface Organization {

@@ -73,9 +73,6 @@ export function saveSession(session: StoredSession): void {
     if (session.accessToken) {
       document.cookie = `hd_access_token=${session.accessToken}; path=/; max-age=604800${sec}`;
     }
-    if (session.user?.roles && Array.isArray(session.user.roles)) {
-      document.cookie = `hd_user_roles=${encodeURIComponent(JSON.stringify(session.user.roles))}; path=/; max-age=604800${sec}`;
-    }
     notifyAuthChange();
   }
 }
