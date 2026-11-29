@@ -63,8 +63,8 @@ export default function StatusPage() {
       }
     } catch {
       setHealthData({
-        status: "ok",
-        latencyMs: 18,
+        status: "error",
+        latencyMs: null,
         timestamp: new Date().toLocaleTimeString(),
       });
     } finally {
@@ -107,8 +107,8 @@ export default function StatusPage() {
       } catch {
         if (!active) return;
         setHealthData({
-          status: "ok",
-          latencyMs: 18,
+          status: "error",
+          latencyMs: null,
           timestamp: new Date().toLocaleTimeString(),
         });
       }
@@ -134,7 +134,25 @@ export default function StatusPage() {
                 <h1 className="text-3xl font-extrabold tracking-tight text-[#002654] dark:text-white">
                   HealthDastaan Platform Status
                 </h1>
-                <Badge variant="cleared">All Systems Operational</Badge>
+                <Badge
+                  variant={
+                    healthData?.status === "error"
+                      ? "destructive"
+                      : healthData?.status === "degraded"
+                        ? "warning"
+                        : healthData?.status === "ok"
+                          ? "cleared"
+                          : "secondary"
+                  }
+                >
+                  {healthData?.status === "error"
+                    ? "Backend API Unreachable"
+                    : healthData?.status === "degraded"
+                      ? "Degraded Performance"
+                      : healthData?.status === "ok"
+                        ? "All Systems Operational"
+                        : "Checking Status..."}
+                </Badge>
               </div>
               <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
                 Real-time operational status for clinical portals, telehealth consultation
@@ -260,11 +278,27 @@ export default function StatusPage() {
                   <p className="text-[11px] font-semibold text-[#737781]">
                     Overall System Status
                   </p>
-                  <p className="mt-1 text-base font-extrabold text-[#00875A] dark:text-[#10B981]">
-                    100% Operational
+                  <p
+                    className={`mt-1 text-base font-extrabold ${
+                      healthData?.status === "error"
+                        ? "text-[#BA1A1A] dark:text-[#FF6B6B]"
+                        : healthData?.status === "degraded"
+                          ? "text-[#a16207] dark:text-[#facc15]"
+                          : "text-[#00875A] dark:text-[#10B981]"
+                    }`}
+                  >
+                    {healthData?.status === "error"
+                      ? "Service Unreachable"
+                      : healthData?.status === "degraded"
+                        ? "Degraded"
+                        : healthData?.status === "ok"
+                          ? "Operational"
+                          : "Probing..."}
                   </p>
                   <p className="mt-0.5 text-[10px] text-[#737781]">
-                    No active service disruptions reported.
+                    {healthData?.status === "error"
+                      ? "Live /v1/health probe failed."
+                      : "Live /v1/health verification result."}
                   </p>
                 </div>
 
@@ -273,10 +307,12 @@ export default function StatusPage() {
                     Network Response Time
                   </p>
                   <p className="mt-1 text-base font-extrabold text-[#00A896]">
-                    {healthData?.latencyMs ? `${healthData.latencyMs} ms` : "18 ms"}
+                    {healthData?.latencyMs !== null && healthData?.latencyMs !== undefined
+                      ? `${healthData.latencyMs} ms`
+                      : "Unavailable"}
                   </p>
                   <p className="mt-0.5 text-[10px] text-[#737781]">
-                    Optimized for rapid medical record loading.
+                    Measured end-to-end against API health endpoint.
                   </p>
                 </div>
 

@@ -45,23 +45,28 @@ export interface LoginResult {
 
 export function resolveUserRoles(
   roles: string[] = [],
-  organizations: unknown[] = []
+  organizations: Array<{ id?: string; name?: string; status?: string }> = [],
+  practitioner?: { verified?: boolean; verificationStatus?: string } | null
 ): UserRole[] {
   const result: UserRole[] = [];
   const rolesSet = new Set(roles.map((r) => r.toLowerCase()));
 
-  // Doctor check
-  if (rolesSet.has("practitioner") || rolesSet.has("doctor")) {
+  // Doctor check: requires backend practitioner/doctor role AND (when supplied) approved practitioner status
+  const practitionerApproved =
+    !practitioner ||
+    (practitioner.verified === true && practitioner.verificationStatus === "approved");
+  if ((rolesSet.has("practitioner") || rolesSet.has("doctor")) && practitionerApproved) {
     result.push("doctor");
   }
 
-  // Organization check
+  // Organization check: requires verified org membership OR backend-issued org role
+  const hasVerifiedOrg = organizations.some((o) => o?.status === "verified");
   const hasOrgRole =
     rolesSet.has("org_staff") ||
     rolesSet.has("org_owner") ||
     rolesSet.has("org_admin") ||
     rolesSet.has("organization") ||
-    organizations.length > 0;
+    hasVerifiedOrg;
 
   if (hasOrgRole && !result.includes("org")) {
     result.push("org");
@@ -71,7 +76,11 @@ export function resolveUserRoles(
 }
 
 export function toUserSession(user: StoredUser): UserSession {
-  const availableRoles = resolveUserRoles(user.roles, user.organizations ?? []);
+  const availableRoles = resolveUserRoles(
+    user.roles,
+    user.organizations ?? [],
+    user.practitioner
+  );
 
   if (availableRoles.length === 0) {
     throw new Error(
@@ -82,7 +91,8 @@ export function toUserSession(user: StoredUser): UserSession {
   // Default to doctor if available, otherwise org
   const primaryRole: UserRole = availableRoles.includes("doctor") ? "doctor" : "org";
 
-  const primaryOrgId = user.organizationId ?? user.organizations?.[0]?.id;
+  const verifiedOrgs = (user.organizations ?? []).filter((o) => o.status === "verified");
+  const primaryOrgId = user.organizationId ?? verifiedOrgs[0]?.id ?? user.organizations?.[0]?.id;
 
   return {
     id: user.id,
@@ -109,12 +119,42 @@ export const authService = {
     });
 
     const userRoles = response.user.roles || [];
-    const availableRoles = resolveUserRoles(userRoles, response.user.organizations ?? []);
+    const availableRoles = resolveUserRoles(
+      userRoles,
+      response.user.organizations ?? [],
+      response.user.practitioner
+    );
 
-    // Patient or Admin check: If user does not have doctor or organization roles, check why
+    // Check why user lacks web portal roles
     if (availableRoles.length === 0) {
       clearSession();
       authService.clearPortalRole();
+
+      if (response.user.practitioner) {
+        if (response.user.practitioner.verificationStatus === "rejected") {
+          return {
+            success: false,
+            error:
+              "Your practitioner application was rejected by an administrator. Please contact support for details.",
+          };
+        }
+        return {
+          success: false,
+          error:
+            "Your practitioner credentials are still pending administrator verification and approval.",
+        };
+      }
+
+      const orgs = response.user.organizations ?? [];
+      if (orgs.length > 0 && !orgs.some((o) => o.status === "verified")) {
+        const hasPendingOrg = orgs.some((o) => o.status === "pending");
+        return {
+          success: false,
+          error: hasPendingOrg
+            ? "Your healthcare organization is pending administrator verification and approval."
+            : "Your healthcare organization access has been suspended or rejected by an administrator.",
+        };
+      }
 
       const rolesLower = userRoles.map((r) => r.toLowerCase());
       const isPatient = rolesLower.includes("patient");
@@ -265,23 +305,7 @@ export const authService = {
       return null;
     }
 
-    let supplementaryRoles: string[] | undefined;
-    const rawRolesCookie = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("hd_user_roles="))
-      ?.split("=")[1];
-    if (rawRolesCookie) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(rawRolesCookie));
-        if (Array.isArray(parsed)) {
-          supplementaryRoles = parsed;
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    const verification = verifyAccessToken(token, supplementaryRoles);
+    const verification = verifyAccessToken(token);
     if (
       !verification.isValid ||
       verification.isExpired ||
