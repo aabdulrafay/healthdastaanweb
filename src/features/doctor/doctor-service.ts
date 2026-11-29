@@ -40,8 +40,14 @@ export interface FhirBundleEntry {
     resourceType?: string;
     id?: string;
     status?: string;
-    code?: { text?: string; coding?: Array<{ code?: string; display?: string; system?: string }> };
-    category?: Array<{ text?: string; coding?: Array<{ code?: string; display?: string }> }>;
+    code?: {
+      text?: string;
+      coding?: Array<{ code?: string; display?: string; system?: string }>;
+    };
+    category?: Array<{
+      text?: string;
+      coding?: Array<{ code?: string; display?: string }>;
+    }>;
     effectiveDateTime?: string;
     recordedDate?: string;
     period?: { start?: string; end?: string };

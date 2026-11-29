@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  FileHeart,
-  Search,
-  ShieldCheck,
-  RefreshCw,
-  AlertCircle,
-} from "lucide-react";
+import { FileHeart, Search, ShieldCheck, RefreshCw, AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -143,7 +137,8 @@ export default function DoctorRecordsPage() {
             <Badge variant="primary">HL7 FHIR R4</Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Consent-gated clinical records retrieved directly from `/v1/fhir/Patient/:id/$everything`.
+            Consent-gated clinical records retrieved directly from
+            `/v1/fhir/Patient/:id/$everything`.
           </p>
         </div>
 

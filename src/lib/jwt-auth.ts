@@ -244,9 +244,7 @@ export async function verifyServerAccessToken(
 
   // Under unit tests without a running backend, rely on verified cryptographic HMAC check
   if (process.env.VITEST) {
-    return secret
-      ? structural
-      : { isValid: false, isExpired: false, verifiedRoles: [] };
+    return secret ? structural : { isValid: false, isExpired: false, verifiedRoles: [] };
   }
 
   const rawBackendUrl =

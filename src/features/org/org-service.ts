@@ -7,11 +7,7 @@ export const orgService = {
       params: organizationId ? { organizationId } : undefined,
     }),
 
-  createApiClient: (data: {
-    name: string;
-    scopes: string[];
-    organizationId?: string;
-  }) =>
+  createApiClient: (data: { name: string; scopes: string[]; organizationId?: string }) =>
     apiClient<ApiClient>("/v1/organizations/me/api-clients", {
       method: "POST",
       body: data,

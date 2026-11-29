@@ -17,8 +17,8 @@ import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { authService } from "@/features/auth/auth-service";
 
 export default function DoctorSettingsPage() {
-  const [profile, setProfile] = useState<AuthUserDto | null>(() =>
-    authService.getStoredUser() ?? null
+  const [profile, setProfile] = useState<AuthUserDto | null>(
+    () => authService.getStoredUser() ?? null
   );
   const [loading, setLoading] = useState(true);
 
@@ -37,7 +37,8 @@ export default function DoctorSettingsPage() {
   }, []);
 
   const prac = profile?.practitioner;
-  const verificationStatus = prac?.verificationStatus || (prac?.verified ? "approved" : "pending");
+  const verificationStatus =
+    prac?.verificationStatus || (prac?.verified ? "approved" : "pending");
   const primaryOrg = profile?.organizations?.[0];
 
   return (
@@ -65,7 +66,8 @@ export default function DoctorSettingsPage() {
             </Badge>
           </div>
           <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Authenticated practitioner identity and licensing metadata retrieved from `/v1/auth/me`.
+            Authenticated practitioner identity and licensing metadata retrieved from
+            `/v1/auth/me`.
           </p>
         </div>
       </div>
@@ -88,7 +90,9 @@ export default function DoctorSettingsPage() {
               <Label htmlFor="doc-name">Full Legal Name</Label>
               <Input
                 id="doc-name"
-                value={loading ? "Loading..." : profile?.fullName || profile?.email || "—"}
+                value={
+                  loading ? "Loading..." : profile?.fullName || profile?.email || "—"
+                }
                 readOnly
               />
             </div>
@@ -140,7 +144,9 @@ export default function DoctorSettingsPage() {
                 Primary Practice / Facility
               </p>
               <p className="mt-1 text-[#434750] dark:text-[#94A3B8]">
-                {primaryOrg ? `${primaryOrg.name} (${primaryOrg.status})` : "No affiliated practice"}
+                {primaryOrg
+                  ? `${primaryOrg.name} (${primaryOrg.status})`
+                  : "No affiliated practice"}
               </p>
             </div>
 

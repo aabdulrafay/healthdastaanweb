@@ -92,7 +92,8 @@ export function toUserSession(user: StoredUser): UserSession {
   const primaryRole: UserRole = availableRoles.includes("doctor") ? "doctor" : "org";
 
   const verifiedOrgs = (user.organizations ?? []).filter((o) => o.status === "verified");
-  const primaryOrgId = user.organizationId ?? verifiedOrgs[0]?.id ?? user.organizations?.[0]?.id;
+  const primaryOrgId =
+    user.organizationId ?? verifiedOrgs[0]?.id ?? user.organizations?.[0]?.id;
 
   return {
     id: user.id,
