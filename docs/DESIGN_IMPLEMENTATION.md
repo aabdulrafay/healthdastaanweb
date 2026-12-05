@@ -4,15 +4,15 @@
 
 Clinical Vitality uses cool blue surfaces, navy primary actions, teal and aqua accents, and emerald clinical emphasis. [Global CSS](../src/app/globals.css) defines the full palette and component utilities.
 
-| Token | Light | Dark override |
-| --- | --- | --- |
-| Surface | `#f7f9ff` | `#0b131e` |
-| Lowest container | `#ffffff` | `#0e1724` |
-| Container | `#e4effd` | `#162436` |
-| Card | `#ffffff` | `#111c2a` |
-| Card border | `rgba(11,60,120,0.08)` | `#1e3046` |
-| Text | `#121d27` | `#f1f5f9` |
-| Secondary text | `#434750` | `#cbd5e1` |
+| Token            | Light                  | Dark override |
+| ---------------- | ---------------------- | ------------- |
+| Surface          | `#f7f9ff`              | `#0b131e`     |
+| Lowest container | `#ffffff`              | `#0e1724`     |
+| Container        | `#e4effd`              | `#162436`     |
+| Card             | `#ffffff`              | `#111c2a`     |
+| Card border      | `rgba(11,60,120,0.08)` | `#1e3046`     |
+| Text             | `#121d27`              | `#f1f5f9`     |
+| Secondary text   | `#434750`              | `#cbd5e1`     |
 
 Brand values include primary `#002654`, primary alternate `#0b3c78`, teal `#006b5f`, cyan `#00a896`, aqua `#00b4d8`, glow `#0ed2b0`, tertiary `#002e1c`, emerald `#00875a`, leaf `#10b981`, and error `#ba1a1a`. Gradients combine blue, cyan and emerald. The three shadow levels, focus ring and reduced-motion styles live in global CSS.
 
