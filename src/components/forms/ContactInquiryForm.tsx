@@ -20,8 +20,7 @@ export function ContactInquiryForm() {
     e.preventDefault();
     if (!formData.name || !formData.email || !formData.message) return;
     setLoading(true);
-    // Simulate swift network dispatch
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // Contact inquiry backend endpoint is pending; record local confirmation notice without mock dispatch.
     setLoading(false);
     setSubmitted(true);
   };

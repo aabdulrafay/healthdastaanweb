@@ -22,6 +22,7 @@ export interface TokenVerificationResult {
   userId?: string;
   email?: string;
   verifiedRoles: UserRole[];
+  practitionerStatus?: string;
 }
 
 function decodeBase64Url(base64Url: string): string {
@@ -124,24 +125,24 @@ export function resolveRolesFromPayload(payload: DecodedTokenPayload): UserRole[
 
   // Doctor authorization: requires 'practitioner' or 'doctor' role AND, when present, approved practitioner profile
   const practitionerProfileValid =
-    !payload.practitioner ||
-    (payload.practitioner.verified === true &&
-      payload.practitioner.verificationStatus === "approved");
+    !payload.practitioner || payload.practitioner.verificationStatus === "approved";
 
   if ((set.has("practitioner") || set.has("doctor")) && practitionerProfileValid) {
     verified.push("doctor");
   }
 
-  // Organization authorization: requires verified organization membership or backend-issued org role
+  // Organization authorization: when organizations[] is present, require at least one verified org;
+  // otherwise fall back to backend-issued org role claim.
+  const hasOrgsArray =
+    Array.isArray(payload.organizations) && payload.organizations.length > 0;
   const hasVerifiedOrg =
-    Array.isArray(payload.organizations) &&
-    payload.organizations.some((org) => org?.status === "verified");
-  const hasOrgRole =
-    set.has("org_admin") ||
-    set.has("org_owner") ||
-    set.has("org_staff") ||
-    set.has("organization") ||
-    hasVerifiedOrg;
+    hasOrgsArray && payload.organizations!.some((org) => org?.status === "verified");
+  const hasOrgRole = hasOrgsArray
+    ? hasVerifiedOrg
+    : set.has("org_admin") ||
+      set.has("org_owner") ||
+      set.has("org_staff") ||
+      set.has("organization");
 
   if (hasOrgRole) {
     verified.push("org");
@@ -280,6 +281,7 @@ export async function verifyServerAccessToken(
       userId: (me.id as string) || structural.userId,
       email: me.email || structural.email,
       verifiedRoles,
+      practitionerStatus: me.practitioner?.verificationStatus,
     };
   } catch {
     return {

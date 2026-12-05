@@ -52,7 +52,9 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Enter your email or phone number/i)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Please enter your email, phone number, or CNIC/i)
+      ).toBeInTheDocument();
       expect(
         screen.getByText(/Password must be at least 8 characters long/i)
       ).toBeInTheDocument();

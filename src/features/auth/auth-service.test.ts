@@ -163,7 +163,7 @@ describe("Auth Service & Role Resolution", () => {
         password: "SecurePassword123!",
       });
 
-      expect(apiClient).toHaveBeenCalledWith("/v1/auth/login", {
+      expect(apiClient).toHaveBeenCalledWith("/api/auth/login", {
         method: "POST",
         body: {
           identifier: "dr.ali@example.com",
@@ -174,7 +174,7 @@ describe("Auth Service & Role Resolution", () => {
 
       expect(result.success).toBe(true);
       expect(result.user?.role).toBe("doctor");
-      expect(getAccessToken()).toBe("access-token-123");
+      expect(getAccessToken()).toBeNull();
       expect(getStoredUser()?.id).toBe("user-123");
     });
 

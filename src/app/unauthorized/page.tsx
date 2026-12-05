@@ -16,13 +16,22 @@ import { PublicFooter } from "@/components/layout/PublicFooter";
 export default async function UnauthorizedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ required?: string; current?: string }>;
+  searchParams: Promise<{
+    required?: string;
+    current?: string;
+    reason?: string;
+    status?: string;
+  }>;
 }) {
   const t = await getTranslations("unauthorized");
   const params = await searchParams;
 
   const isDoctor = params.current === "doctor";
   const isOrg = params.current === "org";
+  const isPendingPractitioner =
+    params.reason === "PRACTITIONER_NOT_APPROVED" && params.status !== "rejected";
+  const isRejectedPractitioner =
+    params.reason === "PRACTITIONER_NOT_APPROVED" && params.status === "rejected";
 
   const requiredLabel =
     params.required === "org"
@@ -31,11 +40,15 @@ export default async function UnauthorizedPage({
         ? "Doctor Clinical Workspace"
         : "Restricted Clinical Station";
 
-  const currentLabel = isDoctor
-    ? "Doctor Account (Active)"
-    : isOrg
-      ? "Facility Admin Account (Active)"
-      : "No Active Authorized Session";
+  const currentLabel = isPendingPractitioner
+    ? "Practitioner Account (Awaiting Approval)"
+    : isRejectedPractitioner
+      ? "Practitioner Application (Rejected)"
+      : isDoctor
+        ? "Doctor Account (Active)"
+        : isOrg
+          ? "Facility Admin Account (Active)"
+          : "No Active Authorized Session";
 
   const primaryHref = isDoctor ? "/doctor" : isOrg ? "/org" : "/login";
   const primaryLabel = isDoctor
@@ -60,14 +73,22 @@ export default async function UnauthorizedPage({
               <ShieldAlert className="h-6 w-6" />
             </div>
             <CardTitle className="text-2xl font-extrabold tracking-tight text-[var(--on-surface)]">
-              {t("title")}
+              {isPendingPractitioner
+                ? "Awaiting Administrator Approval"
+                : isRejectedPractitioner
+                  ? "Application Not Approved"
+                  : t("title")}
             </CardTitle>
             <CardDescription className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--on-surface-variant)]">
-              {isDoctor && params.required === "org"
-                ? "You are currently signed in with a Doctor account. The Organization portal is reserved for facility administrators."
-                : isOrg && params.required === "doctor"
-                  ? "You are currently signed in with a Facility Admin account. The Clinical Workspace is reserved for licensed doctors."
-                  : t("message")}
+              {isPendingPractitioner
+                ? "Your practitioner account is awaiting administrator verification and approval (PRACTITIONER_NOT_APPROVED). You will be able to enter the Doctor Clinical Workspace once approved."
+                : isRejectedPractitioner
+                  ? "Your practitioner application was rejected by an administrator. Please contact support for assistance."
+                  : isDoctor && params.required === "org"
+                    ? "You are currently signed in with a Doctor account. The Organization portal is reserved for facility administrators."
+                    : isOrg && params.required === "doctor"
+                      ? "You are currently signed in with a Facility Admin account. The Clinical Workspace is reserved for licensed doctors."
+                      : t("message")}
             </CardDescription>
           </CardHeader>
 

@@ -1,11 +1,9 @@
 import { apiClient } from "@/lib/api-client";
 import { UserRole, UserSession } from "@/types";
-import { verifyAccessToken } from "@/lib/jwt-auth";
 import {
   clearSession,
-  getAccessToken,
-  getRefreshToken,
   getStoredUser,
+  hydrateSession,
   notifyAuthChange,
   saveSession,
   subscribeAuth,
@@ -53,20 +51,21 @@ export function resolveUserRoles(
 
   // Doctor check: requires backend practitioner/doctor role AND (when supplied) approved practitioner status
   const practitionerApproved =
-    !practitioner ||
-    (practitioner.verified === true && practitioner.verificationStatus === "approved");
+    !practitioner || practitioner.verificationStatus === "approved";
   if ((rolesSet.has("practitioner") || rolesSet.has("doctor")) && practitionerApproved) {
     result.push("doctor");
   }
 
-  // Organization check: requires verified org membership OR backend-issued org role
+  // Organization check: when organizations[] is supplied, require at least one verified org;
+  // otherwise fall back to backend-issued org role.
+  const hasOrgsArray = organizations.length > 0;
   const hasVerifiedOrg = organizations.some((o) => o?.status === "verified");
-  const hasOrgRole =
-    rolesSet.has("org_staff") ||
-    rolesSet.has("org_owner") ||
-    rolesSet.has("org_admin") ||
-    rolesSet.has("organization") ||
-    hasVerifiedOrg;
+  const hasOrgRole = hasOrgsArray
+    ? hasVerifiedOrg
+    : rolesSet.has("org_staff") ||
+      rolesSet.has("org_owner") ||
+      rolesSet.has("org_admin") ||
+      rolesSet.has("organization");
 
   if (hasOrgRole && !result.includes("org")) {
     result.push("org");
@@ -114,10 +113,17 @@ export const authService = {
       platform: "web",
     };
 
-    const response = await apiClient<LoginResponseDto>("/v1/auth/login", {
+    const response = await apiClient<{ user: StoredUser }>("/api/auth/login", {
       method: "POST",
       body: payload,
     });
+
+    if (!response?.user) {
+      return {
+        success: false,
+        error: "Invalid login response from server.",
+      };
+    }
 
     const userRoles = response.user.roles || [];
     const availableRoles = resolveUserRoles(
@@ -187,9 +193,8 @@ export const authService = {
       };
     }
 
-    saveSession(response);
+    saveSession({ user: response.user });
     const session = toUserSession(response.user);
-    authService.setPortalRole(session.role);
 
     return { success: true, user: session };
   },
@@ -260,24 +265,22 @@ export const authService = {
   },
 
   async me(): Promise<StoredUser> {
-    return apiClient<StoredUser>("/v1/auth/me");
+    const user = await apiClient<StoredUser>("/api/auth/me");
+    saveSession({ user });
+    return user;
+  },
+
+  async hydrate(): Promise<StoredUser | null> {
+    return hydrateSession();
   },
 
   async logout(): Promise<void> {
-    const refreshToken = getRefreshToken();
-    const accessToken = getAccessToken();
-    if (refreshToken) {
-      await apiClient<LogoutResponseDto>("/v1/auth/logout", {
-        method: "POST",
-        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-        body: { refreshToken },
-      }).catch((error) => {
-        // Backend revocation warning should not halt local session destruction
-        console.warn("Backend token revocation notice:", error);
-      });
-    }
+    await apiClient<LogoutResponseDto>("/api/auth/logout", {
+      method: "POST",
+    }).catch((error) => {
+      console.warn("Backend token revocation notice:", error);
+    });
     clearSession();
-    authService.clearPortalRole();
   },
 
   getStoredUser(): StoredUser | undefined {
@@ -285,78 +288,30 @@ export const authService = {
   },
 
   getPortalRole(): UserRole | null {
-    if (typeof document === "undefined") return null;
-
-    // Zero-Client-Trust: Always verify backend cryptographic token before honoring any role hint
-    const token =
-      getAccessToken() ||
-      document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("hd_access_token="))
-        ?.split("=")[1];
-
-    if (!token) {
-      // No token present - immediately strip any spoofed portal_role cookie
-      const rawCookie = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("portal_role="));
-      if (rawCookie) {
-        document.cookie = "portal_role=; path=/; max-age=0; SameSite=Lax";
-      }
-      return null;
-    }
-
-    const verification = verifyAccessToken(token);
-    if (
-      !verification.isValid ||
-      verification.isExpired ||
-      verification.verifiedRoles.length === 0
-    ) {
-      return null;
-    }
-
-    // If a portal_role cookie exists, honor it ONLY if it is among verifiedRoles
-    const cookieRole = document.cookie
-      .split("; ")
-      .find((row) => row.startsWith("portal_role="))
-      ?.split("=")[1] as UserRole | undefined;
-
-    if (cookieRole && verification.verifiedRoles.includes(cookieRole)) {
-      return cookieRole;
-    }
-
-    // Fallback to the first cryptographically verified role
-    return verification.verifiedRoles[0] ?? null;
+    const user = getStoredUser();
+    if (!user) return null;
+    const roles = resolveUserRoles(
+      user.roles,
+      user.organizations ?? [],
+      user.practitioner
+    );
+    return roles[0] ?? null;
   },
 
   isAuthenticated(): boolean {
     return Boolean(authService.getPortalRole());
   },
 
-  setPortalRole(role: UserRole): void {
-    if (typeof document !== "undefined") {
-      const isHttps =
-        typeof window !== "undefined" && window.location.protocol === "https:";
-      const sec = isHttps ? "; Secure; SameSite=Lax" : "; SameSite=Lax";
-      document.cookie = `portal_role=${role}; path=/; max-age=604800${sec}`;
-      notifyAuthChange();
-    }
+  setPortalRole(): void {
+    // Role selection is derived from server-verified /api/auth/me session
+    notifyAuthChange();
   },
 
   clearPortalRole(): void {
-    if (typeof document !== "undefined") {
-      const isHttps =
-        typeof window !== "undefined" && window.location.protocol === "https:";
-      const sec = isHttps ? "; Secure; SameSite=Lax" : "; SameSite=Lax";
-      document.cookie = `portal_role=; path=/; max-age=0${sec}`;
-      document.cookie = `hd_access_token=; path=/; max-age=0${sec}`;
-      document.cookie = `hd_user_roles=; path=/; max-age=0${sec}`;
-      notifyAuthChange();
-    }
+    clearSession();
   },
 
   switchPortalRole(role: UserRole, navigate?: (path: string) => void): void {
-    authService.setPortalRole(role);
     if (navigate) {
       navigate(`/${role}`);
     }

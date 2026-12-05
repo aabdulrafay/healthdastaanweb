@@ -32,6 +32,17 @@ export async function assertPortalRole(
   }
 
   if (!verification.verifiedRoles.includes(requiredRole)) {
+    if (
+      requiredRole === "doctor" &&
+      (verification.practitionerStatus === "pending" ||
+        verification.practitionerStatus === "rejected")
+    ) {
+      redirect(
+        `/unauthorized?required=doctor&reason=PRACTITIONER_NOT_APPROVED&status=${encodeURIComponent(
+          verification.practitionerStatus
+        )}`
+      );
+    }
     const currentActive = verification.verifiedRoles[0] || "unauthorized";
     redirect(
       `/unauthorized?required=${encodeURIComponent(requiredRole)}&current=${encodeURIComponent(
