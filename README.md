@@ -14,4 +14,6 @@ Run the local backend on port 3000. Configure `INTERNAL_API_BASE_URL`, `NEXT_PUB
 
 Use `npm run lint`, `npm run typecheck`, `npm test` (Vitest), `npm run test:e2e` (Playwright), `npm run build`, and `npm start`. Other scripts are `test:watch`, `format`, `format:check`, `docker:up`, `docker:down`, and `docker:dev`.
 
-[Web docs](docs/README.md) · [Changelog](CHANGELOG.md) · [Local backend hub](../healthdastaanbackend/docs/README.md) · [Backend hub on GitHub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
+[Web docs](docs/README.md) · [Changelog](CHANGELOG.md) · [Backend hub on GitHub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
+
+For a sibling backend checkout, open `../healthdastaanbackend/docs/README.md` locally.
