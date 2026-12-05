@@ -1,131 +1,132 @@
 > ARCHIVED on 2026-12-05 – replaced by docs/DESIGN_IMPLEMENTATION.md. Kept for history; do not use for development.
 
 ---
+
 name: Clinical Vitality
 colors:
-  surface: "#f7f9ff"
-  surface-dim: "#d0dbe9"
-  surface-bright: "#f7f9ff"
-  surface-container-lowest: "#ffffff"
-  surface-container-low: "#edf4ff"
-  surface-container: "#e4effd"
-  surface-container-high: "#dee9f8"
-  surface-container-highest: "#d8e4f2"
-  on-surface: "#121d27"
-  on-surface-variant: "#434750"
-  inverse-surface: "#27313c"
-  inverse-on-surface: "#e7f2ff"
-  outline: "#737781"
-  outline-variant: "#c3c6d1"
-  surface-tint: "#435e8f"
-  primary: "#002654"
-  on-primary: "#ffffff"
-  primary-container: "#1f3d6b"
-  on-primary-container: "#8da8de"
-  inverse-primary: "#abc7fe"
-  secondary: "#006b5f"
-  on-secondary: "#ffffff"
-  secondary-container: "#9cefdf"
-  on-secondary-container: "#0b6f63"
-  tertiary: "#002e1c"
-  on-tertiary: "#ffffff"
-  tertiary-container: "#1b4531"
-  on-tertiary-container: "#86b299"
-  error: "#ba1a1a"
-  on-error: "#ffffff"
-  error-container: "#ffdad6"
-  on-error-container: "#93000a"
-  primary-fixed: "#d7e3ff"
-  primary-fixed-dim: "#abc7fe"
-  on-primary-fixed: "#001b3f"
-  on-primary-fixed-variant: "#2a4776"
-  secondary-fixed: "#9ff2e2"
-  secondary-fixed-dim: "#83d5c6"
-  on-secondary-fixed: "#00201c"
-  on-secondary-fixed-variant: "#005047"
-  tertiary-fixed: "#bfedd1"
-  tertiary-fixed-dim: "#a4d1b6"
-  on-tertiary-fixed: "#002113"
-  on-tertiary-fixed-variant: "#254f3a"
-  background: "#f7f9ff"
-  on-background: "#121d27"
-  surface-variant: "#d8e4f2"
+surface: "#f7f9ff"
+surface-dim: "#d0dbe9"
+surface-bright: "#f7f9ff"
+surface-container-lowest: "#ffffff"
+surface-container-low: "#edf4ff"
+surface-container: "#e4effd"
+surface-container-high: "#dee9f8"
+surface-container-highest: "#d8e4f2"
+on-surface: "#121d27"
+on-surface-variant: "#434750"
+inverse-surface: "#27313c"
+inverse-on-surface: "#e7f2ff"
+outline: "#737781"
+outline-variant: "#c3c6d1"
+surface-tint: "#435e8f"
+primary: "#002654"
+on-primary: "#ffffff"
+primary-container: "#1f3d6b"
+on-primary-container: "#8da8de"
+inverse-primary: "#abc7fe"
+secondary: "#006b5f"
+on-secondary: "#ffffff"
+secondary-container: "#9cefdf"
+on-secondary-container: "#0b6f63"
+tertiary: "#002e1c"
+on-tertiary: "#ffffff"
+tertiary-container: "#1b4531"
+on-tertiary-container: "#86b299"
+error: "#ba1a1a"
+on-error: "#ffffff"
+error-container: "#ffdad6"
+on-error-container: "#93000a"
+primary-fixed: "#d7e3ff"
+primary-fixed-dim: "#abc7fe"
+on-primary-fixed: "#001b3f"
+on-primary-fixed-variant: "#2a4776"
+secondary-fixed: "#9ff2e2"
+secondary-fixed-dim: "#83d5c6"
+on-secondary-fixed: "#00201c"
+on-secondary-fixed-variant: "#005047"
+tertiary-fixed: "#bfedd1"
+tertiary-fixed-dim: "#a4d1b6"
+on-tertiary-fixed: "#002113"
+on-tertiary-fixed-variant: "#254f3a"
+background: "#f7f9ff"
+on-background: "#121d27"
+surface-variant: "#d8e4f2"
 typography:
-  display-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 48px
-    fontWeight: "800"
-    lineHeight: 56px
-    letterSpacing: -0.03em
-  display-lg-mobile:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 34px
-    fontWeight: "800"
-    lineHeight: 42px
-    letterSpacing: -0.02em
-  headline-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 32px
-    fontWeight: "700"
-    lineHeight: 40px
-    letterSpacing: -0.02em
-  headline-lg-mobile:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 24px
-    fontWeight: "700"
-    lineHeight: 32px
-    letterSpacing: -0.015em
-  headline-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 22px
-    fontWeight: "600"
-    lineHeight: 30px
-    letterSpacing: -0.01em
-  headline-sm:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 18px
-    fontWeight: "600"
-    lineHeight: 26px
-  title-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 16px
-    fontWeight: "600"
-    lineHeight: 24px
-  body-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 16px
-    fontWeight: "400"
-    lineHeight: 24px
-  body-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 14px
-    fontWeight: "400"
-    lineHeight: 20px
-  label-lg:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 14px
-    fontWeight: "600"
-    lineHeight: 20px
-    letterSpacing: 0.01em
-  label-md:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 12px
-    fontWeight: "600"
-    lineHeight: 16px
-    letterSpacing: 0.04em
-  label-sm:
-    fontFamily: Plus Jakarta Sans
-    fontSize: 11px
-    fontWeight: "700"
-    lineHeight: 14px
-    letterSpacing: 0.08em
+display-lg:
+fontFamily: Plus Jakarta Sans
+fontSize: 48px
+fontWeight: "800"
+lineHeight: 56px
+letterSpacing: -0.03em
+display-lg-mobile:
+fontFamily: Plus Jakarta Sans
+fontSize: 34px
+fontWeight: "800"
+lineHeight: 42px
+letterSpacing: -0.02em
+headline-lg:
+fontFamily: Plus Jakarta Sans
+fontSize: 32px
+fontWeight: "700"
+lineHeight: 40px
+letterSpacing: -0.02em
+headline-lg-mobile:
+fontFamily: Plus Jakarta Sans
+fontSize: 24px
+fontWeight: "700"
+lineHeight: 32px
+letterSpacing: -0.015em
+headline-md:
+fontFamily: Plus Jakarta Sans
+fontSize: 22px
+fontWeight: "600"
+lineHeight: 30px
+letterSpacing: -0.01em
+headline-sm:
+fontFamily: Plus Jakarta Sans
+fontSize: 18px
+fontWeight: "600"
+lineHeight: 26px
+title-md:
+fontFamily: Plus Jakarta Sans
+fontSize: 16px
+fontWeight: "600"
+lineHeight: 24px
+body-lg:
+fontFamily: Plus Jakarta Sans
+fontSize: 16px
+fontWeight: "400"
+lineHeight: 24px
+body-md:
+fontFamily: Plus Jakarta Sans
+fontSize: 14px
+fontWeight: "400"
+lineHeight: 20px
+label-lg:
+fontFamily: Plus Jakarta Sans
+fontSize: 14px
+fontWeight: "600"
+lineHeight: 20px
+letterSpacing: 0.01em
+label-md:
+fontFamily: Plus Jakarta Sans
+fontSize: 12px
+fontWeight: "600"
+lineHeight: 16px
+letterSpacing: 0.04em
+label-sm:
+fontFamily: Plus Jakarta Sans
+fontSize: 11px
+fontWeight: "700"
+lineHeight: 14px
+letterSpacing: 0.08em
 rounded:
-  sm: 0.25rem
-  DEFAULT: 0.5rem
-  md: 0.75rem
-  lg: 1rem
-  xl: 1.5rem
-  full: 9999px
+sm: 0.25rem
+DEFAULT: 0.5rem
+md: 0.75rem
+lg: 1rem
+xl: 1.5rem
+full: 9999px
 ---
 
 ## Brand & Style

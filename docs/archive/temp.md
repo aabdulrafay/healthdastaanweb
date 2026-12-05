@@ -366,8 +366,8 @@ Complete developer reference for all Authentication APIs in the HealthDastaan Ba
 | 9   | `POST` | `/v1/auth/logout`                | ✅ Bearer     | Invalidate refresh token and logout session                      |
 | 10  | `POST` | `/v1/auth/client-credentials`    | ❌ No         | OAuth2 Client Credentials grant for system-to-system integration |
 
-> **Hospital & Clinic APIs**: For healthcare organization onboarding, facility verification, and OAuth2 API clients, refer to the **[Hospital and Clinic APIs Guide](./HOSPITAL_AND_CLINIC_APIS.md)**.
-> **Administrative & Control APIs**: For administrative user management, account blocking/suspension, feature flags, and audit logs, refer to the dedicated **[Admin and API Control Guide](./ADMIN_AND_CONTROL_APIS.md)**.
+> **Hospital & Clinic APIs**: For healthcare organization onboarding, facility verification, and OAuth2 API clients, refer to the **[Hospital and Clinic APIs Guide](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/03-api/guides/ORGANIZATIONS.md)**.
+> **Administrative & Control APIs**: For administrative user management, account blocking/suspension, feature flags, and audit logs, refer to the dedicated **[Admin and API Control Guide](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/03-api/guides/ADMIN.md)**.
 
 ---
 
@@ -956,7 +956,7 @@ All error responses from the backend adhere to this consistent JSON structure:
 ## 6. Frontend Form Validation Specification
 
 For complete field constraints, regex specifications, and ready-to-use **Zod (Web)** and **Dart (Flutter)** validation schemas, see:
-👉 **[Frontend Validation Specification](../Validation/WEB_AND_APP_VALIDATION_SPECIFICATION.md)**
+👉 **[Frontend Validation Specification](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/05-quality/VALIDATION_SPEC.md)**
 
 # HealthDastaan API Specification — Hospital & Clinic (Organization) Management
 
@@ -2009,4 +2009,4 @@ When an administrative feature flag is disabled (e.g. `auth.forgot_password` or 
 ## 8. Frontend Form Validation Specification & Schemas
 
 For complete copy-paste ready **Zod validation schemas (Next.js)** and **Dart validators (Flutter)** matching all backend rules (strong passwords, E.164 phone formats, CNIC/Passport, DOB limits), refer to:
-👉 **[Web & Mobile Frontend Validation Specification](../Validation/WEB_AND_APP_VALIDATION_SPECIFICATION.md)**
+👉 **[Web & Mobile Frontend Validation Specification](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/05-quality/VALIDATION_SPEC.md)**
