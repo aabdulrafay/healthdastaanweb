@@ -7,6 +7,7 @@ import { useState, useSyncExternalStore } from "react";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
+import { LocaleToggle } from "./LocaleToggle";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
 
@@ -106,6 +107,7 @@ export function PublicHeader() {
 
         {/* Right Utility Controls */}
         <div className="flex items-center gap-2">
+          <LocaleToggle />
           <ThemeToggle />
 
           {activeRole ? (

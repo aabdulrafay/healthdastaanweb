@@ -1,4 +1,3 @@
-import { getApiBaseUrl } from "@/lib/config";
 import type { AuthUserDto } from "./auth-contracts";
 
 export interface StoredUser extends AuthUserDto {
@@ -7,39 +6,26 @@ export interface StoredUser extends AuthUserDto {
 }
 
 export interface StoredSession {
-  accessToken: string;
-  refreshToken: string;
   user?: StoredUser;
 }
 
-const SESSION_KEY = "healthdastaan-session";
 let memorySession: StoredSession | null = null;
 let refreshPromise: Promise<boolean> | null = null;
 
-function readSession(): StoredSession | null {
-  if (memorySession) return memorySession;
-  if (typeof window === "undefined") return null;
-  const raw = window.sessionStorage.getItem(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    memorySession = JSON.parse(raw) as StoredSession;
-    return memorySession;
-  } catch {
-    window.sessionStorage.removeItem(SESSION_KEY);
-    return null;
-  }
-}
-
+/**
+ * Tokens are stored exclusively in server-managed HttpOnly, Secure, SameSite=Strict cookies.
+ * Client JavaScript never stores or reads access/refresh tokens.
+ */
 export function getAccessToken(): string | null {
-  return readSession()?.accessToken ?? null;
+  return null;
 }
 
 export function getRefreshToken(): string | null {
-  return readSession()?.refreshToken ?? null;
+  return null;
 }
 
 export function getStoredUser(): StoredUser | undefined {
-  return readSession()?.user;
+  return memorySession?.user;
 }
 
 export function notifyAuthChange(): void {
@@ -50,98 +36,81 @@ export function notifyAuthChange(): void {
 
 export function subscribeAuth(callback: () => void): () => void {
   if (typeof window === "undefined") return () => {};
-  window.addEventListener("storage", callback);
   window.addEventListener("healthdastaan-auth-changed", callback);
   return () => {
-    window.removeEventListener("storage", callback);
     window.removeEventListener("healthdastaan-auth-changed", callback);
   };
 }
 
-function getCookieSecurityFlags(): string {
-  if (typeof window !== "undefined" && window.location.protocol === "https:") {
-    return "; Secure; SameSite=Lax";
-  }
-  return "; SameSite=Lax";
-}
-
 export function saveSession(session: StoredSession): void {
-  memorySession = session;
-  if (typeof window !== "undefined") {
-    window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
-    const sec = getCookieSecurityFlags();
-    if (session.accessToken) {
-      document.cookie = `hd_access_token=${session.accessToken}; path=/; max-age=604800${sec}`;
-    }
-    notifyAuthChange();
-  }
+  memorySession = { user: session.user };
+  notifyAuthChange();
 }
 
 export function clearSession(): void {
   memorySession = null;
   if (typeof window !== "undefined") {
-    window.sessionStorage.removeItem(SESSION_KEY);
-    const sec = getCookieSecurityFlags();
-    document.cookie = `hd_access_token=; path=/; max-age=0${sec}`;
-    document.cookie = `portal_role=; path=/; max-age=0${sec}`;
-    document.cookie = `hd_user_roles=; path=/; max-age=0${sec}`;
-    notifyAuthChange();
+    // Clean up any legacy reset/session keys on logout
+    try {
+      window.sessionStorage.removeItem("healthdastaan-session");
+      window.sessionStorage.removeItem("hd_password_reset_identifier");
+      window.sessionStorage.removeItem("hd_password_reset_userId");
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  notifyAuthChange();
+}
+
+/**
+ * Fetches the authoritative current user from BFF GET /api/auth/me and hydrates memorySession.
+ */
+export async function hydrateSession(): Promise<StoredUser | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const res = await fetch("/api/auth/me", {
+      method: "GET",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      clearSession();
+      return null;
+    }
+    const user = (await res.json()) as StoredUser;
+    saveSession({ user });
+    return user;
+  } catch {
+    return null;
   }
 }
 
 /**
- * Concurrency-safe token rotation with in-flight deduplication.
- * Prevents multiple simultaneous API 401s from racing to rotate the same refresh token,
- * which would trigger the backend's token reuse detector and revoke the entire token family.
+ * Concurrency-safe token rotation via BFF POST /api/auth/refresh.
+ * Server reads the HttpOnly refresh token cookie and rotates both HttpOnly cookies.
  */
 export async function refreshSession(): Promise<boolean> {
   if (refreshPromise) {
     return refreshPromise;
   }
 
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) return false;
-
-  const requestId =
-    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-      ? crypto.randomUUID()
-      : `refresh_${Date.now()}`;
-
   refreshPromise = (async () => {
     try {
-      const response = await fetch(
-        `${getApiBaseUrl().replace(/\/+$/, "").replace(/\/v1$/, "")}/v1/auth/refresh`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "X-Request-Id": requestId,
-          },
-          body: JSON.stringify({ refreshToken }),
-        }
-      );
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
 
       if (!response.ok) {
         clearSession();
         return false;
       }
 
-      const data = (await response.json()) as {
-        accessToken?: string;
-        refreshToken?: string;
-      };
-
-      if (!data.accessToken || !data.refreshToken) {
-        clearSession();
-        return false;
-      }
-
-      saveSession({
-        accessToken: data.accessToken,
-        refreshToken: data.refreshToken,
-        user: getStoredUser(),
-      });
       return true;
     } catch {
       clearSession();

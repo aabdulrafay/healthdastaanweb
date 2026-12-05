@@ -80,7 +80,6 @@ export function LoginForm() {
       const result = await authService.login(data);
       if (result.success && result.user) {
         setFailedAttempts(0);
-        authService.setPortalRole(result.user.role);
         const destination = `/${result.user.role}`;
         alert.success(
           "Welcome back",

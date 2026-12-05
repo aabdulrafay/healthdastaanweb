@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { verifyServerAccessToken } from "@/lib/jwt-auth";
 import { ArrowRight, HeartHandshake, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PublicHeader } from "@/components/layout/PublicHeader";
@@ -30,10 +31,13 @@ const highlights = [
 
 export default async function HomePage() {
   const cookieStore = await cookies();
-  const portalRole = cookieStore.get("portal_role")?.value;
+  const token = cookieStore.get("hd_access_token")?.value;
 
-  if (portalRole === "doctor" || portalRole === "org") {
-    redirect(`/${portalRole}`);
+  if (token) {
+    const auth = await verifyServerAccessToken(token);
+    if (auth.isValid && !auth.isExpired && auth.verifiedRoles.length > 0) {
+      redirect(`/${auth.verifiedRoles[0]}`);
+    }
   }
 
   const t = await getTranslations();

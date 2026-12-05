@@ -45,7 +45,12 @@ export async function middleware(request: NextRequest) {
   const auth =
     (isProtectedPortal || isGuestAuthRoute) && token
       ? await verifyServerAccessToken(token)
-      : { isValid: false, isExpired: false, verifiedRoles: [] as string[] };
+      : {
+          isValid: false,
+          isExpired: false,
+          verifiedRoles: [] as string[],
+          practitionerStatus: undefined as string | undefined,
+        };
 
   // Block platform-administration portal on web client (managed via dedicated admin app)
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -89,6 +94,13 @@ export async function middleware(request: NextRequest) {
     if (!auth.verifiedRoles.includes("doctor")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "doctor");
+      if (
+        auth.practitionerStatus === "pending" ||
+        auth.practitionerStatus === "rejected"
+      ) {
+        unauthorizedUrl.searchParams.set("reason", "PRACTITIONER_NOT_APPROVED");
+        unauthorizedUrl.searchParams.set("status", auth.practitionerStatus);
+      }
       unauthorizedUrl.searchParams.set(
         "current",
         auth.verifiedRoles[0] || "unauthorized"

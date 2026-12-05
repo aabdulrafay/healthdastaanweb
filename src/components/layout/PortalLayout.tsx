@@ -32,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { ThemeToggle } from "./ThemeToggle";
+import { LocaleToggle } from "./LocaleToggle";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
 import { UserRole } from "@/types";
@@ -79,10 +80,11 @@ export function PortalLayout({
 }: PortalLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [hydrating, setHydrating] = useState(() => authService.getPortalRole() === null);
   const pathname = usePathname();
   const router = useRouter();
 
-  // Zero-Client-Trust: verify active token role on client
+  // Zero-Client-Trust: verify active session role from server /api/auth/me
   const verifiedRole = useSyncExternalStore(
     subscribeAuth,
     () => authService.getPortalRole(),
@@ -90,16 +92,32 @@ export function PortalLayout({
   );
 
   useEffect(() => {
-    if (typeof window !== "undefined" && verifiedRole !== role) {
+    let cancelled = false;
+    if (verifiedRole === null) {
+      void authService.hydrate().finally(() => {
+        if (!cancelled) setHydrating(false);
+      });
+    } else {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setHydrating(false);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [verifiedRole]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && !hydrating && verifiedRole !== role) {
       if (!verifiedRole) {
         router.replace("/login");
       } else {
         router.replace(`/unauthorized?required=${role}&current=${verifiedRole}`);
       }
     }
-  }, [verifiedRole, role, router]);
+  }, [verifiedRole, hydrating, role, router]);
 
-  if (verifiedRole !== role) {
+  if (hydrating || verifiedRole !== role) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--surface)]">
         <div className="flex flex-col items-center gap-3 text-center">
@@ -278,6 +296,7 @@ export function PortalLayout({
           </div>
 
           <div className="flex items-center gap-3">
+            <LocaleToggle />
             <ThemeToggle />
             <Button
               variant="outline"
