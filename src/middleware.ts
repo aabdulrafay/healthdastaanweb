@@ -1,46 +1,133 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { verifyServerAccessToken } from "@/lib/jwt-auth";
 
 /**
- * Shared Role-Guard Middleware (Stub)
+ * Middleware enforcing Zero-Client-Trust across all routes.
  *
- * IMPORTANT SECURITY & ARCHITECTURAL NOTE:
- * This middleware and the layout guards are provided for UI navigation convenience ONLY.
- * The browser hiding a menu or redirecting is merely a UX aid.
- * The NestJS backend (at /v1, api.healthdastaan.com) is the single source of truth
- * and strictly verifies cryptographically signed tokens, user roles, and patient consent
- * on every single API request.
+ * Verifies backend JWT tokens (`hd_access_token`) and live backend approval
+ * status via `/v1/auth/me` before granting access to `/doctor` or `/org`.
+ * Never trusts client-mutable cookies (`portal_role`, `hd_user_roles`).
  */
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const mockRoleCookie = request.cookies.get("mock_role")?.value;
+  const token = request.cookies.get("hd_access_token")?.value;
 
-  // Protect /doctor portal
-  if (pathname.startsWith("/doctor")) {
-    if (mockRoleCookie !== "doctor") {
+  const isProtectedPortal =
+    pathname === "/doctor" ||
+    pathname.startsWith("/doctor/") ||
+    pathname === "/org" ||
+    pathname.startsWith("/org/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/");
+
+  const isGuestAuthRoute =
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/doctor/signup" ||
+    pathname === "/org/signup" ||
+    pathname === "/organization/register" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password";
+
+  const isSwitchingAccount = request.nextUrl.searchParams.get("switch") === "true";
+
+  // Keep onboarding URLs aligned with the workspace that owns each account type
+  if (isGuestAuthRoute && isSwitchingAccount) {
+    const response = NextResponse.next();
+    response.cookies.delete("portal_role");
+    response.cookies.delete("hd_access_token");
+    response.cookies.delete("hd_user_roles");
+    return response;
+  }
+
+  // Verify token only on protected or guest-redirect routes to avoid needless auth calls
+  const auth =
+    (isProtectedPortal || isGuestAuthRoute) && token
+      ? await verifyServerAccessToken(token)
+      : {
+          isValid: false,
+          isExpired: false,
+          verifiedRoles: [] as string[],
+          practitionerStatus: undefined as string | undefined,
+        };
+
+  // Block platform-administration portal on web client (managed via dedicated admin app)
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    const unauthorizedUrl = new URL("/unauthorized", request.url);
+    unauthorizedUrl.searchParams.set("required", "doctor");
+    unauthorizedUrl.searchParams.set(
+      "current",
+      auth.verifiedRoles[0] || "unauthenticated"
+    );
+    return NextResponse.redirect(unauthorizedUrl);
+  }
+
+  if (isGuestAuthRoute && !isSwitchingAccount && auth.isValid && !auth.isExpired) {
+    if (auth.verifiedRoles.includes("doctor")) {
+      return NextResponse.redirect(new URL("/doctor", request.url));
+    }
+    if (auth.verifiedRoles.includes("org")) {
+      return NextResponse.redirect(new URL("/org", request.url));
+    }
+  }
+
+  if (pathname === "/doctor/signup") {
+    return NextResponse.rewrite(new URL("/signup", request.url));
+  }
+  if (pathname === "/org/signup") {
+    return NextResponse.rewrite(new URL("/organization/register", request.url));
+  }
+
+  if (pathname === "/doctor" || pathname.startsWith("/doctor/")) {
+    if (!auth.isValid || auth.isExpired) {
+      const loginUrl = new URL("/login", request.url);
+      const response = NextResponse.redirect(loginUrl);
+      if (token) {
+        response.cookies.delete("hd_access_token");
+        response.cookies.delete("portal_role");
+        response.cookies.delete("hd_user_roles");
+      }
+      return response;
+    }
+
+    if (!auth.verifiedRoles.includes("doctor")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "doctor");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
+      if (
+        auth.practitionerStatus === "pending" ||
+        auth.practitionerStatus === "rejected"
+      ) {
+        unauthorizedUrl.searchParams.set("reason", "PRACTITIONER_NOT_APPROVED");
+        unauthorizedUrl.searchParams.set("status", auth.practitionerStatus);
+      }
+      unauthorizedUrl.searchParams.set(
+        "current",
+        auth.verifiedRoles[0] || "unauthorized"
+      );
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
 
-  // Protect /org portal
-  if (pathname.startsWith("/org")) {
-    if (mockRoleCookie !== "org") {
+  if (pathname === "/org" || pathname.startsWith("/org/")) {
+    if (!auth.isValid || auth.isExpired) {
+      const loginUrl = new URL("/login", request.url);
+      const response = NextResponse.redirect(loginUrl);
+      if (token) {
+        response.cookies.delete("hd_access_token");
+        response.cookies.delete("portal_role");
+        response.cookies.delete("hd_user_roles");
+      }
+      return response;
+    }
+
+    if (!auth.verifiedRoles.includes("org")) {
       const unauthorizedUrl = new URL("/unauthorized", request.url);
       unauthorizedUrl.searchParams.set("required", "org");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
-      return NextResponse.redirect(unauthorizedUrl);
-    }
-  }
-
-  // Protect /admin portal
-  if (pathname.startsWith("/admin")) {
-    if (mockRoleCookie !== "admin") {
-      const unauthorizedUrl = new URL("/unauthorized", request.url);
-      unauthorizedUrl.searchParams.set("required", "admin");
-      unauthorizedUrl.searchParams.set("current", mockRoleCookie || "unauthenticated");
+      unauthorizedUrl.searchParams.set(
+        "current",
+        auth.verifiedRoles[0] || "unauthorized"
+      );
       return NextResponse.redirect(unauthorizedUrl);
     }
   }
@@ -56,5 +143,12 @@ export const config = {
     "/org/:path*",
     "/admin",
     "/admin/:path*",
+    "/login",
+    "/signup",
+    "/doctor/signup",
+    "/org/signup",
+    "/organization/register",
+    "/forgot-password",
+    "/reset-password",
   ],
 };

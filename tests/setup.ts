@@ -13,6 +13,16 @@ vi.mock("next/navigation", () => ({
   }),
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
+  redirect: (url: string) => {
+    const error = new Error(`NEXT_REDIRECT;replace;${url};307;`);
+    (error as { digest?: string }).digest = `NEXT_REDIRECT;replace;${url};307;`;
+    throw error;
+  },
+  notFound: () => {
+    const error = new Error("NEXT_NOT_FOUND");
+    (error as { digest?: string }).digest = "NEXT_NOT_FOUND";
+    throw error;
+  },
 }));
 
 // Mock next-intl

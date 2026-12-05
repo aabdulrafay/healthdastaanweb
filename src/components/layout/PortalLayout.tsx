@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -9,7 +9,6 @@ import {
   Activity,
   LogOut,
   ChevronRight,
-  Lock,
   Stethoscope,
   Users,
   FileHeart,
@@ -27,12 +26,15 @@ import {
   FileText,
   LucideIcon,
   CircleDot,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
-import { LanguageSwitcher } from "./LanguageSwitcher";
-import { authService } from "@/features/auth/auth-service";
+import { ThemeToggle } from "./ThemeToggle";
+import { LocaleToggle } from "./LocaleToggle";
+import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
+import { authService, subscribeAuth } from "@/features/auth/auth-service";
 import { UserRole } from "@/types";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -66,8 +68,6 @@ interface PortalLayoutProps {
   portalTitle: string;
   portalBadge: string;
   navItems: PortalNavItem[];
-  adminTwoStepNotice?: string;
-  currentLocale: string;
   children: React.ReactNode;
 }
 
@@ -76,16 +76,66 @@ export function PortalLayout({
   portalTitle,
   portalBadge,
   navItems,
-  adminTwoStepNotice,
-  currentLocale,
   children,
 }: PortalLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutModalOpen, setLogoutModalOpen] = useState(false);
+  const [hydrating, setHydrating] = useState(() => authService.getPortalRole() === null);
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = () => {
-    authService.clearDevMockRole();
+  // Zero-Client-Trust: verify active session role from server /api/auth/me
+  const verifiedRole = useSyncExternalStore(
+    subscribeAuth,
+    () => authService.getPortalRole(),
+    () => role
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (verifiedRole === null) {
+      void authService.hydrate().finally(() => {
+        if (!cancelled) setHydrating(false);
+      });
+    } else {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setHydrating(false);
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [verifiedRole]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && !hydrating && verifiedRole !== role) {
+      if (!verifiedRole) {
+        router.replace("/login");
+      } else {
+        router.replace(`/unauthorized?required=${role}&current=${verifiedRole}`);
+      }
+    }
+  }, [verifiedRole, hydrating, role, router]);
+
+  if (hydrating || verifiedRole !== role) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--surface)]">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Loader2 className="h-8 w-8 animate-spin text-[#006b5f]" />
+          <p className="text-xs font-semibold text-[var(--on-surface-variant)]">
+            Verifying clinical workstation authorization...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleLogoutClick = () => {
+    setLogoutModalOpen(true);
+  };
+
+  const handleLogoutConfirm = async () => {
+    await authService.logout();
     router.push("/login");
   };
 
@@ -104,13 +154,6 @@ export function PortalLayout({
           badgeVariant: "tracking" as const,
           activeBg:
             "bg-[rgba(0,168,150,0.08)] text-[#006b5f] border-s-3 border-[#00A896] font-bold dark:bg-[rgba(14,210,176,0.12)] dark:text-[#0ED2B0]",
-        };
-      case "admin":
-        return {
-          accent: "text-[#002654] dark:text-[#abc7fe]",
-          badgeVariant: "primary" as const,
-          activeBg:
-            "bg-[rgba(11,60,120,0.08)] text-[#002654] border-s-3 border-[#002654] font-bold dark:bg-[rgba(11,60,120,0.3)] dark:text-[#abc7fe]",
         };
     }
   };
@@ -168,11 +211,14 @@ export function PortalLayout({
         <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-4">
           {navItems.map((item) => {
             const Icon = iconMap[item.iconName] || Activity;
-            const isActive = pathname === item.href;
+            const isActive =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <NextLink
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => setSidebarOpen(false)}
                 className={`group flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
                     ? theme.activeBg
@@ -204,17 +250,19 @@ export function PortalLayout({
           <div className="mb-3 rounded-lg bg-[#edf4ff] p-2.5 text-xs dark:bg-[#162436]">
             <div className="flex items-center gap-1.5 font-bold text-[#002654] dark:text-white">
               <CircleDot className="h-3 w-3 animate-pulse text-[#00875A]" />
-              <span>Dev Session Active</span>
+              <span>Protected workspace</span>
             </div>
-            <div className="mt-0.5 font-mono text-[11px] text-[#737781] dark:text-[#94A3B8]">
-              mock_role:{" "}
-              <strong className="text-[#006b5f] dark:text-[#0ED2B0]">{role}</strong>
+            <div className="mt-0.5 text-[11px] text-[#737781] dark:text-[#94A3B8]">
+              Station:{" "}
+              <strong className="font-semibold text-[#006b5f] dark:text-[#0ED2B0]">
+                {role === "doctor" ? "Practitioner" : "Healthcare Facility"}
+              </strong>
             </div>
           </div>
           <Button
             variant="outline"
             size="sm"
-            onClick={handleLogout}
+            onClick={handleLogoutClick}
             className="w-full justify-center gap-2 border-[rgba(186,26,26,0.25)] text-xs text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
           >
             <LogOut className="h-3.5 w-3.5" />
@@ -248,34 +296,34 @@ export function PortalLayout({
           </div>
 
           <div className="flex items-center gap-3">
-            <NextLink href="/status">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hidden text-xs font-semibold sm:flex"
-              >
-                <Activity className="me-1 h-3.5 w-3.5 text-[#00A896]" />
-                <span>API Status</span>
-              </Button>
-            </NextLink>
-            <LanguageSwitcher currentLocale={currentLocale} />
+            <LocaleToggle />
+            <ThemeToggle />
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLogoutClick}
+              className="gap-1.5 border-[rgba(186,26,26,0.25)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.08)]"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </Button>
           </div>
         </header>
 
         {/* Admin Two-Step Notice if present */}
-        {adminTwoStepNotice && (
-          <div className="border-b border-[rgba(234,179,8,0.3)] bg-[rgba(234,179,8,0.08)] px-6 py-3 dark:border-[rgba(234,179,8,0.25)] dark:bg-[rgba(234,179,8,0.12)]">
-            <div className="flex items-center gap-2.5 text-xs text-[#a16207] dark:text-[#facc15]">
-              <Lock className="h-4 w-4 shrink-0 text-[#a16207] dark:text-[#facc15]" />
-              <span className="font-bold">Security Notice:</span>
-              <span>{adminTwoStepNotice}</span>
-            </div>
-          </div>
-        )}
 
         {/* Content Body */}
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8">{children}</main>
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
       </div>
+
+      <LogoutConfirmDialog
+        open={logoutModalOpen}
+        onOpenChange={setLogoutModalOpen}
+        onConfirm={handleLogoutConfirm}
+        roleName={portalTitle}
+      />
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * HealthDastaan Type Definitions
  */
 
-export type UserRole = "doctor" | "org" | "admin";
+export type UserRole = "doctor" | "org";
 
 export interface UserSession {
   id: string;
@@ -10,6 +10,8 @@ export interface UserSession {
   name: string;
   role: UserRole;
   organizationId?: string;
+  roles?: string[];
+  availableRoles?: UserRole[];
 }
 
 /**
@@ -22,26 +24,6 @@ export interface BackendErrorPayload {
   requestId?: string;
   timestamp?: string;
   path?: string;
-}
-
-/**
- * Health check response from backend GET /v1/health
- */
-export interface ServiceHealthIndicator {
-  status: "up" | "down" | "degraded";
-  message?: string;
-  latencyMs?: number;
-}
-
-export interface BackendHealthResponse {
-  status: "ok" | "error" | "degraded";
-  timestamp: string;
-  services: {
-    backend: ServiceHealthIndicator;
-    database: ServiceHealthIndicator;
-    ai: ServiceHealthIndicator;
-  };
-  details?: Record<string, unknown>;
 }
 
 export type SupportedLocale = "en" | "ur";

@@ -1,17 +1,19 @@
 # HealthDastaan Web Client
 
-[![CI](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/ci.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/ci.yml)
+[![Build](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/production-build.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/production-build.yml)
+[![Tests](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/unit-tests.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/unit-tests.yml)
+[![Typecheck](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/typecheck.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/typecheck.yml)
+[![Lint](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/lint.yml/badge.svg)](https://github.com/aabdulrafay/healthdastaanweb/actions/workflows/lint.yml)
 [![Node.js LTS](https://img.shields.io/badge/node-22%20LTS-brightgreen.svg)](https://nodejs.org/)
 [![Next.js 15](https://img.shields.io/badge/Next.js-App%20Router-black.svg)](https://nextjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 HealthDastaan is an open-source, federated **Personal Health Record (PHR)** platform with an integrated mental-health telemetry module.
 
-This repository contains the **single Next.js web application** that hosts three distinct role-based portals on one domain:
+This repository contains the **single Next.js web application** that hosts two live role-based portals on one domain:
 
 - **Clinicians & Specialists**: `/doctor`
 - **Healthcare Organizations & Clinics**: `/org`
-- **Platform Superadmins & Auditors**: `/admin`
 
 > [!IMPORTANT]
 > **Single Source of Truth**: The NestJS backend (API at `/v1`, production host `api.healthdastaan.com`) is the sole cryptographic authority. Any browser UI hiding of menus or route redirects is for user convenience only; the backend verifies identity, cryptographic tokens, role privileges, and patient consent contracts on **every single request**.
@@ -20,16 +22,14 @@ This repository contains the **single Next.js web application** that hosts three
 
 ## 🗺️ Route Map
 
-| Path            | Purpose                                                                      | Access Control                                        |
-| :-------------- | :--------------------------------------------------------------------------- | :---------------------------------------------------- |
-| `/`             | Branded public landing page with CTAs and portal links                       | Public                                                |
-| `/login`        | Authentication form shell with client validation (`react-hook-form` + `zod`) | Public (with dev mock quick-switch)                   |
-| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Role: `doctor` (mocked in dev via `mock_role` cookie) |
-| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Role: `org` (mocked in dev via `mock_role` cookie)    |
-| `/admin`        | Superadmin console (audit trails, cluster metrics, 2FA notice)               | Role: `admin` (mocked in dev via `mock_role` cookie)  |
-| `/status`       | End-to-end diagnostic probe calling backend `GET /v1/health`                 | Public                                                |
-| `/unauthorized` | 403 access restricted page with role guidance                                | Public                                                |
-| `/*` (404)      | Custom not-found error page                                                  | Public                                                |
+| Path            | Purpose                                                                      | Access Control                      |
+| :-------------- | :--------------------------------------------------------------------------- | :---------------------------------- |
+| `/`             | Branded public landing page with CTAs and portal links                       | Public                              |
+| `/login`        | Authentication form shell with client validation (`react-hook-form` + `zod`) | Public (with dev mock quick-switch) |
+| `/doctor`       | Clinician workspace (patient records, consent checks, mental-health charts)  | Live backend role: `doctor`         |
+| `/org`          | Clinic/hospital admin (staff management, FHIR interoperability nodes)        | Live backend role: `org`            |
+| `/unauthorized` | 403 access restricted page with role guidance                                | Public                              |
+| `/*` (404)      | Custom not-found error page                                                  | Public                              |
 
 ---
 
@@ -37,7 +37,7 @@ This repository contains the **single Next.js web application** that hosts three
 
 ```
 healthdastaanweb/
-├── .github/workflows/ci.yml   # CI pipeline (lint, typecheck, tests, build, docker)
+├── .github/workflows/         # Modular CI pipelines (format, lint, typecheck, tests, build, docker, e2e)
 ├── docs/
 │   ├── DECISIONS.md           # Architectural decision records (ADRs)
 │   └── DEPLOYMENT.md          # Nginx, SSL, staging, and deployment guide
@@ -52,7 +52,6 @@ healthdastaanweb/
 │   │   ├── doctor/            # Clinician layout & dashboard
 │   │   ├── org/               # Hospital/Clinic admin layout & dashboard
 │   │   ├── login/             # Login shell page
-│   │   ├── status/            # /status live health diagnostic probe
 │   │   ├── unauthorized/      # 403 unauthorized page
 │   │   ├── layout.tsx         # Root layout with dynamic <html dir="rtl|ltr">
 │   │   ├── not-found.tsx      # 404 handler
@@ -80,6 +79,7 @@ healthdastaanweb/
 ├── Dockerfile                 # Multi-stage standalone production build
 ├── docker-compose.yml         # Port 3001:3000 on external 'healthdastaan-net' network
 ├── docker-compose.dev.yml     # Development override with bind mounts and hot reload
+├── vercel.json                # Vercel deployment configuration & security headers
 └── Makefile                   # Developer convenience CLI commands
 ```
 
@@ -148,7 +148,7 @@ npm run docker:up
 # Or: docker compose up --build -d
 ```
 
-Visit **http://localhost:3001** to view the application. Visit **http://localhost:3001/status** to observe backend connectivity.
+Visit **http://localhost:3001** to view the application.
 
 To stop:
 
@@ -166,17 +166,26 @@ npm run docker:dev
 
 ---
 
-## 🔒 Developer Mock Roles & Authentication
+## ⚡ Deploying on Vercel
 
-Since this is the initial setup phase without real patient data:
+HealthDastaan Web is configured for native deployment on [Vercel](https://vercel.com).
 
-1. Open `/login`.
-2. Enter any valid email and 6+ character password, OR click one of the **Developer Fast-Track** buttons:
-   - **Test as Doctor**: sets `mock_role=doctor` cookie and navigates to `/doctor`.
-   - **Test as Org Admin**: sets `mock_role=org` cookie and navigates to `/org`.
-   - **Test as Platform Admin**: sets `mock_role=admin` cookie and navigates to `/admin`.
-3. If you attempt to access `/doctor` without the cookie, `middleware.ts` and the server-side layout assertion will redirect to `/unauthorized`.
-4. Click **Sign Out** in the sidebar to clear the role cookie.
+1. Import the repository in your Vercel Dashboard.
+2. The included `vercel.json` automatically detects the Next.js framework and configures production HTTP security headers.
+3. In **Project Settings -> Environment Variables**, configure:
+   - `NEXT_PUBLIC_API_BASE_URL`: `https://api.healthdastaan.com` (or your staging API URL)
+   - `INTERNAL_API_BASE_URL`: `https://api.healthdastaan.com`
+   - `NEXT_PUBLIC_DEFAULT_LOCALE`: `en`
+4. Click **Deploy**. Vercel compiles serverless edge/lambda routes and global CDN caching automatically.
+
+---
+
+## 🔒 Live Authentication
+
+1. Open `/login` and sign in with an account registered by the backend.
+2. The backend response determines whether the account enters the Doctor or Organization portal.
+3. Unauthenticated users are redirected away from protected routes by `middleware.ts` and the server-side layout assertion.
+4. Click **Sign Out** in the sidebar to end the current session.
 
 ---
 

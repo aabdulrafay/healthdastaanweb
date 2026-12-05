@@ -1,24 +1,52 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { UserRole } from "@/types";
+import { verifyServerAccessToken } from "@/lib/jwt-auth";
+
+export interface CookieReader {
+  get: (name: string) => { value: string } | undefined;
+}
 
 /**
- * Server-side layout check for developer mock role cookie.
+ * Server-side layout guard enforcing Zero-Client-Trust.
  *
- * IMPORTANT ARCHITECTURAL NOTE:
- * This layout check and the corresponding middleware check are for UI navigation
- * convenience ONLY. The NestJS backend is the sole source of truth and enforces
- * cryptographic authentication, role authorizations, and patient consent contracts
- * on every single API request.
+ * Verifies the backend access token (`hd_access_token`) cryptographically and
+ * against live backend session state (`/v1/auth/me`) so pending, rejected, or
+ * suspended users cannot enter clinical or organization workspaces.
  */
-export async function assertPortalRole(requiredRole: UserRole): Promise<void> {
-  const cookieStore = await cookies();
-  const currentRole = cookieStore.get("mock_role")?.value;
+export async function assertPortalRole(
+  requiredRole: UserRole,
+  cookieStoreOverride?: CookieReader
+): Promise<void> {
+  const cookieStore = cookieStoreOverride ?? (await cookies());
+  const token = cookieStore.get("hd_access_token")?.value;
 
-  if (currentRole !== requiredRole) {
+  if (!token) {
+    redirect("/login");
+  }
+
+  const verification = await verifyServerAccessToken(token);
+
+  if (!verification.isValid || verification.isExpired) {
+    redirect("/login");
+  }
+
+  if (!verification.verifiedRoles.includes(requiredRole)) {
+    if (
+      requiredRole === "doctor" &&
+      (verification.practitionerStatus === "pending" ||
+        verification.practitionerStatus === "rejected")
+    ) {
+      redirect(
+        `/unauthorized?required=doctor&reason=PRACTITIONER_NOT_APPROVED&status=${encodeURIComponent(
+          verification.practitionerStatus
+        )}`
+      );
+    }
+    const currentActive = verification.verifiedRoles[0] || "unauthorized";
     redirect(
       `/unauthorized?required=${encodeURIComponent(requiredRole)}&current=${encodeURIComponent(
-        currentRole || "unauthenticated"
+        currentActive
       )}`
     );
   }
