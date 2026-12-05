@@ -1,3 +1,5 @@
+> ARCHIVED on 2026-12-05 – replaced by docs/DESIGN_IMPLEMENTATION.md. Kept for history; do not use for development.
+
 ---
 name: Clinical Vitality
 colors:

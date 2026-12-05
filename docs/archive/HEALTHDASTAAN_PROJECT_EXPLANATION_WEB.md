@@ -1,3 +1,5 @@
+> ARCHIVED on 2026-12-05 – replaced by docs/ARCHITECTURE.md. Kept for history; do not use for development.
+
 # HealthDastaan Web — Project Architecture & Codebase Guide
 
 Welcome to **HealthDastaan Web Client**! This document provides a comprehensive explanation of the entire codebase prepared so far by your friend. It explains the project's purpose, architectural decisions, every directory and file, what is currently implemented vs. what is mocked, and step-by-step instructions on how to continue developing.
