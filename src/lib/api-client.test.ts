@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { apiClient, ApiError, normalizeApiError } from "./api-client";
+import {
+  apiClient,
+  ApiError,
+  ApiTransportError,
+  getUserFacingErrorMessage,
+  normalizeApiError,
+} from "./api-client";
 
 describe("apiClient and ApiError normalization", () => {
   it("normalizes backend standard error shape { statusCode, errorCode, message, requestId }", () => {
@@ -43,6 +49,23 @@ describe("apiClient and ApiError normalization", () => {
     expect(error.errorCode).toBe("ERR_HTTP_502");
     expect(error.message).toBe("Bad Gateway");
     expect(error.requestId).toBe("req-fallback");
+  });
+
+  it("keeps user-facing errors short while retaining typed backend details", () => {
+    const error = normalizeApiError(422, {
+      statusCode: 422,
+      errorCode: "VALIDATION_ERROR",
+      message: [
+        "email must be valid",
+        "password must contain a number",
+        "password is too short",
+      ],
+    });
+
+    expect(error.message).toContain("email must be valid");
+    expect(getUserFacingErrorMessage(error)).toBe(
+      "Please check the highlighted information."
+    );
   });
 
   describe("fetch wrapper behavior", () => {
@@ -103,6 +126,34 @@ describe("apiClient and ApiError normalization", () => {
       await expect(
         apiClient.post("/v1/auth/login", { email: "test@example.com" })
       ).rejects.toThrow(ApiError);
+    });
+
+    it("normalizes network failures with a request ID", async () => {
+      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+
+      const request = apiClient.get("/v1/health");
+
+      await expect(request).rejects.toBeInstanceOf(ApiTransportError);
+      await expect(request).rejects.toMatchObject({
+        errorCode: "NETWORK_ERROR",
+        statusCode: 0,
+      });
+    });
+
+    it("rejects malformed successful JSON responses explicitly", async () => {
+      fetchMock.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => {
+          throw new SyntaxError("Unexpected token");
+        },
+      });
+
+      await expect(apiClient.get("/v1/health")).rejects.toMatchObject({
+        errorCode: "RESPONSE_PARSE_ERROR",
+        statusCode: 200,
+      });
     });
   });
 });

@@ -1,5 +1,5 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   /* Clinical Vitality Color System */
@@ -54,42 +54,81 @@
   --card: #ffffff;
   --card-border: rgba(11, 60, 120, 0.08);
 
-  /* Elevation Shadows & Gradients */
-  --shadow-level-1: 0 2px 8px -2px rgba(11, 60, 120, 0.05);
+  /* Apple-Grade Elevation Shadows & Easing */
+  --shadow-level-1:
+    0 1px 3px 0 rgba(11, 60, 120, 0.04), 0 1px 2px -1px rgba(11, 60, 120, 0.02);
   --shadow-level-2:
-    0 8px 24px -4px rgba(11, 60, 120, 0.12), 0 2px 6px -1px rgba(0, 168, 150, 0.08);
+    0 4px 18px -2px rgba(11, 60, 120, 0.08), 0 2px 6px -1px rgba(0, 168, 150, 0.04);
+  --shadow-level-3:
+    0 12px 32px -4px rgba(11, 60, 120, 0.12), 0 4px 12px -2px rgba(0, 168, 150, 0.06);
+
+  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-apple-spring: cubic-bezier(0.175, 0.885, 0.32, 1.15);
+
   --brand-gradient: linear-gradient(90deg, #0b3c78 0%, #00a896 50%, #00875a 100%);
   --brand-button-gradient: linear-gradient(135deg, #0b3c78 0%, #00a896 100%);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b131e;
-    --on-background: #f1f5f9;
-    --surface: #0b131e;
-    --surface-container-lowest: #0e1724;
-    --surface-container-low: #111c2a;
-    --surface-container: #162436;
-    --card: #111c2a;
-    --card-border: #1e3046;
-    --on-surface: #f1f5f9;
-    --on-surface-variant: #cbd5e1;
-    --shadow-level-1: 0 4px 12px rgba(0, 0, 0, 0.3);
-    --shadow-level-2: 0 8px 24px -4px rgba(0, 0, 0, 0.5);
-  }
+.dark {
+  --background: #0b131e;
+  --on-background: #f1f5f9;
+  --surface: #0b131e;
+  --surface-container-lowest: #0e1724;
+  --surface-container-low: #111c2a;
+  --surface-container: #162436;
+  --card: #111c2a;
+  --card-border: #1e3046;
+  --on-surface: #f1f5f9;
+  --on-surface-variant: #cbd5e1;
+  --shadow-level-1: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-level-2: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+  --shadow-level-3: 0 16px 36px -4px rgba(0, 0, 0, 0.6);
 }
 
 body {
   background-color: var(--background);
   color: var(--on-surface);
   font-family:
-    "Plus Jakarta Sans",
+    var(--font-plus-jakarta),
     -apple-system,
     BlinkMacSystemFont,
+    "SF Pro Display",
+    "SF Pro Text",
     "Segoe UI",
     Roboto,
     sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+::selection {
+  background: rgba(0, 168, 150, 0.22);
+  color: var(--primary);
+}
+
+:focus-visible {
+  outline: 2.5px solid rgba(0, 168, 150, 0.5);
+  outline-offset: 2.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom Clinical Vitality Utilities */
@@ -108,21 +147,19 @@ body {
 }
 
 .shadow-clinical-1 {
-  box-shadow: 0 2px 8px -2px rgba(11, 60, 120, 0.05);
+  box-shadow: var(--shadow-level-1);
 }
 
 .shadow-clinical-2 {
-  box-shadow:
-    0 8px 24px -4px rgba(11, 60, 120, 0.12),
-    0 2px 6px -1px rgba(0, 168, 150, 0.08);
+  box-shadow: var(--shadow-level-2);
 }
 
 .shadow-glow-aqua {
-  box-shadow: 0 4px 16px rgba(0, 168, 150, 0.35);
+  box-shadow: 0 4px 16px rgba(0, 168, 150, 0.25);
 }
 
 .shadow-telemetry-glow {
-  box-shadow: 0 0 12px rgba(14, 210, 176, 0.3);
+  box-shadow: 0 0 12px rgba(14, 210, 176, 0.25);
 }
 
 /* Typography Scale */

@@ -8,3 +8,5 @@ export interface DoctorPatientSummary {
   consentGranted: boolean;
   lastAssessmentDate?: string;
 }
+export { doctorService } from "./doctor-service";
+export type { ClinicalRecord, PractitionerProfile } from "./doctor-service";
