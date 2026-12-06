@@ -106,11 +106,15 @@ export function toUserSession(user: StoredUser): UserSession {
 }
 
 export const authService = {
-  async login(credentials: LoginFormData): Promise<LoginResult> {
+  async login(
+    credentials: LoginFormData,
+    portal: "doctor" | "org" = "doctor"
+  ): Promise<LoginResult> {
     const payload: LoginRequestDto = {
       identifier: credentials.email.trim(),
       password: credentials.password,
       platform: "web",
+      portal,
     };
 
     const response = await apiClient<{ user: StoredUser }>("/api/auth/login", {
@@ -195,6 +199,7 @@ export const authService = {
 
     saveSession({ user: response.user });
     const session = toUserSession(response.user);
+    if (session.availableRoles?.includes(portal)) session.role = portal;
 
     return { success: true, user: session };
   },
@@ -219,7 +224,7 @@ export const authService = {
     purpose: "verify_account" | "reset_password"
   ) {
     const payload: VerifyOtpRequestDto = {
-      userId: userId.trim(),
+      challengeId: userId.trim(),
       code: code.trim(),
       purpose,
     };

@@ -1,3 +1,4 @@
+import { APPLICATION_COOKIE, setApplicationCookie } from "@/lib/bff-application";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { matchAllowlistedRoute } from "@/lib/bff-allowlist";
@@ -46,7 +47,13 @@ async function handleProxy(
   }
 
   let accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
-  const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
+  const applicationToken = match.application
+    ? request.cookies.get(APPLICATION_COOKIE)?.value
+    : undefined;
+  if (applicationToken) accessToken = applicationToken;
+  const refreshToken = applicationToken
+    ? undefined
+    : request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   let rotated: { accessToken: string; refreshToken: string } | null = null;
 
@@ -75,14 +82,14 @@ async function handleProxy(
   });
 
   const hasBody = !["GET", "HEAD"].includes(request.method.toUpperCase());
-  const rawBody = hasBody ? await request.text() : undefined;
+  const rawBody = hasBody ? await request.arrayBuffer() : undefined;
 
   const buildHeaders = (token?: string): Record<string, string> => {
     const h: Record<string, string> = {
       Accept: request.headers.get("accept") || "application/json",
       "X-Request-Id": requestId,
     };
-    if (hasBody && rawBody) {
+    if (rawBody?.byteLength) {
       h["Content-Type"] = request.headers.get("content-type") || "application/json";
     }
     if (match.requiresAuth && token) {
@@ -95,8 +102,9 @@ async function handleProxy(
     let backendRes = await fetch(targetUrl.toString(), {
       method: request.method,
       headers: buildHeaders(accessToken),
-      body: hasBody && rawBody ? rawBody : undefined,
+      body: rawBody?.byteLength ? rawBody : undefined,
       cache: "no-store",
+      redirect: "error",
     });
 
     if (match.requiresAuth && backendRes.status === 401 && refreshToken && !rotated) {
@@ -105,26 +113,63 @@ async function handleProxy(
         backendRes = await fetch(targetUrl.toString(), {
           method: request.method,
           headers: buildHeaders(rotated.accessToken),
-          body: hasBody && rawBody ? rawBody : undefined,
+          body: rawBody?.byteLength ? rawBody : undefined,
           cache: "no-store",
+          redirect: "error",
         });
       }
     }
 
     const contentType = backendRes.headers.get("content-type") || "application/json";
-    const text = await backendRes.text();
+    let text = await backendRes.text();
+    let newApplicationToken: string | undefined;
+    if (
+      match.normalizedPath === "/v1/auth/verify-otp" ||
+      (contentType.includes("application/json") &&
+        backendRes.status !== 204 &&
+        backendRes.status !== 205)
+    ) {
+      const data = JSON.parse(text);
+      if (!backendRes.ok) {
+        text = JSON.stringify({
+          errorCode: data.errorCode,
+          requestId,
+          retryAfterSeconds: data.retryAfterSeconds,
+        });
+      } else if (match.normalizedPath === "/v1/auth/verify-otp") {
+        if (
+          typeof data.applicationToken === "string" &&
+          data.applicationToken &&
+          typeof data.practitionerStatus === "string"
+        ) {
+          newApplicationToken = data.applicationToken;
+        }
+        text = JSON.stringify({
+          organization: typeof data.organizationId === "string",
+          application: Boolean(newApplicationToken),
+        });
+      }
+    }
 
-    const response = new NextResponse(text, {
-      status: backendRes.status,
-      headers: {
-        "Content-Type": contentType,
-        ...(backendRes.headers.get("x-request-id")
-          ? { "X-Request-Id": backendRes.headers.get("x-request-id")! }
-          : {}),
-      },
-    });
+    const response = new NextResponse(
+      backendRes.status === 204 || backendRes.status === 205 ? null : text,
+      {
+        status: backendRes.status,
+        headers: {
+          "Content-Type": contentType,
+          ...(backendRes.headers.get("x-request-id")
+            ? { "X-Request-Id": backendRes.headers.get("x-request-id")! }
+            : {}),
+        },
+      }
+    );
 
-    if (rotated) {
+    if (newApplicationToken) {
+      clearAuthCookies(response);
+      setApplicationCookie(response, newApplicationToken);
+    } else if (applicationToken && backendRes.status === 401) {
+      setApplicationCookie(response, "");
+    } else if (rotated) {
       setAuthCookies(response, rotated.accessToken, rotated.refreshToken);
     } else if (match.requiresAuth && backendRes.status === 401) {
       clearAuthCookies(response);

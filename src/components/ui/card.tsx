@@ -11,17 +11,17 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     const effectiveAccent = accent || telemetryAccent || "none";
     const accentBorder = {
       none: "",
-      cleared: "border-l-3 border-l-[#00875A] dark:border-l-[#10B981]",
-      monitoring: "border-l-3 border-l-[#00A896] dark:border-l-[#00B4D8]",
-      attention: "border-l-3 border-l-[#0B3C78] dark:border-l-[#60A5FA]",
-      critical: "border-l-3 border-l-[#BA1A1A] dark:border-l-[#FF6B6B]",
+      cleared: "border-l-3 border-l-hd-success",
+      monitoring: "border-l-3 border-l-hd-secondary",
+      attention: "border-l-3 border-l-hd-info",
+      critical: "border-l-3 border-l-hd-danger",
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-          "rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800/80 dark:bg-[#111C2A] dark:text-[#F1F5F9]",
+           "rounded-hd-field border border-hd-border bg-hd-surface text-hd-text-primary shadow-[var(--hd-shadow-raised)]",
           accentBorder[effectiveAccent],
           className
         )}
@@ -47,7 +47,7 @@ export const CardTitle = React.forwardRef<
   <h3
     ref={ref}
     className={cn(
-      "leading-none font-bold tracking-tight text-[#002654] dark:text-[#F1F5F9]",
+      "text-hd-primary dark:text-hd-text-primary leading-none font-bold tracking-tight",
       className
     )}
     {...props}
@@ -62,7 +62,7 @@ export const CardDescription = React.forwardRef<
   <p
     ref={ref}
     className={cn(
-      "text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]",
+      "text-hd-text-secondary dark:text-hd-text-primary text-hd-small leading-relaxed",
       className
     )}
     {...props}
