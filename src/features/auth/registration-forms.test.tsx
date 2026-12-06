@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/en.json";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -22,7 +24,9 @@ const mockRouter: Partial<AppRouterInstance> = {
 const renderWithRouter = (ui: React.ReactElement) =>
   render(
     <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
-      {ui}
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {ui}
+      </NextIntlClientProvider>
     </AppRouterContext.Provider>
   );
 

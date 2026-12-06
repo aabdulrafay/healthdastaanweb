@@ -1,5 +1,8 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/states";
+import { Button } from "@/components/ui/button";
+
 import { useHydrated } from "@/lib/use-hydrated";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -9,7 +12,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { AlertCircle, Clock, Download, Lock, Smartphone } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { PasswordField } from "@/components/ui/auth-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -21,6 +24,8 @@ import { authService, subscribeAuth } from "./auth-service";
 import { ApiError, getUserFacingErrorMessage } from "@/lib/api-client";
 
 export function LoginForm() {
+  const workspace = useTranslations("workspace");
+  const copy = useTranslations("authCopy");
   const hydrated = useHydrated();
   const t = useTranslations("login");
   const router = useRouter();
@@ -69,6 +74,7 @@ export function LoginForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormData>({
+    mode: "onBlur",
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
@@ -84,11 +90,10 @@ export function LoginForm() {
         searchParams?.get("portal") === "org" ? "org" : "doctor"
       );
       if (result.success && result.user) {
-
         const destination = `/${result.user.role}`;
         alert.success(
-          "Welcome back",
-          `Signed in to ${result.user.role === "doctor" ? "Doctor Clinical Workspace" : "Hospital Dashboard"}`
+          copy("welcome"),
+          copy(result.user.role === "doctor" ? "signedInDoctor" : "signedInOrg")
         );
         // Direct browser navigation guarantees cookies are committed to headers on deployment
         if (typeof window !== "undefined") {
@@ -98,15 +103,13 @@ export function LoginForm() {
           router.push(destination);
         }
       } else if (result.isPatientOnly) {
-        const notice =
-          result.error ||
-          "Patient accounts access their health records and mental health tools via our mobile app. The web portal is reserved for Doctors and Healthcare Facilities.";
+        const notice = result.error || copy("patientNotice");
         setPatientNotice(notice);
-        alert.info("Mobile App Access Required", notice);
+        alert.info(copy("mobileRequired"), notice);
       } else {
-        const errMsg = result.error || "Authentication failed";
+        const errMsg = result.error || copy("authFailed");
         setServerError(errMsg);
-        alert.error("Sign-in failed", errMsg);
+        alert.error(copy("signInFailed"), errMsg);
       }
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 403) {
@@ -132,11 +135,13 @@ export function LoginForm() {
           return;
         }
       }
-      const msg = getUserFacingErrorMessage(error, "Sign-in could not be completed.");
-      const typed = error as { statusCode?: number; raw?: { retryAfterSeconds?: number } } | undefined;
-      if (typed?.statusCode === 429) setCooldownSeconds(typed.raw?.retryAfterSeconds ?? 60);
+      const msg = getUserFacingErrorMessage(error, copy("signInFailed"));
+      const typed = error as
+        { statusCode?: number; raw?: { retryAfterSeconds?: number } } | undefined;
+      if (typed?.statusCode === 429)
+        setCooldownSeconds(typed.raw?.retryAfterSeconds ?? 60);
       setServerError(msg);
-      alert.error("Sign-in failed", msg);
+      alert.error(copy("signInFailed"), msg);
     }
   };
 
@@ -146,46 +151,37 @@ export function LoginForm() {
 
   // If user is already authenticated, the sign-in form becomes hidden
   if (activeRole) {
-    const roleLabel =
-      activeRole === "doctor"
-        ? "Doctor & Clinician Workspace"
-        : activeRole === "org"
-          ? "Healthcare Organization / Clinic"
-          : "Administrator Console";
+    const roleLabel = workspace(activeRole === "doctor" ? "doctor" : "org");
 
     return (
       <div className="w-full max-w-md">
-        <div className="shadow-clinical-2 space-y-6 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]">
+        <div className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-6 border p-6 sm:p-8">
           <div className="flex flex-col items-center space-y-2 text-center">
             <BrandEmblem size={52} className="mb-1" />
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e2f5f1] px-3 py-1 text-xs font-bold text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-[#00A896]" />
-              Active Session
+            <div className="rounded-hd-pill bg-hd-success-background text-hd-caption text-hd-secondary inline-flex items-center gap-1.5 px-3 py-1 font-bold">
+              <span className="rounded-hd-pill bg-hd-secondary h-2 w-2 animate-pulse" />
+              {copy("activeSession")}
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Already Signed In
-            </h1>
-            <p className="text-xs text-[#434750] dark:text-[#94A3B8]">
-              You are currently logged in to HealthDastaan Web.
+            <PageHeader title={copy("alreadySignedIn")} size="compact" />
+            <p className="text-hd-caption text-hd-text-secondary">
+              {copy("alreadyLogged")}
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[rgba(11,60,120,0.08)] bg-[#edf4ff]/60 p-4 text-xs dark:border-[#1E3046] dark:bg-[#162436]/60">
+          <div className="rounded-hd-xlarge border-hd-border bg-hd-surface-muted/60 text-hd-caption border p-4">
             <div className="flex items-center justify-between">
-              <span className="font-medium text-[#737781] dark:text-[#94A3B8]">
-                Account
+              <span className="text-hd-text-disabled dark:text-hd-text-secondary font-medium">
+                {copy("account")}
               </span>
-              <span className="font-bold text-[#002654] dark:text-white">
-                {activeUser?.fullName || activeUser?.email || "Verified Clinical User"}
+              <span className="text-hd-primary dark:text-hd-text-primary font-bold">
+                {activeUser?.fullName || activeUser?.email || copy("verifiedUser")}
               </span>
             </div>
-            <div className="mt-2 flex items-center justify-between border-t border-[rgba(11,60,120,0.06)] pt-2 dark:border-slate-800">
-              <span className="font-medium text-[#737781] dark:text-[#94A3B8]">
-                Portal Workspace
+            <div className="border-hd-border mt-2 flex items-center justify-between border-t pt-2">
+              <span className="text-hd-text-disabled dark:text-hd-text-secondary font-medium">
+                {copy("portalWorkspace")}
               </span>
-              <span className="font-bold text-[#006b5f] dark:text-[#0ED2B0]">
-                {roleLabel}
-              </span>
+              <span className="text-hd-secondary font-bold">{roleLabel}</span>
             </div>
           </div>
 
@@ -193,18 +189,18 @@ export function LoginForm() {
             <Button
               type="button"
               onClick={() => router.push(`/${activeRole}`)}
-              className="shadow-glow-aqua h-11 w-full text-sm font-bold"
+              className="shadow-glow-aqua text-hd-small h-11 w-full font-bold"
             >
-              Go to {activeRole === "doctor" ? "Doctor" : "Hospital"} Dashboard &rarr;
+              {copy(activeRole === "doctor" ? "goDoctor" : "goOrg")}
             </Button>
 
             <Button
               type="button"
               variant="outline"
               onClick={() => setLogoutModalOpen(true)}
-              className="h-11 w-full border-[rgba(186,26,26,0.3)] text-xs font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.06)]"
+              className="border-hd-border text-hd-caption text-hd-danger hover:bg-hd-danger-background h-11 w-full font-bold"
             >
-              Sign Out / Switch Account
+              {copy("switchAccount")}
             </Button>
           </div>
         </div>
@@ -213,7 +209,6 @@ export function LoginForm() {
           open={logoutModalOpen}
           onOpenChange={setLogoutModalOpen}
           onConfirm={handleSignOut}
-          roleName={roleLabel}
         />
       </div>
     );
@@ -223,27 +218,25 @@ export function LoginForm() {
     <div className="w-full max-w-md">
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="shadow-clinical-2 space-y-5 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]"
+        className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-5 border p-6 sm:p-8"
         noValidate
         id="login-form"
       >
         <div className="flex flex-col items-center space-y-2 text-center">
           <BrandEmblem size={52} className="mb-1" />
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-            {t("title")}
-          </h1>
-          <p className="text-xs text-[#434750] dark:text-[#94A3B8]">
-            Sign in to your Doctor or Organization workspace.
+          <PageHeader title={t("title")} size="compact" />
+          <p className="text-hd-caption text-hd-text-secondary">
+            {copy("signInContext")}
           </p>
         </div>
 
         {patientNotice && (
-          <div className="space-y-3 rounded-2xl border-2 border-[#00A896]/40 bg-[#edfbf8] p-4 text-xs text-[#006b5f] dark:bg-[#002654]/40 dark:text-[#0ED2B0]">
+          <div className="rounded-hd-xlarge border-hd-secondary/40 bg-hd-success-background text-hd-caption text-hd-secondary dark:bg-hd-primary/40 space-y-3 border-2 p-4">
             <div className="flex items-start gap-2.5">
-              <Smartphone className="mt-0.5 h-5 w-5 shrink-0 text-[#00A896]" />
+              <Smartphone className="text-hd-secondary mt-0.5 h-5 w-5 shrink-0" />
               <div>
-                <p className="text-sm font-bold text-[#002654] dark:text-white">
-                  Patient Account Detected
+                <p className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
+                  {copy("patientDetected")}
                 </p>
                 <p className="mt-1 leading-relaxed">{patientNotice}</p>
               </div>
@@ -251,36 +244,33 @@ export function LoginForm() {
             <div className="pt-1">
               <Link
                 href="/mobile-app"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success inline-flex items-center gap-1.5 px-4 py-2 font-bold shadow-xs transition-colors min-h-hd-target"
               >
                 <Download className="h-4 w-4" />
-                Download the Mobile App &rarr;
+                {copy("mobileDownload")}
               </Link>
             </div>
           </div>
         )}
 
         {cooldownSeconds > 0 && (
-          <div className="flex items-center gap-2 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs font-medium text-amber-900 dark:border-amber-700/50 dark:bg-amber-950/40 dark:text-amber-300">
-            <Clock className="h-4 w-4 shrink-0 animate-spin text-amber-600" />
-            <span>
-              Too many failed login attempts. Rate limit active. Please wait{" "}
-              <strong>{cooldownSeconds}s</strong> before submitting again.
-            </span>
+          <div className="rounded-hd-xlarge border-hd-border bg-hd-warning-background text-hd-caption text-hd-warning flex items-center gap-2 border p-3.5 font-medium">
+            <Clock className="text-hd-warning h-4 w-4 shrink-0 animate-spin" />
+            <span>{copy("cooldown", { seconds: String(cooldownSeconds) })}</span>
           </div>
         )}
 
         {serverError && cooldownSeconds === 0 && (
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            <AlertDescription className="text-xs leading-relaxed">
+            <AlertDescription className="text-hd-caption leading-relaxed">
               <span>{serverError}</span>
               {serverError.toLowerCase().includes("verify") && (
                 <Link
                   href="/verify-otp"
-                  className="mt-1 block font-bold underline hover:opacity-80"
+                  className="mt-1 block font-bold underline hover:opacity-80 min-h-hd-target inline-flex items-center"
                 >
-                  Verify your OTP code here &rarr;
+                  {copy("verifyOtp")}
                 </Link>
               )}
             </AlertDescription>
@@ -288,35 +278,46 @@ export function LoginForm() {
         )}
 
         <div className="space-y-1.5">
-          <Label htmlFor="email">Email or phone</Label>
+          <Label htmlFor="email">{copy("identifier")}</Label>
           <Input
             id="email"
             type="text"
             disabled={cooldownSeconds > 0}
             autoComplete="username"
-            placeholder="you@example.com or +923001234567"
+            placeholder={copy("identifierExample")}
             aria-invalid={!!errors.email}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
             {...register("email")}
           />
           {errors.email && (
-            <p className="text-xs font-semibold text-[#BA1A1A]">{errors.email.message}</p>
+            <p
+              id="login-email-error"
+              className="text-hd-caption text-hd-danger font-semibold"
+            >
+              {errors.email.message === "Please enter your email, phone number, or CNIC"
+                ? copy("identifierRequired")
+                : copy("invalidIdentifier")}
+            </p>
           )}
         </div>
 
         <div className="space-y-1.5">
           <Label htmlFor="password">{t("passwordLabel")}</Label>
-          <Input
+          <PasswordField
             id="password"
-            type="password"
             disabled={cooldownSeconds > 0}
             autoComplete="current-password"
             placeholder={t("passwordPlaceholder")}
             aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             {...register("password")}
           />
           {errors.password && (
-            <p className="text-xs font-semibold text-[#BA1A1A]">
-              {errors.password.message}
+            <p
+              id="login-password-error"
+              className="text-hd-caption text-hd-danger font-semibold"
+            >
+              {copy("passwordRequired")}
             </p>
           )}
         </div>
@@ -325,40 +326,42 @@ export function LoginForm() {
           type="submit"
           id="login-submit-button"
           disabled={!hydrated || isSubmitting || cooldownSeconds > 0}
-          className="shadow-glow-aqua h-11 w-full text-sm font-bold"
+          className="shadow-glow-aqua text-hd-small h-11 w-full font-bold"
         >
           {cooldownSeconds > 0
-            ? `Locked (${cooldownSeconds}s)`
+            ? copy("locked", { seconds: String(cooldownSeconds) })
             : isSubmitting
               ? t("signingIn")
               : t("submitButton")}
         </Button>
 
-        <div className="flex flex-col gap-2 pt-1 text-xs font-semibold text-[#006b5f] sm:flex-row sm:items-center sm:justify-between">
-          <Link href="/forgot-password" className="hover:underline">
-            Forgot password?
+        <div className="text-hd-caption text-hd-secondary flex flex-col gap-2 pt-1 font-semibold sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            href="/forgot-password"
+            className="min-h-hd-target inline-flex items-center hover:underline"
+          >
+            {copy("forgot")}
           </Link>
           <div className="flex items-center gap-2">
             <Link
               href="/doctor/signup"
-              className="hover:underline"
-              aria-label="Register as a practitioner"
+              className="min-h-hd-target inline-flex items-center hover:underline"
+              aria-label={copy("practitionerRegister")}
             >
-              Register as a practitioner
+              {copy("practitionerRegister")}
             </Link>
-            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <span className="text-hd-text-secondary">|</span>
             <Link
               href="/org/signup"
-              className="hover:underline"
-              aria-label="Register hospital or clinic"
+              className="min-h-hd-target inline-flex items-center hover:underline"
             >
-              Hospital / Clinic join
+              {copy("facilityJoin")}
             </Link>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg bg-[#edf4ff] p-3 text-[11px] leading-relaxed text-[#1f3d6b] dark:bg-[#162436] dark:text-[#abc7fe]">
-          <Lock className="h-4 w-4 shrink-0 text-[#00A896]" />
+        <div className="rounded-hd-field bg-hd-surface-muted text-hd-caption text-hd-info flex items-center gap-2 p-3 leading-relaxed">
+          <Lock className="text-hd-secondary h-4 w-4 shrink-0" />
           <span>{t("notice")}</span>
         </div>
       </form>

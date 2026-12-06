@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/states";
 import Link from "next/link";
 import { getLocale } from "next-intl/server";
 import { errorMessage } from "@/lib/error-message";
@@ -11,7 +12,7 @@ export default async function WrongPortal({
   const locale = await getLocale();
   return (
     <main className="mx-auto max-w-xl space-y-4 p-8">
-      <h1>{errorMessage("WRONG_PORTAL", locale)}</h1>
+      <PageHeader title={errorMessage("WRONG_PORTAL", locale)} />
       {destination === "admin" && (
         <a href="https://admin.healthdastaan.com/login">
           {locale === "ur"

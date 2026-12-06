@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/en.json";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -21,7 +23,9 @@ const mockRouter: Partial<AppRouterInstance> = {
 const renderWithRouter = (ui: React.ReactElement) =>
   render(
     <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
-      {ui}
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {ui}
+      </NextIntlClientProvider>
     </AppRouterContext.Provider>
   );
 
@@ -56,9 +60,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Enter a valid email, phone or CNIC/i)
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Enter a valid email, phone or CNIC/i)).toBeInTheDocument();
     });
   });
 
@@ -245,11 +247,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
     fireEvent.click(screen.getByRole("button", { name: /Set New Password/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText(
-          /Your password could not be updated/i
-        )
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Your password could not be updated/i)).toBeInTheDocument();
     });
   });
 

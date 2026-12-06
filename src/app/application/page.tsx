@@ -62,9 +62,17 @@ export default function ApplicationPage() {
       setError(t("invalid"));
       return;
     }
-    const expected = file.type === "application/pdf" ? [0x25, 0x50, 0x44, 0x46] : file.type === "image/jpeg" ? [0xff, 0xd8, 0xff] : [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+    const expected =
+      file.type === "application/pdf"
+        ? [0x25, 0x50, 0x44, 0x46]
+        : file.type === "image/jpeg"
+          ? [0xff, 0xd8, 0xff]
+          : [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
     const header = new Uint8Array(await file.slice(0, expected.length + 1).arrayBuffer());
-    if (header.length <= expected.length || expected.some((byte, index) => header[index] !== byte)) {
+    if (
+      header.length <= expected.length ||
+      expected.some((byte, index) => header[index] !== byte)
+    ) {
       setError(t("invalid"));
       return;
     }
@@ -94,12 +102,22 @@ export default function ApplicationPage() {
       {data && (
         <>
           <StatusChip domain="doctor-verification" value={data.verificationStatus} />
-          {data.verificationStatus === "pending" && <p>{t(data.credentials.some(item => item.status === "pending" || item.status === "approved") ? "ready" : "missing")}</p>}
+          {data.verificationStatus === "pending" && (
+            <p>
+              {t(
+                data.credentials.some(
+                  (item) => item.status === "pending" || item.status === "approved"
+                )
+                  ? "ready"
+                  : "missing"
+              )}
+            </p>
+          )}
           {data.rejectionReason && <p>{data.rejectionReason}</p>}
           {editable && (
             <>
               <label>
-                Credential type{" "}
+                {t("type")}{" "}
                 <Select value={kind} onChange={(event) => setKind(event.target.value)}>
                   <option value="pmdc_license">{t("license")}</option>
                   <option value="degree">{t("degree")}</option>
@@ -116,7 +134,9 @@ export default function ApplicationPage() {
           <ul className="space-y-3">
             {data.credentials.map((item) => (
               <li key={item.id} className="rounded-hd-field border-hd-border border p-4">
-                <p>{item.fileName}</p>
+                <p className="break-all">
+                  <bdi>{item.fileName}</bdi>
+                </p>
                 {editable && item.status === "pending" && (
                   <>
                     <FileUpload
@@ -129,7 +149,7 @@ export default function ApplicationPage() {
                       variant="destructive"
                       onClick={() => setDeleting(item.id)}
                     >
-                      Delete
+                      {t("delete")}
                     </Button>
                   </>
                 )}
@@ -143,7 +163,7 @@ export default function ApplicationPage() {
               }
               onClick={() => void act(() => apiClient.post(endpoint + "/resubmit", {}))}
             >
-              Resubmit application
+              {t("resubmit")}
             </Button>
           )}
         </>
@@ -153,6 +173,7 @@ export default function ApplicationPage() {
           title={t("deleteTitle")}
           consequence={t("deleteHint")}
           action={t("delete")}
+          reasonRequired
           onClose={() => setDeleting(undefined)}
           onConfirm={async () => {
             await apiClient.delete(credentials + "/" + encodeURIComponent(deleting));

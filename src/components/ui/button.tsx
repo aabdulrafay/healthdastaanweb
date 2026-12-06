@@ -9,31 +9,39 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => {
-    const baseStyles =
-      "inline-flex min-h-hd-target cursor-pointer items-center justify-center rounded-hd-field px-4 text-hd-small font-semibold focus-visible:outline-2 focus-visible:outline-hd-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
-    const variantStyles = {
-      default: "bg-hd-primary text-hd-primary-foreground",
-      gradient: "bg-hd-primary text-hd-primary-foreground",
-      secondary: "bg-hd-secondary text-hd-secondary-foreground",
-      outline: "border border-hd-border text-hd-primary",
-      ghost: "text-hd-primary hover:bg-hd-surface-muted",
-      destructive: "bg-hd-destructive-fill text-hd-destructive-foreground",
-      link: "text-hd-primary underline",
-    };
-    const sizeStyles = {
-      default: "",
-      sm: "px-3",
-      lg: "min-h-[var(--hd-space-11)] px-6",
-      icon: "min-w-hd-target px-0",
-    };
-
     return (
       <button
         ref={ref}
-        className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}
+        className={buttonClassName({ variant, size, className })}
         {...props}
       />
     );
   }
 );
 Button.displayName = "Button";
+
+export function buttonClassName({
+  variant = "default",
+  size = "default",
+  className,
+}: Pick<ButtonProps, "variant" | "size" | "className"> = {}) {
+  const baseStyles =
+    "inline-flex min-h-hd-target cursor-pointer items-center justify-center rounded-hd-field px-4 text-hd-small font-semibold focus-visible:outline-2 focus-visible:outline-hd-focus-ring disabled:cursor-not-allowed disabled:opacity-50";
+  const variantStyles = {
+    default: "bg-hd-primary text-hd-primary-foreground",
+    gradient: "bg-hd-primary text-hd-primary-foreground",
+    secondary: "bg-hd-secondary text-hd-secondary-foreground",
+    outline: "border border-hd-border text-hd-primary",
+    ghost: "text-hd-primary hover:bg-hd-surface-muted",
+    destructive: "bg-hd-destructive-fill text-hd-destructive-foreground",
+    link: "text-hd-primary underline",
+  };
+  const sizeStyles = {
+    default: "",
+    sm: "px-3",
+    lg: "min-h-[var(--hd-space-11)] px-6",
+    icon: "min-w-hd-target px-0",
+  };
+
+  return cn(baseStyles, variantStyles[variant], sizeStyles[size], className);
+}

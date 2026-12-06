@@ -1,31 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import {
-  KeyRound,
-  Plus,
-  Trash2,
-  Copy,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-} from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
+
+import { useAlert } from "@/components/ui/alert-system";
+import { useEffect, useState } from "react";
+import { Plus, Trash2, Copy, CheckCircle2, RefreshCw } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  PageHeader,
+} from "@/components/ui/states";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { FormField } from "@/components/ui/auth-fields";
+import { Modal } from "@/components/ui/modal";
 import { orgService } from "@/features/org/org-service";
 import type { ApiClient } from "@/features/org/org-contracts";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 
-const AVAILABLE_SCOPES = [
-  { id: "fhir:read", label: "Read FHIR records (fhir:read)" },
-  { id: "fhir:write", label: "Ingest FHIR records (fhir:write)" },
-  { id: "appointments:read", label: "Read appointments (appointments:read)" },
-];
+const AVAILABLE_SCOPES = ["fhir:read", "fhir:write", "appointments:read"];
 
 export default function OrganizationNodesPage() {
+  const { success } = useAlert();
+  const t = useTranslations("clinical");
   const [clients, setClients] = useState<ApiClient[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +38,7 @@ export default function OrganizationNodesPage() {
     clientId: string;
     clientSecret: string;
   } | null>(null);
+  const [revoking, setRevoking] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadClients = async () => {
@@ -46,12 +48,7 @@ export default function OrganizationNodesPage() {
       const list = await orgService.listApiClients();
       setClients(Array.isArray(list) ? list : []);
     } catch (err) {
-      setError(
-        getUserFacingErrorMessage(
-          err,
-          "Unable to load API integration clients for this organization."
-        )
-      );
+      setError(getUserFacingErrorMessage(err));
       setClients([]);
     } finally {
       setLoading(false);
@@ -69,12 +66,7 @@ export default function OrganizationNodesPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(
-          getUserFacingErrorMessage(
-            err,
-            "Unable to load API integration clients for this organization."
-          )
-        );
+        setError(getUserFacingErrorMessage(err));
         setClients([]);
       })
       .finally(() => {
@@ -107,24 +99,21 @@ export default function OrganizationNodesPage() {
           clientSecret: created.clientSecret,
         });
       }
+      success(t("apiCreated"));
       setNewName("");
       setModalOpen(false);
       await loadClients();
     } catch (err) {
-      setError(getUserFacingErrorMessage(err, "Failed to provision API client."));
+      setError(getUserFacingErrorMessage(err, t("provisionFailed")));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleRevoke = async (id: string) => {
-    setError(null);
-    try {
-      await orgService.revokeApiClient(id);
-      await loadClients();
-    } catch (err) {
-      setError(getUserFacingErrorMessage(err, "Failed to revoke API client."));
-    }
+    await orgService.revokeApiClient(id);
+    success(t("apiRevoked"));
+    await loadClients();
   };
 
   const handleCopy = (text: string, id: string) => {
@@ -135,65 +124,55 @@ export default function OrganizationNodesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Organization API Integration Clients
-            </h1>
-            <Badge variant="cleared">OAuth2 Client Credentials</Badge>
+      <PageHeader
+        title={t("apiClients")}
+        description={t("apiDescription")}
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void loadClients()}
+              disabled={loading}
+              className="gap-1.5"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              {t("refresh")}
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setModalOpen(true)}
+              className="gap-1.5 font-bold"
+            >
+              <Plus className="h-4 w-4" />
+              {t("provision")}
+            </Button>
           </div>
-          <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage live EHR and laboratory machine-to-machine credentials for your
-            verified organization.
-          </p>
-        </div>
+        }
+      />
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void loadClients()}
-            disabled={loading}
-            className="gap-1.5"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => setModalOpen(true)}
-            className="gap-1.5 font-bold"
-          >
-            <Plus className="h-4 w-4" />
-            Provision Client
-          </Button>
-        </div>
-      </div>
-
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-medium text-[#BA1A1A] dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorState retry={() => void loadClients()}>{error}</ErrorState>}
 
       {createdSecret && (
-        <div className="space-y-2 rounded-2xl border border-[#00A896]/40 bg-[#edfbf8] p-4 text-xs text-[#002654] dark:bg-[#002654]/30 dark:text-white">
-          <div className="flex items-center gap-2 font-bold text-[#006b5f] dark:text-[#0ED2B0]">
+        <div className="rounded-hd-xlarge border-hd-secondary/40 bg-hd-success-background text-hd-caption text-hd-primary dark:bg-hd-primary/30 dark:text-hd-text-primary space-y-2 border p-4">
+          <div className="text-hd-secondary flex items-center gap-2 font-bold">
             <CheckCircle2 className="h-4 w-4" />
-            Store this client secret now — it will not be displayed again.
+            {t("secretNotice")}
           </div>
-          <div className="grid gap-1 font-mono text-[11px]">
-            <div>Client ID: {createdSecret.clientId}</div>
-            <div className="flex items-center gap-2">
-              <span>Client Secret: {createdSecret.clientSecret}</span>
+          <div className="text-hd-caption grid gap-1 font-mono">
+            <div>
+              {t("clientId")} {createdSecret.clientId}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="min-w-0 break-all">
+                {t("clientSecret")} <bdi>{createdSecret.clientSecret}</bdi>
+              </span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={() => handleCopy(createdSecret.clientSecret, "new-secret")}
               >
-                {copiedId === "new-secret" ? "Copied" : "Copy"}
+                {copiedId === "new-secret" ? t("copied") : t("copy")}
               </Button>
             </div>
           </div>
@@ -202,23 +181,12 @@ export default function OrganizationNodesPage() {
 
       {loading ? (
         <Card>
-          <CardContent className="py-12 text-center text-sm text-[#737781]">
-            Loading organization API clients...
-          </CardContent>
+          <LoadingSkeleton />
         </Card>
       ) : clients.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <KeyRound className="mb-3 h-8 w-8 text-[#00A896]" />
-            <p className="text-sm font-bold text-[#002654] dark:text-white">
-              No API integration clients provisioned
-            </p>
-            <p className="mt-1 max-w-md text-xs text-[#737781] dark:text-[#94A3B8]">
-              Verified organization owners and admins can provision OAuth2 credentials to
-              integrate external EHR or lab systems.
-            </p>
-          </CardContent>
-        </Card>
+        error ? null : (
+          <EmptyState>{t("noClients")}</EmptyState>
+        )
       ) : (
         <div className="space-y-3">
           {clients.map((client) => (
@@ -226,26 +194,29 @@ export default function OrganizationNodesPage() {
               <CardHeader className="pb-2">
                 <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-[#002654] dark:text-white">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
                         {client.name}
                       </span>
                       <Badge
                         variant={client.status === "active" ? "cleared" : "destructive"}
                       >
-                        {client.status}
+                        {t(client.status === "active" ? "statusActive" : "statusRevoked")}
                       </Badge>
                     </div>
-                    <div className="mt-1 flex items-center gap-2 font-mono text-xs text-[#737781]">
-                      <span>{client.clientId}</span>
-                      <button
+                    <div className="text-hd-caption text-hd-text-disabled mt-1 flex items-center gap-2 font-mono">
+                      <bdi className="break-all">{client.clientId}</bdi>
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("copyClientId")}
                         onClick={() => handleCopy(client.clientId, client.id)}
-                        className="text-[#00A896] hover:underline"
+                        className="text-hd-secondary hover:underline"
                       >
                         <Copy className="h-3 w-3" />
-                      </button>
-                      {copiedId === client.id && <span>Copied</span>}
+                      </Button>
+                      {copiedId === client.id && <span>{t("copied")}</span>}
                     </div>
                   </div>
 
@@ -253,18 +224,22 @@ export default function OrganizationNodesPage() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => void handleRevoke(client.id)}
-                      className="gap-1 text-xs text-[#BA1A1A] hover:bg-red-50 dark:hover:bg-red-950/30"
+                      onClick={() => setRevoking(client.id)}
+                      className="text-hd-caption text-hd-danger hover:bg-hd-danger-background gap-1"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Revoke
+                      {t("revoke")}
                     </Button>
                   )}
                 </div>
               </CardHeader>
-              <CardContent className="flex flex-wrap items-center gap-1.5 pt-0 text-xs">
+              <CardContent className="text-hd-caption flex flex-wrap items-center gap-1.5 pt-0">
                 {client.scopes?.map((scope) => (
-                  <Badge key={scope} variant="outline" className="font-mono text-[10px]">
+                  <Badge
+                    key={t.has(scope) ? t(scope) : scope}
+                    variant="outline"
+                    className="text-hd-caption font-mono"
+                  >
                     {scope}
                   </Badge>
                 ))}
@@ -274,62 +249,79 @@ export default function OrganizationNodesPage() {
         </div>
       )}
 
+      {revoking && (
+        <ConfirmDialog
+          title={t("revokeTitle")}
+          consequence={t("revokeConsequence")}
+          action={t("revoke")}
+          reasonRequired
+          onConfirm={() => handleRevoke(revoking)}
+          onClose={() => setRevoking(null)}
+        />
+      )}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl border border-[rgba(11,60,120,0.15)] bg-white p-6 dark:border-[#1E3046] dark:bg-[#111C2A]">
-            <h3 className="text-base font-extrabold text-[#002654] dark:text-white">
-              Provision Organization API Client
-            </h3>
-            <form onSubmit={handleCreateClient} className="mt-4 space-y-4">
-              <div className="space-y-1">
-                <Label htmlFor="client-name">Application / Client Name</Label>
-                <Input
-                  id="client-name"
-                  required
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. Pathology LIS Integration"
-                />
-              </div>
+        <Modal
+          label={t("provisionTitle")}
+          busy={submitting}
+          onClose={() => setModalOpen(false)}
+        >
+          <h3 className="text-hd-body text-hd-primary dark:text-hd-text-primary font-extrabold">
+            {t("provisionTitle")}
+          </h3>
+          <form onSubmit={handleCreateClient} className="mt-4 space-y-4">
+            <FormField
+              id="client-name"
+              label={t("clientName")}
+              required
+              hint={t("clientExample")}
+            >
+              <Input
+                id="client-name"
+                required
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
 
-              <div className="space-y-2">
-                <Label>Authorized Scopes</Label>
-                <div className="space-y-1.5 text-xs">
-                  {AVAILABLE_SCOPES.map((s) => (
-                    <label
-                      key={s.id}
-                      className="flex items-center gap-2 text-[#434750] dark:text-[#94A3B8]"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedScopes.includes(s.id)}
-                        onChange={() => toggleScope(s.id)}
-                      />
-                      <span>{s.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
+              />
+            </FormField>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setModalOpen(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={submitting || selectedScopes.length === 0}
-                  className="font-bold"
-                >
-                  {submitting ? "Provisioning..." : "Generate Credentials"}
-                </Button>
+            <fieldset className="space-y-2">
+              <legend>{t("scopes")}</legend>
+              <div className="text-hd-caption space-y-1.5">
+                {AVAILABLE_SCOPES.map((scope) => (
+                  <label
+                    key={scope}
+                    className="text-hd-text-secondary min-h-hd-target flex items-center gap-2"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedScopes.includes(scope)}
+                      onChange={() => toggleScope(scope)}
+                    />
+                    <span>{t(scope)}</span>
+                  </label>
+                ))}
               </div>
-            </form>
-          </div>
-        </div>
+            </fieldset>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setModalOpen(false)}
+                disabled={submitting}
+              >
+                {t("cancel")}
+              </Button>
+              <Button
+                type="submit"
+                disabled={submitting || selectedScopes.length === 0}
+                className="font-bold"
+              >
+                {t(submitting ? "provisioning" : "generate")}
+              </Button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

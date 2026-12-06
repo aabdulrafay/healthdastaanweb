@@ -1,18 +1,17 @@
 "use client";
 
+import { Select } from "@/components/ui/auth-fields";
+
+import { useLocale, useTranslations } from "next-intl";
+
+import { useAlert } from "@/components/ui/alert-system";
 import { useEffect, useState } from "react";
-import {
-  Stethoscope,
-  Lock,
-  ShieldCheck,
-  Building2,
-  Save,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
+import { Stethoscope, Lock, ShieldCheck, Building2, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { formatPakistanPhone } from "@/lib/display-formats";
+import { StatusChip } from "@/components/ui/status-chip";
+import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states";
 import {
   Card,
   CardContent,
@@ -27,6 +26,10 @@ import { authService } from "@/features/auth/auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 
 export default function DoctorSettingsPage() {
+  const { success: announceSuccess } = useAlert();
+  const locale = useLocale();
+  const t = useTranslations("clinical");
+  const [revision, setRevision] = useState(0);
   const [profile, setProfile] = useState<AuthUserDto | null>(
     () => authService.getStoredUser() ?? null
   );
@@ -34,7 +37,6 @@ export default function DoctorSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const [bio, setBio] = useState("");
   const [qualification, setQualification] = useState("");
@@ -73,23 +75,22 @@ export default function DoctorSettingsPage() {
         );
         setFeeCurrency(pracMe.feeCurrency || "PKR");
       } catch (err) {
-        setError(getUserFacingErrorMessage(err, "Unable to load practitioner profile."));
+        setError(getUserFacingErrorMessage(err));
       } finally {
         setLoading(false);
       }
     };
     void loadProfile();
-  }, []);
+  }, [revision]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
-    setSuccess(null);
     try {
       const parsedFee = feeAmount.trim() ? Number(feeAmount) : undefined;
       if (parsedFee !== undefined && (Number.isNaN(parsedFee) || parsedFee < 0)) {
-        setError("Consultation fee must be a valid non-negative number.");
+        setError(t("badFee"));
         setSaving(false);
         return;
       }
@@ -106,9 +107,9 @@ export default function DoctorSettingsPage() {
         feeCurrency: feeCurrency.trim() || "PKR",
       });
       setPracDetails(updated);
-      setSuccess("Practitioner profile updated successfully.");
+      announceSuccess(t("saved"));
     } catch (err) {
-      setError(getUserFacingErrorMessage(err, "Failed to update practitioner profile."));
+      setError(getUserFacingErrorMessage(err, t("profileUpdateFailed")));
     } finally {
       setSaving(false);
     }
@@ -117,231 +118,231 @@ export default function DoctorSettingsPage() {
   const prac = profile?.practitioner;
   const verificationStatus =
     pracDetails?.verificationStatus || prac?.verificationStatus || "pending";
-  const isApproved = verificationStatus === "approved";
   const primaryOrg = profile?.organizations?.[0];
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Practitioner Profile &amp; Verification Status
-            </h1>
-            <Badge
-              variant={
-                isApproved
-                  ? "cleared"
-                  : verificationStatus === "rejected"
-                    ? "destructive"
-                    : "warning"
-              }
-            >
-              {isApproved
-                ? "Verified Practitioner"
-                : verificationStatus === "rejected"
-                  ? "Verification Rejected"
-                  : "Verification Pending"}
-            </Badge>
-          </div>
-          <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Manage editable directory details via{" "}
-            <code className="font-mono text-xs">/v1/practitioners/me</code>.
-          </p>
-        </div>
-      </div>
-
+      <PageHeader
+        title={t("profile")}
+        description={t("profileDescription")}
+        action={
+          !loading && profile ? (
+            <StatusChip domain="doctor-verification" value={verificationStatus} />
+          ) : undefined
+        }
+      />
       {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"
+        <ErrorState
+          retry={profile ? undefined : () => setRevision((previous) => previous + 1)}
         >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
+          {error}
+        </ErrorState>
       )}
+      {loading && <LoadingSkeleton />}
 
-      {success && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{success}</span>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <Stethoscope className="h-5 w-5 text-[#00A896]" />
-              <CardTitle className="text-base font-bold text-[#002654] dark:text-white">
-                Verification-Locked Identity &amp; Licensing
-              </CardTitle>
-            </div>
-            <CardDescription className="text-xs">
-              Managed via administrator credential verification workflows.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="doc-name">Full Legal Name</Label>
-              <Input
-                id="doc-name"
-                value={
-                  loading ? "Loading..." : profile?.fullName || profile?.email || "—"
-                }
-                readOnly
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+      {!loading && profile && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Stethoscope className="text-hd-secondary h-5 w-5" />
+                <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+                  {t("locked")}
+                </CardTitle>
+              </div>
+              <CardDescription className="text-hd-caption">
+                {t("lockedDescription")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="doc-pmdc">License Registration</Label>
+                <Label htmlFor="doc-name">{t("legalName")}</Label>
                 <Input
-                  id="doc-pmdc"
-                  value={
-                    pracDetails?.registrationNumber || prac?.registrationNumber || "—"
-                  }
+                  id="doc-name"
+                  value={profile?.fullName || profile?.email || t("notProvided")}
                   readOnly
-                  className="font-mono text-xs"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-specialty">Category</Label>
-                <Input
-                  id="doc-specialty"
-                  value={pracDetails?.category || prac?.category || "—"}
-                  readOnly
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-email">Registered Email</Label>
-                <Input id="doc-email" value={profile?.email || "—"} readOnly />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-phone">Registered Phone</Label>
-                <Input id="doc-phone" value={profile?.phone || "—"} readOnly />
-              </div>
-            </div>
-
-            <div className="flex items-start gap-2 rounded-lg border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-3 text-xs text-[#434750]">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#002654]" />
-              <span>
-                License numbers, legal name, and category are verification-locked after
-                PMDC approval.
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#00A896]" />
-              <CardTitle className="text-base font-bold text-[#002654] dark:text-white">
-                Editable Practice &amp; Directory Settings
-              </CardTitle>
-            </div>
-            <CardDescription className="text-xs">
-              Published to the verified public practitioner directory when bio or
-              qualification is filled.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-qualification">Qualification</Label>
-                <Input
-                  id="doc-qualification"
-                  value={qualification}
-                  onChange={(e) => setQualification(e.target.value)}
-                  placeholder="e.g. MBBS, FCPS (Medicine)"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="doc-bio">Clinical Bio</Label>
-                <Input
-                  id="doc-bio"
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Short clinical background for patients"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="doc-languages">Languages (comma-separated)</Label>
+                  <Label htmlFor="doc-pmdc">{t("registration")}</Label>
                   <Input
-                    id="doc-languages"
-                    value={languages}
-                    onChange={(e) => setLanguages(e.target.value)}
-                    placeholder="English, Urdu"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="doc-mode">Service Mode</Label>
-                  <select
-                    id="doc-mode"
-                    value={serviceMode}
-                    onChange={(e) =>
-                      setServiceMode(e.target.value as "online" | "in_person" | "both")
+                    id="doc-pmdc"
+                    value={
+                      pracDetails?.registrationNumber ||
+                      prac?.registrationNumber ||
+                      t("notProvided")
                     }
-                    className="h-10 w-full rounded-lg border border-[rgba(11,60,120,0.2)] bg-[var(--surface-container-low)] px-3 text-sm"
-                  >
-                    <option value="both">Both (Online &amp; In-person)</option>
-                    <option value="online">Online Only</option>
-                    <option value="in_person">In-Person Only</option>
-                  </select>
+                    readOnly
+                    className="text-hd-caption font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="doc-specialty">{t("category")}</Label>
+                  <Input
+                    id="doc-specialty"
+                    value={pracDetails?.category || prac?.category || t("notProvided")}
+                    readOnly
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="doc-fee">Consultation Fee</Label>
+                  <Label htmlFor="doc-email">{t("email")}</Label>
                   <Input
-                    id="doc-fee"
-                    type="number"
-                    min="0"
-                    value={feeAmount}
-                    onChange={(e) => setFeeAmount(e.target.value)}
-                    placeholder="2500"
+                    id="doc-email"
+                    value={profile?.email || t("notProvided")}
+                    readOnly
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="doc-currency">Currency</Label>
+                  <Label htmlFor="doc-phone">{t("phone")}</Label>
                   <Input
-                    id="doc-currency"
-                    value={feeCurrency}
-                    onChange={(e) => setFeeCurrency(e.target.value)}
-                    placeholder="PKR"
+                    id="doc-phone"
+                    dir="ltr"
+                    value={
+                      profile?.phone
+                        ? formatPakistanPhone(profile.phone)
+                        : t("notProvided")
+                    }
+                    readOnly
                   />
                 </div>
               </div>
 
-              <Button type="submit" disabled={saving || loading} className="gap-1.5">
-                <Save className="h-4 w-4" />
-                {saving ? "Saving..." : "Save Profile"}
-              </Button>
-            </form>
-
-            {primaryOrg && (
-              <div className="mt-4 flex items-center gap-2 rounded-lg border border-[rgba(11,60,120,0.08)] p-3 text-xs">
-                <Building2 className="h-4 w-4 text-[#006b5f]" />
-                <span>
-                  Primary Affiliation: <strong>{primaryOrg.name}</strong> (
-                  {primaryOrg.status})
-                </span>
+              <div className="rounded-hd-field border-hd-border text-hd-caption text-hd-text-secondary bg-hd-surface-muted flex items-start gap-2 border p-3">
+                <Lock className="text-hd-primary mt-0.5 h-4 w-4 shrink-0" />
+                <span>{t("lockNotice")}</span>
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="text-hd-secondary h-5 w-5" />
+                <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+                  {t("directory")}
+                </CardTitle>
+              </div>
+              <CardDescription className="text-hd-caption">
+                {t("directoryDetail")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="doc-qualification">{t("qualification")}</Label>
+                  <Input
+                    id="doc-qualification"
+                    value={qualification}
+                    onChange={(e) => setQualification(e.target.value)}
+                    placeholder="e.g. MBBS, FCPS (Medicine)"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="doc-bio">{t("bio")}</Label>
+                  <Input
+                    id="doc-bio"
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    placeholder="Short clinical background for patients"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doc-languages">{t("languages")}</Label>
+                    <Input
+                      id="doc-languages"
+                      value={languages}
+                      onChange={(e) => setLanguages(e.target.value)}
+                      placeholder="English, Urdu"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doc-mode">{t("serviceMode")}</Label>
+                    <Select
+                      id="doc-mode"
+                      value={serviceMode}
+                      onChange={(e) =>
+                        setServiceMode(e.target.value as "online" | "in_person" | "both")
+                      }
+                      className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted h-10 w-full border px-3"
+                    >
+                      <option value="both">{t("both")}</option>
+                      <option value="online">{t("online")}</option>
+                      <option value="in_person">{t("inPerson")}</option>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doc-fee">{t("fee")}</Label>
+                    <Input
+                      id="doc-fee"
+                      aria-describedby={
+                        pracDetails?.feeAmount != null &&
+                        pracDetails.feeCurrency === "PKR"
+                          ? "doc-saved-fee"
+                          : undefined
+                      }
+                      type="number"
+                      min="0"
+                      value={feeAmount}
+                      onChange={(e) => setFeeAmount(e.target.value)}
+                      placeholder="2500"
+                    />
+                    {pracDetails?.feeAmount != null &&
+                      pracDetails.feeCurrency === "PKR" && (
+                        <p
+                          id="doc-saved-fee"
+                          className="text-hd-small text-hd-text-secondary"
+                        >
+                          {t("savedFee", {
+                            fee: t("feePkr", {
+                              amount: new Intl.NumberFormat(locale, {
+                                numberingSystem: "latn",
+                              }).format(pracDetails.feeAmount),
+                            }),
+                          })}
+                        </p>
+                      )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doc-currency">{t("currency")}</Label>
+                    <Input
+                      id="doc-currency"
+                      value={feeCurrency}
+                      onChange={(e) => setFeeCurrency(e.target.value)}
+                      placeholder="PKR"
+                    />
+                  </div>
+                </div>
+
+                <Button type="submit" disabled={saving || loading} className="gap-1.5">
+                  <Save className="h-4 w-4" />
+                  {t(saving ? "profileSaving" : "profileSave")}
+                </Button>
+              </form>
+
+              {primaryOrg && (
+                <div className="rounded-hd-field border-hd-border text-hd-caption mt-4 flex items-center gap-2 border p-3">
+                  <Building2 className="text-hd-secondary h-4 w-4" />
+                  <span>
+                    {t("affiliation")} <strong>{primaryOrg.name}</strong> (
+                    {primaryOrg.status})
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
