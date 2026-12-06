@@ -8,12 +8,9 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   ({ className, variant = "default", ...props }, ref) => {
     const variantStyles = {
-      default:
-         "bg-hd-surface-muted border-hd-border text-hd-text-primary",
-      destructive:
-        "bg-hd-danger-background border-hd-danger text-hd-danger",
-      warning:
-        "bg-hd-warning-background border-hd-warning text-hd-warning",
+      default: "bg-hd-surface-muted border-hd-border text-hd-text-primary",
+      destructive: "bg-hd-danger-background border-hd-danger text-hd-danger",
+      warning: "bg-hd-warning-background border-hd-warning text-hd-warning",
       info: "bg-hd-primary/10 border-hd-primary/20 text-hd-primary dark:bg-hd-surface-muted/30 dark:border-hd-border/30 dark:text-hd-text-primary",
       success:
         "bg-hd-surface-muted/10 border-hd-border/25 text-hd-text-primary dark:bg-hd-surface-muted/15 dark:border-hd-border/30 dark:text-hd-text-primary",
@@ -24,7 +21,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         ref={ref}
         role="alert"
         className={cn(
-          "relative w-full rounded-hd-field border p-4 text-hd-small [&>svg]:absolute [&>svg]:top-4 [&>svg]:left-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:pl-7",
+          "rounded-hd-field text-hd-small relative w-full border p-4 [&>svg]:absolute [&>svg]:start-4 [&>svg]:top-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:ps-7",
           variantStyles[variant],
           className
         )}

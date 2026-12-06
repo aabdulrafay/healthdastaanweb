@@ -1,13 +1,8 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/states";
+import { ButtonLink } from "@/components/ui/button-link";
 import { ShieldAlert, KeyRound, LayoutDashboard, Building2, LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { getTranslations } from "next-intl/server";
 import { PublicHeader } from "@/components/layout/PublicHeader";
@@ -24,6 +19,8 @@ export default async function UnauthorizedPage({
   }>;
 }) {
   const t = await getTranslations("unauthorized");
+  const workspace = await getTranslations("workspace");
+  const clinical = await getTranslations("clinical");
   const params = await searchParams;
 
   const isDoctor = params.current === "doctor";
@@ -35,79 +32,78 @@ export default async function UnauthorizedPage({
 
   const requiredLabel =
     params.required === "org"
-      ? "Healthcare Organization Portal"
+      ? workspace("org")
       : params.required === "doctor"
-        ? "Doctor Clinical Workspace"
-        : "Restricted Clinical Station";
+        ? workspace("doctor")
+        : t("restricted");
 
   const currentLabel = isPendingPractitioner
-    ? "Practitioner Account (Awaiting Approval)"
+    ? t("awaiting")
     : isRejectedPractitioner
-      ? "Practitioner Application (Rejected)"
+      ? t("rejected")
       : isDoctor
-        ? "Doctor Account (Active)"
+        ? workspace("doctor")
         : isOrg
-          ? "Facility Admin Account (Active)"
-          : "No Active Authorized Session";
+          ? workspace("org")
+          : t("noSession");
 
   const primaryHref = isDoctor ? "/doctor" : isOrg ? "/org" : "/login";
   const primaryLabel = isDoctor
-    ? "Return to Doctor Dashboard"
+    ? t("returnDoctor")
     : isOrg
-      ? "Return to Hospital Dashboard"
-      : "Sign In to Access";
+      ? t("returnOrg")
+      : t("signInAccess");
 
   return (
-    <div className="flex min-h-screen flex-col overflow-hidden bg-[var(--surface)]">
+    <div className="bg-hd-background flex min-h-screen flex-col overflow-hidden">
       <PublicHeader />
       <main className="relative flex flex-1 items-center justify-center p-4">
         {/* Background radial glow */}
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-red-400/10 blur-3xl" />
+        <div className="rounded-hd-pill bg-hd-danger-background pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 blur-3xl" />
 
         <Card accent="critical" className="shadow-clinical-2 relative w-full max-w-lg">
           <CardHeader className="text-center">
             <div className="mx-auto mb-2 flex items-center justify-center">
               <BrandEmblem size={44} />
             </div>
-            <div className="mx-auto my-2 flex h-12 w-12 items-center justify-center rounded-xl bg-red-500/15 text-[#BA1A1A]">
+            <div className="rounded-hd-large bg-hd-danger-background text-hd-danger mx-auto my-2 flex h-12 w-12 items-center justify-center">
               <ShieldAlert className="h-6 w-6" />
             </div>
-            <CardTitle className="text-2xl font-extrabold tracking-tight text-[var(--on-surface)]">
+            <PageHeader
+              title={
+                isPendingPractitioner
+                  ? t("awaiting")
+                  : isRejectedPractitioner
+                    ? t("rejected")
+                    : t("title")
+              }
+              size="compact"
+            />
+            <CardDescription className="text-hd-caption text-hd-text-secondary mx-auto max-w-sm leading-relaxed">
               {isPendingPractitioner
-                ? "Awaiting Administrator Approval"
+                ? t("awaitingDetail")
                 : isRejectedPractitioner
-                  ? "Application Not Approved"
-                  : t("title")}
-            </CardTitle>
-            <CardDescription className="mx-auto max-w-sm text-xs leading-relaxed text-[var(--on-surface-variant)]">
-              {isPendingPractitioner
-                ? "Your practitioner account is awaiting administrator verification and approval (PRACTITIONER_NOT_APPROVED). You will be able to enter the Doctor Clinical Workspace once approved."
-                : isRejectedPractitioner
-                  ? "Your practitioner application was rejected by an administrator. Please contact support for assistance."
-                  : isDoctor && params.required === "org"
-                    ? "You are currently signed in with a Doctor account. The Organization portal is reserved for facility administrators."
-                    : isOrg && params.required === "doctor"
-                      ? "You are currently signed in with a Facility Admin account. The Clinical Workspace is reserved for licensed doctors."
-                      : t("message")}
+                  ? t("rejectedDetail")
+                  : t("message")}
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <div className="rounded-xl border border-[rgba(11,60,120,0.1)] bg-[var(--surface-container-low)] p-4 text-xs">
-              <div className="flex justify-between border-b border-[rgba(11,60,120,0.06)] py-2">
-                <span className="text-[#737781] dark:text-[#94A3B8]">
-                  Required Access:
+            <div className="rounded-hd-large border-hd-border text-hd-caption bg-hd-surface-muted border p-4">
+              <div className="border-hd-border flex justify-between border-b py-2">
+                <span className="text-hd-text-disabled dark:text-hd-text-secondary">
+                  {clinical("requiredAccess")}
                 </span>
-                <span className="font-bold text-[#002654] dark:text-white">
+                <span className="text-hd-primary dark:text-hd-text-primary font-bold">
                   {requiredLabel}
                 </span>
               </div>
               <div className="flex justify-between py-2 pt-2.5">
-                <span className="text-[#737781] dark:text-[#94A3B8]">
-                  Your Active Session:
+                <span className="text-hd-text-disabled dark:text-hd-text-secondary">
+                  {clinical("currentAccess")}
                 </span>
                 <span
-                  className={`font-bold ${isDoctor || isOrg ? "text-[#006b5f] dark:text-[#0ED2B0]" : "text-[#BA1A1A]"}`}
+                  className={`font-bold ${isDoctor || isOrg ? "text-hd-secondary" : "text-hd-danger"}`}
                 >
                   {currentLabel}
                 </span>
@@ -115,35 +111,29 @@ export default async function UnauthorizedPage({
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <Link href={primaryHref} className="flex-1">
-                <Button className="w-full gap-2 font-bold shadow-xs">
-                  {isDoctor ? (
-                    <LayoutDashboard className="h-4 w-4" />
-                  ) : isOrg ? (
-                    <Building2 className="h-4 w-4" />
-                  ) : (
-                    <LogIn className="h-4 w-4" />
-                  )}
-                  <span>{primaryLabel}</span>
-                </Button>
-              </Link>
+              <ButtonLink href={primaryHref} className="flex-1 gap-2 font-bold shadow-xs">
+                {isDoctor ? (
+                  <LayoutDashboard className="h-4 w-4" />
+                ) : isOrg ? (
+                  <Building2 className="h-4 w-4" />
+                ) : (
+                  <LogIn className="h-4 w-4" />
+                )}
+                <span>{primaryLabel}</span>
+              </ButtonLink>
 
-              <Link href="/login?switch=true" className="flex-1">
-                <Button variant="outline" className="w-full gap-2 font-bold">
-                  <KeyRound className="h-4 w-4 text-[#00A896]" />
-                  <span>
-                    {isDoctor || isOrg
-                      ? "Switch Account"
-                      : "Sign In with Another Account"}
-                  </span>
-                </Button>
-              </Link>
+              <ButtonLink
+                href="/login?switch=true"
+                variant="outline"
+                className="flex-1 gap-2 font-bold"
+              >
+                <KeyRound className="text-hd-secondary h-4 w-4" />
+                <span>{isDoctor || isOrg ? t("switchAccount") : t("useOther")}</span>
+              </ButtonLink>
             </div>
 
-            <p className="text-center text-[11px] leading-relaxed text-[var(--outline)]">
-              HealthDastaan clinical records are protected by institutional privacy and
-              consent governance. If you need access to this facility station, please sign
-              in with an authorized account or contact your hospital administrator.
+            <p className="text-hd-caption text-hd-border text-center leading-relaxed">
+              {t("accessHelp")}
             </p>
           </CardContent>
         </Card>

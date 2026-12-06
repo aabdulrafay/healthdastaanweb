@@ -1,23 +1,38 @@
-> Status: Current | Last updated: 2026-12-06
+> Status: Current | Last updated: 2026-12-07
 
 # Web design implementation
 
-Clinical Vitality uses cool blue surfaces, navy primary actions, teal and aqua accents, and emerald clinical emphasis. [Global CSS](../src/app/globals.css) defines the full palette and component utilities.
+The web palette, spacing, radii, type scale and shadows start in [the shared tokens](../src/styles/tokens.css). [Global CSS](../src/app/globals.css) exposes those values through Tailwind 4 and applies the shared focus indicator and reduced-motion preference. Plus Jakarta Sans and Noto Nastaliq Urdu are bundled locally with their licenses. Web theme follows the operating system until a user selects light or dark, then remembers the selection.
 
-| Token            | Light                  | Dark override |
-| ---------------- | ---------------------- | ------------- |
-| Surface          | `#f7f9ff`              | `#0b131e`     |
-| Lowest container | `#ffffff`              | `#0e1724`     |
-| Container        | `#e4effd`              | `#162436`     |
-| Card             | `#ffffff`              | `#111c2a`     |
-| Card border      | `rgba(11,60,120,0.08)` | `#1e3046`     |
-| Text             | `#121d27`              | `#f1f5f9`     |
-| Secondary text   | `#434750`              | `#cbd5e1`     |
+[The portal shell](../src/components/layout/PortalLayout.tsx) uses a desktop sidebar and a mobile dialog with localized navigation, an active-page indicator and a skip link. The root layout uses the selected locale to set language and direction. Directional arrows mirror in Urdu. Navigation, page copy and accessible names use the English and Urdu catalogues. Clinician-authored names, results, and technical codes retain their original values.
 
-Brand values include primary `#002654`, primary alternate `#0b3c78`, teal `#006b5f`, cyan `#00a896`, aqua `#00b4d8`, glow `#0ed2b0`, tertiary `#002e1c`, emerald `#00875a`, leaf `#10b981`, and error `#ba1a1a`. Gradients combine blue, cyan and emerald. The three shadow levels, focus ring and reduced-motion styles live in global CSS.
+| Routes | U3 treatment |
+| --- | --- |
+| Home, about, services, contact, mobile app and 404 | Shared palette and action styles, localized public navigation and principal copy. Contact remains a planned state. |
+| Status | Shows the result, response time and Pakistan time of the existing API health check. Loading and failed requests have distinct states. |
+| Login, practitioner signup, organization registration, OTP, forgot and reset | Tokenized forms, translated principal labels and validation feedback, shared password, OTP and select controls where adopted. |
+| Unauthorized, wrong portal, organization pending and practitioner application | Localized guidance and approval states, shared actions and credential confirmation. |
+| Practitioner dashboard, patients, records and settings | Live counts or explicit states, localized patient search and actions, consent access chips and Pakistan dates. Clinical summaries and FHIR failures have retry actions. Profile saves use the alert provider. |
+| Organization dashboard, staff, audits, API clients and settings | Live counts, retryable membership and settings states, shared consent statuses, clinical write feedback and checked API-client revocation. |
+| Practitioner schedule and mental health, organization reports and profile editing | Shared localized planned state. |
 
-Plus Jakarta Sans loads at weights 400–800 with `next/font`, with system fallback. CSS sets 48/56 px display, 32/40 and 22/30 px headlines, and 12/16 and 11/14 px labels. Tailwind utilities set responsive spacing at the component level. Portal dashboards use `gap-4` for grids and `space-y-7` between sections. Shared UI includes buttons, status badges, cards and alerts, with Lucide React icons. Before S2-4, buttons defaulted to a 40 px height, 16 px horizontal padding and a rounded-xl shape. The 32 px and 48 px variants use rounded-lg and rounded-2xl. S2-4 maps button variants to semantic colors in each mode. Tracking, cleared and urgent badges use teal, emerald and red colors with dark-mode overrides, full rounding, and px-3 / py-0.5 padding. [ThemeToggle](../src/components/layout/ThemeToggle.tsx) switches the root `.dark` class and stores the preference under `healthdastaan-theme`, defaulting to light. The [original theme notes](archive/theme.md) retain the historical design specification.
+## U3 completion
 
-## S2-4 token and component changes
+Registration, recovery and OTP controls use associated hints, required states and inline error announcements. Recovery displays phone and CNIC identifiers with masking. Profile presentation uses Pakistan phone formatting and localized saved rupee fees. Portal descriptors translate recognized roles, facility types, consent categories, clinical statuses and API scopes. Unrecognized technical data is handled without inventing a status.
 
-The shared design-token inputs live in src/styles/tokens.css. globals.css maps semantic colors, field radii, touch targets and type sizes through Tailwind 4. Shared onboarding components include a password visibility toggle, numeric OTP autofill, upload controls, domain-based status chips and confirm dialogs. The shared alert provider continues to announce notifications. English and Urdu API messages are keyed by backend error code.
+The FHIR preview is keyboard focusable and the API-client provision and confirmation dialogs use native modal focus management. The mobile controls use the shared 44 px target.
+
+## Pending live verification
+
+- **S2-6** covers deployed authentication and OTP delivery, with authorized test accounts. Live profile reads, clinical writeback and API-client actions require an approved isolated test environment.
+- **U4** covers manual assistive-technology checks, keyboard traversal, both languages and themes, real-device touch targets, and text resizing and reflow.
+
+## Browser verification
+
+The [U3 suite](../e2e/u3-visual.spec.ts) captures login, practitioner patients and organization audits in both locales and themes. It checks 360 px document width, portal navigation by keyboard, and serious or critical axe violations on login and practitioner patients. Screenshots are recorded in the ignored Playwright test-results directory. Portal authentication uses a signed synthetic session and an isolated local upstream so the production role guards remain in use. The browser intercepts shared-patient and summary requests with synthetic data.
+
+The initial U3 run passed ESLint, TypeScript, 79 Vitest tests, the Next.js production build and 28 Playwright scenarios. The 12 visual cases produced mobile and desktop screenshots. The eight axe scans on login and practitioner patients found no serious or critical violations. The remaining pages and live backend flows were outside those scans.
+
+The follow-up suite adds bilingual route reflow at 360 px and keyboard navigation through the API-client provisioning dialog, including Escape and focus return. The formatting tests cover Pakistan dates, numeric identifier masking, and preserving an existing mask.
+
+U3 follow-up verification passed lint, typecheck, 81 unit tests, 32 Playwright scenarios and the production build against the isolated loopback fixture. Eight axe scans returned no serious or critical violations.

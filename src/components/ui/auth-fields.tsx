@@ -1,9 +1,65 @@
 "use client";
 
-import { forwardRef, useState, type ComponentPropsWithoutRef } from "react";
+import { useTranslations } from "next-intl";
+import {
+  cloneElement,
+  forwardRef,
+  useState,
+  type ReactElement,
+  type ComponentPropsWithoutRef,
+} from "react";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Label } from "./label";
+
+export function FormField({
+  id,
+  label,
+  hint,
+  error,
+  required,
+  children,
+}: {
+  id: string;
+  label: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  children: ReactElement<{
+    id?: string;
+    "aria-required"?: boolean;
+    "aria-invalid"?: boolean;
+    "aria-describedby"?: string;
+  }>;
+}) {
+  const describedBy = [hint && id + "-hint", error && id + "-error"]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex items-baseline gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        {required && <span aria-hidden="true">*</span>}
+      </div>
+      {cloneElement(children, {
+        id,
+        "aria-required": required,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": describedBy || undefined,
+      })}
+      {hint && (
+        <p id={id + "-hint"} className="text-hd-small text-hd-text-secondary">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={id + "-error"} className="text-hd-small text-hd-danger" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
 
 type InputProps = ComponentPropsWithoutRef<typeof Input>;
 
@@ -53,18 +109,25 @@ OtpInput.displayName = "OtpInput";
 export const PasswordField = forwardRef<
   HTMLInputElement,
   InputProps & { showLabel?: string; hideLabel?: string }
->(({ showLabel = "Show password", hideLabel = "Hide password", ...props }, ref) => {
+>(({ showLabel, hideLabel, ...props }, ref) => {
+  const t = useTranslations("workspace");
   const [visible, setVisible] = useState(false);
   return (
-    <div className="flex items-center gap-2">
-      <Input {...props} ref={ref} type={visible ? "text" : "password"} />
+    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <Input
+        {...props}
+        ref={ref}
+        className="min-w-0"
+        type={visible ? "text" : "password"}
+      />
       <Button
         type="button"
         variant="ghost"
+        className="shrink-0"
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
       >
-        {visible ? hideLabel : showLabel}
+        {visible ? (hideLabel ?? t("hidePassword")) : (showLabel ?? t("showPassword"))}
       </Button>
     </div>
   );

@@ -1,17 +1,21 @@
 "use client";
+import { Button } from "@/components/ui/button";
 
+import { ButtonLink } from "@/components/ui/button-link";
+
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowRight, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
-import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleToggle } from "./LocaleToggle";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
 
 export function PublicHeader() {
+  const t = useTranslations();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -34,74 +38,74 @@ export function PublicHeader() {
       ? pathname === "/"
       : pathname === href || pathname.startsWith(`${href}/`);
   const navLinkClass = (href: string) =>
-    `rounded-full px-3.5 py-1.5 text-xs font-bold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] active:scale-[0.98] ${
+    `inline-flex min-h-hd-target items-center rounded-hd-pill px-3.5 py-1.5 text-hd-caption font-bold transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-[1.02] active:scale-[0.98] ${
       isActive(href)
-        ? "bg-[#e2f5f1] text-[#006b5f] shadow-xs dark:bg-[#123b3b] dark:text-[#0ED2B0]"
-        : "text-[#434750] hover:bg-slate-100 hover:text-[#002654] dark:text-[#CBD5E1] dark:hover:bg-slate-800 dark:hover:text-white"
+        ? "bg-hd-success-background text-hd-secondary shadow-xs dark:bg-hd-success-background dark:text-hd-secondary"
+        : "text-hd-text-secondary hover:bg-hd-surface-muted hover:text-hd-primary dark:text-hd-text-secondary dark:hover:bg-hd-surface-muted dark:hover:text-hd-primary"
     }`;
 
   const dashboardLabel =
     activeRole === "doctor"
-      ? "Doctor Dashboard"
+      ? t("marketing.doctorDashboard")
       : activeRole === "org"
-        ? "Hospital Dashboard"
-        : "Dashboard";
+        ? t("marketing.orgDashboard")
+        : t("marketing.dashboard");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/60 bg-white/75 shadow-xs saturate-180 backdrop-blur-xl transition-colors duration-300 dark:border-slate-800/60 dark:bg-[#0b131e]/75">
+    <header className="border-hd-border bg-hd-surface/75 dark:bg-hd-background/75 sticky top-0 z-40 border-b shadow-xs saturate-180 backdrop-blur-xl transition-colors duration-300">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link
           href={activeRole ? `/${activeRole}` : "/"}
-          className="group flex items-center gap-2.5"
+          className="group min-h-hd-target flex items-center gap-2.5"
           onClick={() => setMobileMenuOpen(false)}
         >
           <BrandEmblem size={34} />
           <div className="flex flex-col">
-            <span className="text-base font-extrabold tracking-tight text-[#002654] transition-colors group-hover:text-[#00A896] dark:text-white dark:group-hover:text-[#0ED2B0]">
+            <span className="text-hd-body text-hd-primary group-hover:text-hd-secondary dark:text-hd-text-primary font-extrabold tracking-tight transition-colors">
               HealthDastaan
             </span>
-            <span className="hidden text-[9px] font-bold tracking-[0.14em] text-[#00A896] uppercase sm:block">
-              Connected care infrastructure
+            <span className="text-hd-caption text-hd-secondary hidden font-bold tracking-[0.14em] uppercase sm:block">
+              {t("marketing.brandTag")}
             </span>
           </div>
         </Link>
 
         {/* Primary Desktop Nav */}
-        <nav className="hidden items-center gap-1 rounded-full border border-slate-200/80 bg-slate-50/70 p-1 shadow-2xs lg:flex dark:border-slate-800 dark:bg-slate-900/40">
+        <nav className="rounded-hd-pill border-hd-border bg-hd-surface-muted hidden items-center gap-1 border p-1 shadow-2xs lg:flex">
           <Link
             href="/"
             aria-current={isActive("/") ? "page" : undefined}
             className={navLinkClass("/")}
           >
-            Home
+            {t("marketing.home")}
           </Link>
           <Link
             href="/about"
             aria-current={isActive("/about") ? "page" : undefined}
             className={navLinkClass("/about")}
           >
-            About
+            {t("marketing.about")}
           </Link>
           <Link
             href="/services"
             aria-current={isActive("/services") ? "page" : undefined}
             className={navLinkClass("/services")}
           >
-            For Care Teams
+            {t("marketing.forTeams")}
           </Link>
           <Link
             href="/mobile-app"
             aria-current={isActive("/mobile-app") ? "page" : undefined}
             className={navLinkClass("/mobile-app")}
           >
-            Mobile App
+            {t("marketing.app")}
           </Link>
           <Link
             href="/contact"
             aria-current={isActive("/contact") ? "page" : undefined}
             className={navLinkClass("/contact")}
           >
-            Contact
+            {t("marketing.contact")}
           </Link>
         </nav>
 
@@ -112,21 +116,20 @@ export function PublicHeader() {
 
           {activeRole ? (
             <div className="hidden items-center gap-2 sm:flex">
-              <Link href={`/${activeRole}`}>
-                <Button
-                  size="sm"
-                  className="h-9 gap-1.5 rounded-full px-4 text-xs font-bold shadow-sm shadow-[#00A896]/15 transition-transform duration-200 hover:-translate-y-0.5"
-                >
-                  <LayoutDashboard className="h-3.5 w-3.5" />
-                  <span>{dashboardLabel}</span>
-                </Button>
-              </Link>
+              <ButtonLink
+                href={`/${activeRole}`}
+                size="sm"
+                className="rounded-hd-pill text-hd-caption shadow-hd-secondary/15 h-9 gap-1.5 px-4 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" />
+                <span>{dashboardLabel}</span>
+              </ButtonLink>
               <button
                 type="button"
                 onClick={() => setLogoutModalOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-full border border-red-200/80 bg-red-50/60 px-3 text-xs font-bold text-[#BA1A1A] transition-all hover:border-red-300 hover:bg-red-100/80 dark:border-red-950/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60"
+                className="rounded-hd-pill border-hd-border bg-hd-danger-background text-hd-caption text-hd-danger hover:border-hd-border hover:bg-hd-danger-background flex h-9 items-center gap-1.5 border px-3 font-bold transition-all"
                 title="Sign Out"
-                aria-label="Sign Out"
+                aria-label={t("workspace.signOut")}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign Out</span>
@@ -137,20 +140,20 @@ export function PublicHeader() {
               <Button
                 size="sm"
                 variant={isActive("/login") ? "secondary" : "default"}
-                className="h-9 gap-1.5 rounded-full px-5 text-xs font-bold shadow-sm shadow-[#00A896]/15 transition-transform duration-200 hover:-translate-y-0.5"
+                className="rounded-hd-pill text-hd-caption shadow-hd-secondary/15 h-9 gap-1.5 px-5 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
               >
-                <span>Sign In</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <span>{t("marketing.signIn")}</span>
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
               </Button>
             </Link>
           )}
 
           <button
             type="button"
-            aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={t(mobileMenuOpen ? "workspace.close" : "workspace.open")}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-[#002654] shadow-xs transition-all hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:bg-slate-900/60 dark:text-white dark:hover:bg-slate-800"
+            className="rounded-hd-pill border-hd-border bg-hd-surface/90 text-hd-primary hover:bg-hd-surface-muted dark:bg-hd-surface-muted dark:text-hd-text-primary flex h-9 w-9 items-center justify-center border shadow-xs transition-all lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
@@ -158,24 +161,24 @@ export function PublicHeader() {
       </div>
 
       {mobileMenuOpen && (
-        <nav className="border-t border-slate-200/70 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-xl lg:hidden dark:border-slate-800 dark:bg-[#0b131e]/95">
-          <div className="mx-auto flex max-w-7xl flex-col gap-1 text-sm font-semibold">
+        <nav className="border-hd-border bg-hd-surface/95 dark:bg-hd-background/95 border-t px-4 py-3 shadow-lg backdrop-blur-xl lg:hidden">
+          <div className="text-hd-small mx-auto flex max-w-7xl flex-col gap-1 font-semibold">
             {[
-              ["/", "Home"],
-              ["/about", "About"],
-              ["/services", "For Care Teams"],
-              ["/mobile-app", "Mobile App"],
-              ["/contact", "Contact"],
+              ["/", t("marketing.home")],
+              ["/about", t("marketing.about")],
+              ["/services", t("marketing.forTeams")],
+              ["/mobile-app", t("marketing.app")],
+              ["/contact", t("marketing.contact")],
             ].map(([href, label]) => (
               <Link
                 key={href}
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
                 aria-current={isActive(href) ? "page" : undefined}
-                className={`rounded-xl px-4 py-2.5 transition-colors ${
+                className={`rounded-hd-large px-4 py-2.5 transition-colors ${
                   isActive(href)
-                    ? "bg-[#e2f5f1] text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]"
-                    : "text-[#434750] hover:bg-slate-100 dark:text-[#CBD5E1] dark:hover:bg-slate-800"
+                    ? "bg-hd-success-background text-hd-secondary dark:bg-hd-success-background dark:text-hd-secondary"
+                    : "text-hd-text-secondary hover:bg-hd-surface-muted dark:text-hd-text-secondary dark:hover:bg-hd-surface-muted"
                 }`}
               >
                 {label}
@@ -186,30 +189,30 @@ export function PublicHeader() {
                 <Link
                   href={`/${activeRole}`}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl bg-[#e2f5f1] px-4 py-3 font-bold text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]"
+                  className="rounded-hd-large bg-hd-success-background text-hd-secondary px-4 py-3 font-bold"
                 >
                   {dashboardLabel}
                 </Link>
                 <button
                   type="button"
                   onClick={() => setLogoutModalOpen(true)}
-                  className="flex items-center gap-2 rounded-xl px-4 py-3 text-start font-bold text-[#BA1A1A] hover:bg-[rgba(186,26,26,0.06)]"
+                  className="rounded-hd-large text-hd-danger hover:bg-hd-danger-background flex items-center gap-2 px-4 py-3 text-start font-bold"
                 >
                   <LogOut className="h-4 w-4" />
-                  Sign Out
+                  {t("workspace.signOut")}
                 </button>
               </>
             ) : (
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className={`rounded-xl px-4 py-3 transition-colors ${
+                className={`rounded-hd-large px-4 py-3 transition-colors ${
                   isActive("/login")
-                    ? "bg-[#e2f5f1] text-[#006b5f] dark:bg-[#123b3b] dark:text-[#0ED2B0]"
-                    : "text-[#434750] hover:bg-slate-100 dark:text-[#CBD5E1] dark:hover:bg-slate-800"
+                    ? "bg-hd-success-background text-hd-secondary dark:bg-hd-success-background dark:text-hd-secondary"
+                    : "text-hd-text-secondary hover:bg-hd-surface-muted dark:text-hd-text-secondary dark:hover:bg-hd-surface-muted"
                 }`}
               >
-                Sign in
+                {t("marketing.signIn")}
               </Link>
             )}
           </div>
@@ -220,7 +223,6 @@ export function PublicHeader() {
         open={logoutModalOpen}
         onOpenChange={setLogoutModalOpen}
         onConfirm={handleSignOut}
-        roleName={dashboardLabel}
       />
     </header>
   );

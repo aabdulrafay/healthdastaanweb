@@ -1,4 +1,12 @@
 "use client";
+import { FormField, OtpInput, PasswordField } from "@/components/ui/auth-fields";
+import { Input } from "@/components/ui/input";
+
+import { maskContactNumber } from "@/lib/display-formats";
+import { PageHeader } from "@/components/ui/states";
+import { Button } from "@/components/ui/button";
+
+import { useTranslations } from "next-intl";
 
 import { loginIdentifier, otpCode, strongPassword } from "./field-rules";
 
@@ -7,22 +15,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Lock,
-  Mail,
-  RefreshCw,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Mail, RefreshCw } from "lucide-react";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { useAlert } from "@/components/ui/alert-system";
 import { authService } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
@@ -54,6 +50,7 @@ export function ForgotPasswordForm({
   initialIdentifier = "",
   initialUserId = "",
 }: ForgotPasswordFormProps) {
+  const copy = useTranslations("authCopy");
   const router = useRouter();
   const searchParams = useSearchParams();
   const alert = useAlert();
@@ -87,11 +84,10 @@ export function ForgotPasswordForm({
   });
 
   const [error, setError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Form 1: Request Code
   const requestForm = useForm<RequestFormData>({
+    mode: "onBlur",
     resolver: zodResolver(requestSchema),
     defaultValues: {
       identifier: identifier || "",
@@ -100,6 +96,7 @@ export function ForgotPasswordForm({
 
   // Form 2: OTP + New Password
   const resetForm = useForm<ResetFormData>({
+    mode: "onBlur",
     resolver: zodResolver(resetSchema),
     defaultValues: {
       code: "",
@@ -125,20 +122,17 @@ export function ForgotPasswordForm({
         }
       }
 
-      alert.success(
-        "Reset Code Sent",
-        "If the account is eligible, a recovery code will arrive through its verified contact."
-      );
+      alert.success(copy("recoverySent"), copy("recoverySentDetail"));
 
       // Seamlessly transition to Step 2 (OTP & New Password)
       setStep("reset");
     } catch (requestError) {
       const errorMsg = getUserFacingErrorMessage(
         requestError,
-        "Password recovery request could not be processed. Please check your credentials."
+        copy("recoveryFailedDetail")
       );
       setError(errorMsg);
-      alert.error("Recovery Request Failed", errorMsg);
+      alert.error(copy("recoveryFailed"), errorMsg);
     }
   };
 
@@ -156,17 +150,11 @@ export function ForgotPasswordForm({
         if (response.userId) {
           setUserId(response.userId);
         }
-        alert.info(
-          "Code Resent",
-          "If the account is eligible, a new code will arrive through its verified contact."
-        );
+        alert.info(copy("resent"), copy("resentDetail"));
       } catch (err) {
-        const msg = getUserFacingErrorMessage(
-          err,
-          "Could not resend recovery code. Please try again in a few moments."
-        );
+        const msg = getUserFacingErrorMessage(err, copy("resendFailedDetail"));
         setError(msg);
-        alert.error("Resend Failed", msg);
+        alert.error(copy("resendFailed"), msg);
       }
     });
   };
@@ -190,19 +178,16 @@ export function ForgotPasswordForm({
         window.sessionStorage.removeItem("hd_password_reset_userId");
       }
 
-      alert.success(
-        "Password Updated",
-        "Your password has been reset successfully. Please sign in."
-      );
+      alert.success(copy("passwordUpdated"), copy("passwordUpdatedDetail"));
 
       setStep("complete");
     } catch (resetError) {
       const errorMsg = getUserFacingErrorMessage(
         resetError,
-        "Your password could not be updated. The 6-digit code may be invalid or expired."
+        copy("passwordUpdateFailed")
       );
       setError(errorMsg);
-      alert.error("Reset Failed", errorMsg);
+      alert.error(copy("resetFailed"), errorMsg);
     }
   };
 
@@ -212,40 +197,42 @@ export function ForgotPasswordForm({
       {step === "request" && (
         <form
           onSubmit={requestForm.handleSubmit(onRequestSubmit)}
-          className="shadow-clinical-2 space-y-5 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]"
+          className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-5 border p-6 sm:p-8"
           noValidate
         >
           <div className="text-center">
             <BrandEmblem size={52} className="mx-auto mb-2" />
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Forgot your password?
-            </h1>
-            <p className="mt-1 text-xs text-[#434750] dark:text-[#94A3B8]">
-              Enter your registered email or phone number to receive a 6-digit password
-              recovery code.
+            <PageHeader title={copy("forgotTitle")} size="compact" />
+            <p className="text-hd-caption text-hd-text-secondary mt-1">
+              {copy("forgotDescription")}
             </p>
           </div>
 
           {error && (
             <Alert variant="destructive">
-              <AlertDescription className="text-xs">{error}</AlertDescription>
+              <AlertDescription className="text-hd-caption">{error}</AlertDescription>
             </Alert>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="forgot-identifier">Registered Email or Phone</Label>
-            <Input
+            <FormField
               id="forgot-identifier"
-              type="text"
-              autoComplete="username"
-              placeholder="you@clinic.com or +923001234567"
-              {...requestForm.register("identifier")}
-            />
-            {requestForm.formState.errors.identifier && (
-              <p className="text-xs text-[#BA1A1A]">
-                {requestForm.formState.errors.identifier.message}
-              </p>
-            )}
+              label={copy("registeredContact")}
+              required
+              hint={copy("recoveryHint")}
+              error={
+                requestForm.formState.errors.identifier
+                  ? copy("identifierInvalid")
+                  : undefined
+              }
+            >
+              <Input
+                id="forgot-identifier"
+                type="text"
+                autoComplete="username"
+                {...requestForm.register("identifier")}
+              />
+            </FormField>
           </div>
 
           <Button
@@ -254,25 +241,27 @@ export function ForgotPasswordForm({
             className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
           >
             <Mail className="h-4 w-4" />
-            {requestForm.formState.isSubmitting
-              ? "Dispatching Code..."
-              : "Send Password Reset Code"}
+            {requestForm.formState.isSubmitting ? copy("dispatch") : copy("sendCode")}
           </Button>
 
-          <div className="flex justify-between pt-1 text-xs font-semibold text-[#006b5f]">
-            <Link href="/login" className="hover:underline">
-              &larr; Back to Sign In
+          <div className="text-hd-caption text-hd-secondary flex flex-wrap justify-between gap-2 pt-1 font-semibold">
+            <Link
+              href="/login"
+              className="min-h-hd-target inline-flex items-center hover:underline"
+            >
+              {copy("backToSignIn")}
             </Link>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={() => {
                 setError(null);
                 setStep("reset");
               }}
-              className="hover:underline"
+              className="min-h-hd-target inline-flex items-center hover:underline"
             >
-              Already have a code?
-            </button>
+              {copy("alreadyCode")}
+            </Button>
           </div>
         </form>
       )}
@@ -281,126 +270,109 @@ export function ForgotPasswordForm({
       {step === "reset" && (
         <form
           onSubmit={resetForm.handleSubmit(onResetSubmit)}
-          className="shadow-clinical-2 space-y-5 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]"
+          className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-5 border p-6 sm:p-8"
           noValidate
         >
           <div className="text-center">
             <BrandEmblem size={52} className="mx-auto mb-2" />
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Reset Your Password
-            </h1>
-            <p className="mt-1 text-xs text-[#434750] dark:text-[#94A3B8]">
-              Enter the 6-digit code sent to your contact along with your new password.
+            <PageHeader title={copy("resetTitle")} size="compact" />
+            <p className="text-hd-caption text-hd-text-secondary mt-1">
+              {copy("resetDescription")}
             </p>
           </div>
 
           {identifier && (
-            <div className="flex items-center justify-between rounded-xl bg-[#edfbf8] p-3 text-xs text-[#006b5f] dark:bg-[#002654]/40 dark:text-[#0ED2B0]">
+            <div className="rounded-hd-large bg-hd-success-background text-hd-caption text-hd-secondary dark:bg-hd-primary/40 flex items-center justify-between p-3">
               <div className="flex items-center gap-2 overflow-hidden">
-                <Mail className="h-4 w-4 shrink-0 text-[#00A896]" />
+                <Mail className="text-hd-secondary h-4 w-4 shrink-0" />
                 <span className="truncate">
-                  Code sent to: <strong>{identifier}</strong>
+                  {copy("codeSent")} <bdi dir="ltr">{maskContactNumber(identifier)}</bdi>
                 </span>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={() => {
                   setError(null);
                   setStep("request");
                 }}
-                className="ml-2 shrink-0 font-bold underline hover:text-[#00875A]"
+                className="hover:text-hd-success ms-2 shrink-0 font-bold underline"
               >
-                Change
-              </button>
+                {copy("change")}
+              </Button>
             </div>
           )}
 
           {error && (
             <Alert variant="destructive">
-              <AlertDescription className="text-xs">{error}</AlertDescription>
+              <AlertDescription className="text-hd-caption">{error}</AlertDescription>
             </Alert>
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="reset-code">6-Digit Recovery Code (OTP)</Label>
-            <Input
+            <FormField
               id="reset-code"
-              inputMode="numeric"
-              maxLength={6}
-              placeholder="123456"
-              autoFocus
-              className="text-center font-mono text-base font-bold tracking-widest"
-              {...resetForm.register("code")}
-            />
-            {resetForm.formState.errors.code && (
-              <p className="text-xs text-[#BA1A1A]">
-                {resetForm.formState.errors.code.message}
-              </p>
-            )}
+              label={copy("recoveryOtp")}
+              required
+              error={resetForm.formState.errors.code ? copy("validateOtp") : undefined}
+            >
+              <OtpInput
+                id="reset-code"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                autoFocus
+                className="text-hd-body text-center font-mono font-bold tracking-widest"
+                {...resetForm.register("code")}
+              />
+            </FormField>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="reset-new-password">New Password</Label>
-            <div className="relative">
-              <Input
+            <FormField
+              id="reset-new-password"
+              label={copy("newPassword")}
+              required
+              hint={copy("passwordFullHint")}
+              error={
+                resetForm.formState.errors.newPassword
+                  ? copy("validatePassword")
+                  : undefined
+              }
+            >
+              <PasswordField
                 id="reset-new-password"
-                type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Minimum 8 characters"
-                className="pr-10"
+
                 {...resetForm.register("newPassword")}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {resetForm.formState.errors.newPassword && (
-              <p className="text-xs text-[#BA1A1A]">
-                {resetForm.formState.errors.newPassword.message}
-              </p>
-            )}
+            </FormField>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="reset-confirm-password">Confirm New Password</Label>
-            <div className="relative">
-              <Input
+            <FormField
+              id="reset-confirm-password"
+              label={copy("confirmPassword")}
+              required
+              error={
+                resetForm.formState.errors.confirmPassword
+                  ? copy(
+                      resetForm.formState.errors.confirmPassword.message ===
+                        "Passwords do not match"
+                        ? "passwordMismatch"
+                        : "passwordConfirm"
+                    )
+                  : undefined
+              }
+            >
+              <PasswordField
                 id="reset-confirm-password"
-                type={showConfirmPassword ? "text" : "password"}
                 autoComplete="new-password"
-                placeholder="Re-enter your new password"
-                className="pr-10"
+                showLabel={copy("showConfirm")}
+                hideLabel={copy("hideConfirm")}
                 {...resetForm.register("confirmPassword")}
               />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword((prev) => !prev)}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                aria-label={
-                  showConfirmPassword ? "Hide confirm password" : "Show confirm password"
-                }
-              >
-                {showConfirmPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {resetForm.formState.errors.confirmPassword && (
-              <p className="text-xs text-[#BA1A1A]">
-                {resetForm.formState.errors.confirmPassword.message}
-              </p>
-            )}
+            </FormField>
           </div>
 
           <Button
@@ -410,59 +382,62 @@ export function ForgotPasswordForm({
           >
             <Lock className="h-4 w-4" />
             {resetForm.formState.isSubmitting
-              ? "Updating Password..."
-              : "Set New Password"}
+              ? copy("updatingPassword")
+              : copy("setPassword")}
           </Button>
 
-          <div className="flex items-center justify-between pt-1 text-xs font-semibold text-[#006b5f]">
-            <Link href="/login" className="hover:underline">
-              &larr; Back to Sign In
+          <div className="text-hd-caption text-hd-secondary flex items-center justify-between pt-1 font-semibold">
+            <Link
+              href="/login"
+              className="min-h-hd-target inline-flex items-center hover:underline"
+            >
+              {copy("backToSignIn")}
             </Link>
-            <button
+            <Button
               type="button"
+              variant="ghost"
               disabled={isResending}
               onClick={handleResendCode}
               className="inline-flex items-center gap-1 hover:underline disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isResending ? "animate-spin" : ""}`} />
-              {isResending ? "Resending..." : "Resend code"}
-            </button>
+              {isResending ? copy("resending") : copy("resend")}
+            </Button>
           </div>
         </form>
       )}
 
       {/* STEP 3: Complete Success State */}
       {step === "complete" && (
-        <div className="shadow-clinical-2 space-y-5 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 text-center sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#edfbf8] dark:bg-[#002654]/40">
-            <CheckCircle2 className="h-10 w-10 text-[#00A896]" />
+        <div className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-5 border p-6 text-center sm:p-8">
+          <div className="rounded-hd-pill bg-hd-success-background dark:bg-hd-primary/40 mx-auto flex h-16 w-16 items-center justify-center">
+            <CheckCircle2 className="text-hd-secondary h-10 w-10" />
           </div>
 
-          <h2 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-            Password Reset Complete
-          </h2>
+          <PageHeader title={copy("resetComplete")} size="compact" />
 
-          <p className="text-xs text-[#434750] dark:text-[#94A3B8]">
-            Your password has been successfully updated. All active sessions have been
-            secured, and you can now sign in with your new credentials.
+          <p className="text-hd-caption text-hd-text-secondary">
+            {copy("resetCompleteDetail")}
           </p>
 
           <Button
             type="button"
+            variant="ghost"
             onClick={() => router.push("/login")}
             className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
           >
-            Sign In with New Password <ArrowRight className="h-4 w-4" />
+            {copy("signInNew")}{" "}
+            <ArrowRight aria-hidden="true" className="h-4 w-4 rtl:rotate-180" />
           </Button>
         </div>
       )}
 
       <Link
         href="/"
-        className="mt-5 flex items-center justify-center gap-1 text-xs font-semibold text-[#006b5f] hover:underline"
+        className="text-hd-caption text-hd-secondary mt-5 flex items-center justify-center gap-1 font-semibold hover:underline min-h-hd-target"
       >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to home
+        <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
+        {copy("home")}
       </Link>
     </div>
   );

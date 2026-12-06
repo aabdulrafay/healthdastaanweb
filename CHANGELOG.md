@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-06
+> Status: Current | Last updated: 2026-12-07
 
 # Web changelog
 
@@ -22,3 +22,12 @@
 - Added contract-driven organization verification and scoped practitioner onboarding with evidence actions.
 - Added semantic web tokens and bilingual API error mapping.
 - Replaced simulated dashboard and contact results with real figures or planned states.
+
+## 2026-12-07
+
+- Applied the shared light and dark palette to public, authentication and portal routes. Bundled Plus Jakarta Sans and Noto Nastaliq Urdu and aligned the portal navigation with the shared sidebar pattern.
+- Localized common navigation and form copy, added shared retry and feedback states, and standardized consent expiry and service check formats.
+- Removed invented service uptime values. Added a required confirmation reason for credential deletion and API-client revocation.
+- Added bilingual light and dark Playwright screenshots and axe checks using synthetic data and the existing role guards.
+
+- Finished U3 form hint and error associations, numeric identifier masking, portal display labels, keyboard dialog handling and additional bilingual 360 px route verification.

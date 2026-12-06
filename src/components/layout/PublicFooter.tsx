@@ -1,8 +1,10 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
-import { ShieldCheck, Mail } from "lucide-react";
+import { Mail } from "lucide-react";
 
 export function PublicFooter() {
+  const t = useTranslations();
   const socialChannels = [
     {
       name: "LinkedIn",
@@ -52,7 +54,7 @@ export function PublicFooter() {
   ];
 
   return (
-    <footer className="border-t border-slate-200/70 bg-[#FAFBFD] transition-colors duration-300 dark:border-slate-800/80 dark:bg-[#070D14]">
+    <footer className="border-hd-border bg-hd-background border-t transition-colors duration-300">
       {/* Main Grid Content */}
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
@@ -61,62 +63,72 @@ export function PublicFooter() {
             <Link href="/" className="inline-flex items-center gap-2.5">
               <BrandEmblem size={34} />
               <div className="flex flex-col">
-                <span className="text-lg font-extrabold tracking-tight text-[#002654] dark:text-white">
+                <span className="text-hd-h3 text-hd-primary dark:text-hd-text-primary font-extrabold tracking-tight">
                   HealthDastaan
                 </span>
-                <span className="text-[9px] font-bold tracking-[0.14em] text-[#00A896] uppercase">
-                  Connected Care Infrastructure
+                <span className="text-hd-caption text-hd-secondary font-bold tracking-[0.14em] uppercase">
+                  {t("marketing.brandTag")}
                 </span>
               </div>
             </Link>
 
-            <p className="max-w-sm text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
-              A trusted clinical workspace connecting healthcare professionals, licensed
-              clinics, and hospitals to deliver secure, consent-driven health journeys.
+            <p className="text-hd-caption text-hd-text-secondary max-w-sm leading-relaxed">
+              {t("marketing.footerDetail")}
             </p>
 
             {/* Operational Status Pill */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-50/70 px-3 py-1 text-[11px] font-bold text-[#00875A] shadow-2xs dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-[#10B981]">
+            <div className="rounded-hd-pill border-hd-border bg-hd-success-background text-hd-caption text-hd-success inline-flex items-center gap-2 border px-3 py-1 font-bold shadow-2xs">
               <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                <span className="rounded-hd-pill bg-hd-success-background absolute inline-flex h-full w-full animate-ping opacity-75" />
+                <span className="rounded-hd-pill bg-hd-success-background relative inline-flex h-2 w-2" />
               </span>
-              <span>Clinical Network Operational</span>
             </div>
           </div>
 
           {/* Nav Links Column 1: Platform */}
           <div className="space-y-4 lg:col-span-2">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#002654] uppercase dark:text-white">
-              Platform
+            <p className="text-hd-caption text-hd-primary dark:text-hd-text-primary font-bold tracking-[0.14em] uppercase">
+              {t("marketing.platform")}
             </p>
-            <ul className="space-y-2.5 text-xs text-[#434750] dark:text-[#CBD5E1]">
+            <ul className="text-hd-caption text-hd-text-secondary space-y-2.5">
               <li>
-                <Link href="/" className="transition-colors hover:text-[#00A896]">
-                  Home
+                <Link
+                  href="/"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.home")}
                 </Link>
               </li>
               <li>
-                <Link href="/about" className="transition-colors hover:text-[#00A896]">
-                  About HealthDastaan
+                <Link
+                  href="/about"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.aboutBrand")}
                 </Link>
               </li>
               <li>
-                <Link href="/services" className="transition-colors hover:text-[#00A896]">
-                  For Care Teams
+                <Link
+                  href="/services"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.forTeams")}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/mobile-app"
-                  className="transition-colors hover:text-[#00A896]"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
                 >
-                  Mobile Application
+                  {t("marketing.mobileLong")}
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="transition-colors hover:text-[#00A896]">
-                  Contact Care Desk
+                <Link
+                  href="/contact"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.desk")}
                 </Link>
               </li>
             </ul>
@@ -124,36 +136,48 @@ export function PublicFooter() {
 
           {/* Nav Links Column 2: Workspaces */}
           <div className="space-y-4 lg:col-span-3">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#002654] uppercase dark:text-white">
-              Workspaces
+            <p className="text-hd-caption text-hd-primary dark:text-hd-text-primary font-bold tracking-[0.14em] uppercase">
+              {t("marketing.workspaces")}
             </p>
-            <ul className="space-y-2.5 text-xs text-[#434750] dark:text-[#CBD5E1]">
+            <ul className="text-hd-caption text-hd-text-secondary space-y-2.5">
               <li>
-                <Link href="/doctor" className="transition-colors hover:text-[#00A896]">
-                  Doctor & Clinician Portal
+                <Link
+                  href="/doctor"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.clinicianPortal")}
                 </Link>
               </li>
               <li>
-                <Link href="/org" className="transition-colors hover:text-[#00A896]">
-                  Hospital & Facility Admin
+                <Link
+                  href="/org"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.facilityPortal")}
                 </Link>
               </li>
               <li>
-                <Link href="/signup" className="transition-colors hover:text-[#00A896]">
-                  Clinician Registration
+                <Link
+                  href="/signup"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.clinicianRegistration")}
                 </Link>
               </li>
               <li>
                 <Link
                   href="/organization/register"
-                  className="transition-colors hover:text-[#00A896]"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
                 >
-                  Register a Facility
+                  {t("marketing.register")}
                 </Link>
               </li>
               <li>
-                <Link href="/login" className="transition-colors hover:text-[#00A896]">
-                  Sign In to Workspace
+                <Link
+                  href="/login"
+                  className="min-h-hd-target hover:text-hd-secondary inline-flex items-center transition-colors"
+                >
+                  {t("marketing.workspaceSignIn")}
                 </Link>
               </li>
             </ul>
@@ -161,18 +185,15 @@ export function PublicFooter() {
 
           {/* Connect & Follow Column */}
           <div className="space-y-4 lg:col-span-3">
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#002654] uppercase dark:text-white">
-              Connect & Support
+            <p className="text-hd-caption text-hd-primary dark:text-hd-text-primary font-bold tracking-[0.14em] uppercase">
+              {t("marketing.connectSupport")}
             </p>
 
-            <div className="space-y-2 text-xs text-[#434750] dark:text-[#94A3B8]">
-              <p className="leading-relaxed">
-                Dedicated clinical support for registered practitioners and facility
-                teams.
-              </p>
+            <div className="text-hd-caption text-hd-text-secondary space-y-2">
+              <p className="leading-relaxed">{t("marketing.supportDetail")}</p>
               <a
                 href="mailto:support@healthdastaan.com"
-                className="inline-flex items-center gap-1.5 font-bold text-[#006b5f] hover:text-[#00A896] dark:text-[#0ED2B0]"
+                className="min-h-hd-target text-hd-secondary hover:text-hd-secondary inline-flex items-center gap-1.5 font-bold"
               >
                 <Mail className="h-3.5 w-3.5" />
                 <span>support@healthdastaan.com</span>
@@ -181,19 +202,19 @@ export function PublicFooter() {
 
             {/* Social Icon Buttons */}
             <div className="pt-2">
-              <p className="mb-2.5 text-[10px] font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
-                Official Channels
+              <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mb-2.5 font-bold tracking-wider uppercase">
+                {t("marketing.channels")}
               </p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {socialChannels.map((item) => (
                   <a
                     key={item.name}
                     href={item.href}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`Follow HealthDastaan on ${item.name}`}
+                    aria-label={t("marketing.followChannel", { channel: item.name })}
                     title={item.name}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-[#002654] shadow-2xs transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:border-[#00A896] hover:bg-[#edf4ff] hover:text-[#00A896] hover:shadow-xs dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-[#00A896] dark:hover:bg-slate-800 dark:hover:text-[#0ED2B0]"
+                    className="min-h-hd-target rounded-hd-pill border-hd-border bg-hd-surface text-hd-primary hover:border-hd-secondary hover:bg-hd-surface-muted hover:text-hd-secondary dark:bg-hd-surface-muted dark:text-hd-text-secondary min-w-hd-target inline-flex items-center justify-center border shadow-2xs transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:shadow-xs"
                   >
                     {item.icon}
                   </a>
@@ -204,19 +225,18 @@ export function PublicFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-14 flex flex-col gap-4 border-t border-slate-200/70 pt-6 text-xs text-[#737781] sm:flex-row sm:items-center sm:justify-between dark:border-slate-800/80 dark:text-[#94A3B8]">
+        <div className="border-hd-border text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mt-14 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <span>© 2026 HealthDastaan. All rights reserved.</span>
-            <span className="hidden text-slate-300 sm:inline dark:text-slate-700">•</span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006b5f] dark:text-[#0ED2B0]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Institutional Privacy & Consent Governance</span>
+            <span>{t("marketing.copyright")}</span>
+            <span className="text-hd-text-secondary hidden sm:inline">•</span>
+            <span className="text-hd-caption text-hd-secondary inline-flex items-center gap-1 font-semibold">
+              <span>{t("marketing.privacyGovernance")}</span>
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="rounded-full border border-slate-200/80 bg-white px-3 py-1 text-[11px] font-semibold text-[#434750] shadow-2xs dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
-              Pakistan • English
+            <span className="rounded-hd-pill border-hd-border bg-hd-surface text-hd-caption text-hd-text-secondary dark:bg-hd-surface-muted border px-3 py-1 font-semibold shadow-2xs">
+              {t("marketing.country")}
             </span>
           </div>
         </div>
