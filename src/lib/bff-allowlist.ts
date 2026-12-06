@@ -7,6 +7,7 @@ export interface AllowlistRule {
   methods: ReadonlyArray<"GET" | "POST" | "PUT" | "PATCH" | "DELETE">;
   pattern: RegExp;
   requiresAuth: boolean;
+  application?: true;
 }
 
 /**
@@ -29,6 +30,25 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
 
   // Practitioner profile (UC-03)
   { methods: ["GET", "PATCH"], pattern: /^\/v1\/practitioners\/me$/, requiresAuth: true },
+
+  {
+    methods: ["GET"],
+    pattern: /^\/v1\/practitioners\/me\/application$/,
+    requiresAuth: true,
+    application: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: /^\/v1\/practitioners\/me\/(?:credentials|application\/resubmit)$/,
+    requiresAuth: true,
+    application: true,
+  },
+  {
+    methods: ["DELETE"],
+    pattern: new RegExp("^/v1/practitioners/me/credentials/" + UUID_PATTERN + "$", "i"),
+    requiresAuth: true,
+    application: true,
+  },
 
   // Organization onboarding & API clients (UC-M8)
   { methods: ["POST"], pattern: /^\/v1\/organizations\/register$/, requiresAuth: false },
@@ -90,7 +110,9 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
 export function matchAllowlistedRoute(
   rawSegments: string[],
   method: string
-): { allowed: true; normalizedPath: string; requiresAuth: boolean } | { allowed: false } {
+):
+  | { allowed: true; normalizedPath: string; requiresAuth: boolean; application?: true }
+  | { allowed: false } {
   const upperMethod = method.toUpperCase() as AllowlistRule["methods"][number];
 
   for (const seg of rawSegments) {
@@ -117,6 +139,7 @@ export function matchAllowlistedRoute(
         allowed: true,
         normalizedPath,
         requiresAuth: rule.requiresAuth,
+        ...(rule.application ? { application: rule.application } : {}),
       };
     }
   }

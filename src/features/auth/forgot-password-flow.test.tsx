@@ -57,7 +57,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Enter a valid email address or phone number/i)
+        screen.getByText(/Enter a valid email, phone or CNIC/i)
       ).toBeInTheDocument();
     });
   });
@@ -211,7 +211,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
     });
   });
 
-  it("displays error message if resetPassword rejects with invalid OTP code", async () => {
+  it("displays a safe error when resetPassword rejects", async () => {
     vi.spyOn(authService, "forgotPassword").mockResolvedValueOnce({
       message: "Code sent",
       userId: "u-1",
@@ -236,17 +236,19 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
       target: { value: "000000" },
     });
     fireEvent.change(screen.getByLabelText(/^New Password$/i), {
-      target: { value: "NewSecurePassword123" },
+      target: { value: "NewSecurePassword123!" },
     });
     fireEvent.change(screen.getByLabelText(/Confirm New Password/i), {
-      target: { value: "NewSecurePassword123" },
+      target: { value: "NewSecurePassword123!" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Set New Password/i }));
 
     await waitFor(() => {
       expect(
-        screen.getByText(/Verification code is invalid or has expired/i)
+        screen.getByText(
+          /Your password could not be updated/i
+        )
       ).toBeInTheDocument();
     });
   });

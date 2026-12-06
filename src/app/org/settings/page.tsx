@@ -27,7 +27,7 @@ export default function OrganizationSettingsPage() {
         <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
           Facility Settings
         </h1>
-        <Badge variant="outline">Coming Soon</Badge>
+        <Badge variant="outline">Planned</Badge>
       </div>
 
       <Card>
@@ -60,11 +60,7 @@ export default function OrganizationSettingsPage() {
 
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-dashed p-3 text-xs text-[#434750]">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span>
-              Coming soon: Organization profile editing will be enabled when{" "}
-              <code className="font-mono">PATCH /v1/organizations/me</code> is available
-              on the backend.
-            </span>
+            <span>Profile editing is planned - not available yet.</span>
           </div>
         </CardContent>
       </Card>

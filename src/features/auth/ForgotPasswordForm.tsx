@@ -1,5 +1,7 @@
 "use client";
 
+import { loginIdentifier, otpCode, strongPassword } from "./field-rules";
+
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,28 +27,12 @@ import { useAlert } from "@/components/ui/alert-system";
 import { authService } from "./auth-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 
-const requestSchema = z.object({
-  identifier: z
-    .string()
-    .trim()
-    .min(3, "Please enter your registered email or phone number")
-    .refine((val) => {
-      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-      const isPhone = /^\+?[0-9\-\s()]{7,20}$/.test(val);
-      return isEmail || isPhone;
-    }, "Enter a valid email address or phone number (e.g. +923001234567)"),
-});
+const requestSchema = z.object({ identifier: loginIdentifier });
 
 const resetSchema = z
   .object({
-    code: z
-      .string()
-      .trim()
-      .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
-    newPassword: z
-      .string()
-      .min(8, "New password must be at least 8 characters long")
-      .max(128, "Password cannot exceed 128 characters"),
+    code: otpCode,
+    newPassword: strongPassword,
     confirmPassword: z.string().min(8, "Confirm your new password"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -141,7 +127,7 @@ export function ForgotPasswordForm({
 
       alert.success(
         "Reset Code Sent",
-        response.message || "A 6-digit recovery code has been sent to your contact."
+        "If the account is eligible, a recovery code will arrive through its verified contact."
       );
 
       // Seamlessly transition to Step 2 (OTP & New Password)
@@ -172,7 +158,7 @@ export function ForgotPasswordForm({
         }
         alert.info(
           "Code Resent",
-          response.message || "A fresh 6-digit recovery code has been sent."
+          "If the account is eligible, a new code will arrive through its verified contact."
         );
       } catch (err) {
         const msg = getUserFacingErrorMessage(
@@ -192,7 +178,7 @@ export function ForgotPasswordForm({
       userId && userId !== "00000000-0000-0000-0000-000000000000" ? userId : undefined;
 
     try {
-      const response = await authService.resetPassword(
+      await authService.resetPassword(
         targetUserId,
         data.code,
         data.newPassword,
@@ -206,7 +192,7 @@ export function ForgotPasswordForm({
 
       alert.success(
         "Password Updated",
-        response.message || "Your password has been reset successfully. Please sign in."
+        "Your password has been reset successfully. Please sign in."
       );
 
       setStep("complete");

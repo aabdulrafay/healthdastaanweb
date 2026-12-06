@@ -1,38 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { otpCode } from "./field-rules";
 import { ArrowRight, CheckCircle2, KeyRound } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { OtpInput } from "@/components/ui/auth-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { authService } from "./auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import { ApiError, apiClient, getUserFacingErrorMessage } from "@/lib/api-client";
 
 const schema = z.object({
   userId: z.string().trim().min(1, "Account ID (UUID) is required"),
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
+  code: otpCode,
   purpose: z.enum(["verify_account", "reset_password"]),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export function OtpVerificationForm() {
+  const hydrated = useHydrated();
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialUserId = searchParams?.get("userId") || "";
+  const initialUserId =
+    searchParams?.get("challengeId") || searchParams?.get("userId") || "";
   const initialPurpose =
     (searchParams?.get("purpose") as "verify_account" | "reset_password") ||
     "verify_account";
 
+  const [registration, setRegistration] = useState<{
+    identifier: string;
+    availableAt: number;
+  }>();
+  const [now, setNow] = useState(0);
+  const [resending, setResending] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    try {
+      const stored = JSON.parse(
+        sessionStorage.getItem("hd_registration_challenge") ?? "null"
+      );
+      if (stored?.id === initialUserId) queueMicrotask(() => setRegistration(stored));
+    } catch {
+      /* Ignore stale local state. */
+    }
+    return () => clearInterval(timer);
+  }, [initialUserId]);
   const [verifiedData, setVerifiedData] = useState<{
     userId: string;
     purpose: "verify_account" | "reset_password";
@@ -58,8 +80,13 @@ export function OtpVerificationForm() {
     setError(null);
     try {
       const response = await authService.verifyOtp(data.userId, data.code, data.purpose);
+      sessionStorage.removeItem("hd_registration_challenge");
+      if (response.application || response.organization) {
+        router.push(response.application ? "/application" : "/organization/pending");
+        return;
+      }
       setVerifiedData({ userId: data.userId, purpose: data.purpose });
-      setMessage(response.message || "Verification successful!");
+      setMessage("Verification successful!");
     } catch (requestError) {
       setError(
         getUserFacingErrorMessage(
@@ -69,6 +96,35 @@ export function OtpVerificationForm() {
       );
     }
   };
+
+  async function resend() {
+    if (!registration || registration.availableAt > Date.now() || resending) return;
+    setError(null);
+    setResending(true);
+    try {
+      const response = await apiClient.post<{ retryAfterSeconds?: number }>(
+        "/v1/auth/resend-otp",
+        { identifier: registration.identifier, purpose: "verify_account" }
+      );
+      setRegistration({
+        ...registration,
+        availableAt: Date.now() + (response.retryAfterSeconds ?? 0) * 1000,
+      });
+    } catch (cause) {
+      const details =
+        cause instanceof ApiError
+          ? (cause.raw as { retryAfterSeconds?: number } | undefined)
+          : undefined;
+      if (details?.retryAfterSeconds)
+        setRegistration({
+          ...registration,
+          availableAt: Date.now() + details.retryAfterSeconds * 1000,
+        });
+      setError(getUserFacingErrorMessage(cause));
+    } finally {
+      setResending(false);
+    }
+  }
 
   return (
     <form
@@ -111,6 +167,16 @@ export function OtpVerificationForm() {
         </Alert>
       )}
 
+      {registration && !verifiedData && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={resending || registration.availableAt > now}
+          onClick={() => void resend()}
+        >
+          Resend verification code
+        </Button>
+      )}
       {error && (
         <Alert variant="destructive">
           <AlertDescription className="text-xs">{error}</AlertDescription>
@@ -131,12 +197,13 @@ export function OtpVerificationForm() {
 
       <div className="space-y-1.5">
         <Label htmlFor="otp-code">6-Digit Verification Code</Label>
-        <Input
+        <OtpInput
           id="otp-code"
           inputMode="numeric"
           maxLength={6}
           placeholder="123456"
           className="text-center font-mono text-base font-bold tracking-widest"
+          autoComplete="one-time-code"
           {...register("code")}
         />
         {errors.code && <p className="text-xs text-[#BA1A1A]">{errors.code.message}</p>}
@@ -169,7 +236,7 @@ export function OtpVerificationForm() {
 
       <Button
         type="submit"
-        disabled={isSubmitting}
+        disabled={!hydrated || isSubmitting}
         className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
       >
         <KeyRound className="h-4 w-4" />
