@@ -169,6 +169,7 @@ describe("Auth Service & Role Resolution", () => {
           identifier: "dr.ali@example.com",
           password: "SecurePassword123!",
           platform: "web",
+          portal: "doctor",
         },
       });
 
@@ -213,23 +214,7 @@ describe("Auth Service & Role Resolution", () => {
     });
 
     it("registers healthcare facility with hospital/clinic schema", async () => {
-      const mockOrgResponse = {
-        organization: {
-          id: "org-99",
-          name: "Quaid-e-Azam Hospital",
-          type_code: "hospital",
-          status: "pending",
-          official_email: "info@qih.com.pk",
-          phone: "+92518449100",
-        },
-        admin: {
-          id: "admin-99",
-          email: "admin@qih.com.pk",
-          full_name: "Dr. Admin",
-          role: "owner",
-        },
-        message: "Organization registered successfully.",
-      };
+      const mockOrgResponse = { challengeId: "org-challenge", retryAfterSeconds: 60 };
 
       vi.mocked(apiClient).mockResolvedValueOnce(mockOrgResponse);
 
@@ -254,8 +239,8 @@ describe("Auth Service & Role Resolution", () => {
           }),
         })
       );
-      expect(result.organization.id).toBe("org-99");
-      expect(result.admin.id).toBe("admin-99");
+      expect(result.challengeId).toBe("org-challenge");
+      expect(result.retryAfterSeconds).toBe(60);
     });
 
     it("detects patient-only accounts on login, refuses web access, and flags isPatientOnly", async () => {
@@ -314,7 +299,8 @@ describe("Auth Service & Role Resolution", () => {
 
     it("verifies 6-digit OTP code with purpose", async () => {
       vi.mocked(apiClient).mockResolvedValueOnce({
-        message: "Account verified successfully",
+        application: true,
+        organization: false,
       });
 
       const result = await authService.verifyOtp("user-123", "654321", "verify_account");
@@ -322,12 +308,12 @@ describe("Auth Service & Role Resolution", () => {
       expect(apiClient).toHaveBeenCalledWith("/v1/auth/verify-otp", {
         method: "POST",
         body: {
-          userId: "user-123",
+          challengeId: "user-123",
           code: "654321",
           purpose: "verify_account",
         },
       });
-      expect(result.message).toBe("Account verified successfully");
+      expect(result.application).toBe(true);
     });
 
     it("sends forgot password request with identifier", async () => {

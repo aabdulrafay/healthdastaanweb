@@ -1,3 +1,4 @@
+import { errorMessage } from "./error-message";
 import { getApiBaseUrl } from "./config";
 import { clearSession, refreshSession } from "@/features/auth/session-store";
 
@@ -48,52 +49,11 @@ export class ApiTransportError extends ApiError {
   }
 }
 
-export function getUserFacingErrorMessage(
-  error: unknown,
-  fallback = "Something went wrong. Please try again."
-): string {
-  if (!(error instanceof ApiError)) {
-    return error instanceof Error && error.message.length < 120
-      ? error.message
-      : fallback;
-  }
-
-  if (error.errorCode === "REQUEST_ABORTED") {
-    return "The request was cancelled.";
-  }
-  if (error.errorCode === "NETWORK_ERROR" || error.statusCode === 0) {
-    return "We could not connect right now. Please try again.";
-  }
-
-  switch (error.statusCode) {
-    case 400:
-      return "Please check your information and try again.";
-    case 401:
-      return "Your sign-in details could not be verified.";
-    case 403:
-      if (
-        error.message &&
-        (error.message.includes("pending verification") ||
-          error.message.includes("locked") ||
-          error.message.includes("suspended") ||
-          error.message.includes("blocked"))
-      ) {
-        return error.message;
-      }
-      return "You do not have permission to do that.";
-    case 404:
-      return "We could not find what you requested.";
-    case 409:
-      return "This information is already in use.";
-    case 422:
-      return "Please check the highlighted information.";
-    case 429:
-      return "Too many attempts. Please wait a moment and try again.";
-    default:
-      return error.statusCode >= 500
-        ? "Our service is having trouble. Please try again shortly."
-        : fallback;
-  }
+export function getUserFacingErrorMessage(error: unknown, fallback?: string): string {
+  const locale = typeof document === "undefined" ? "en" : document.documentElement.lang;
+  return error instanceof ApiError
+    ? errorMessage(error.errorCode, locale)
+    : (fallback ?? errorMessage(null, locale));
 }
 
 /**
@@ -114,14 +74,7 @@ export function normalizeApiError(
         ? errorObj.errorCode
         : `ERR_HTTP_${statusCode}`;
 
-    let message = "An unexpected error occurred";
-    if (typeof errorObj.message === "string") {
-      message = errorObj.message;
-    } else if (Array.isArray(errorObj.message)) {
-      message = errorObj.message.join(", ");
-    } else if (typeof errorObj.error === "string") {
-      message = errorObj.error;
-    }
+    const message = errorMessage(errorCode);
 
     const requestId =
       typeof errorObj.requestId === "string" ? errorObj.requestId : fallbackRequestId;
@@ -138,10 +91,7 @@ export function normalizeApiError(
   return new ApiError({
     statusCode: responseStatus,
     errorCode: `ERR_HTTP_${responseStatus}`,
-    message:
-      typeof data === "string" && data.length > 0
-        ? data
-        : `Request failed with status ${responseStatus}`,
+    message: errorMessage(null),
     requestId: fallbackRequestId,
     raw: data,
   });
@@ -164,7 +114,9 @@ function isAuthEndpoint(endpoint: string): boolean {
   return (
     endpoint.includes("/auth/login") ||
     endpoint.includes("/auth/refresh") ||
-    endpoint.includes("/auth/logout")
+    endpoint.includes("/auth/logout") ||
+    endpoint.startsWith("/v1/practitioners/me/application") ||
+    endpoint.startsWith("/v1/practitioners/me/credentials")
   );
 }
 
@@ -277,7 +229,8 @@ export async function apiClient<T = unknown>(
   const targetUrl = buildTargetUrl(endpoint, baseUrl, params);
 
   const headers = new Headers(customHeaders as HeadersInit);
-  if (!headers.has("Content-Type") && body !== undefined) {
+  const multipart = typeof FormData !== "undefined" && body instanceof FormData;
+  if (!multipart && !headers.has("Content-Type") && body !== undefined) {
     headers.set("Content-Type", "application/json");
   }
   if (!headers.has("Accept")) {
@@ -294,7 +247,7 @@ export async function apiClient<T = unknown>(
       credentials: fetchOptions.credentials ?? "include",
       cache: "no-store",
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: multipart ? body : body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (error) {
     if (error instanceof ApiError) {

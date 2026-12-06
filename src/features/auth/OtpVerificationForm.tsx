@@ -1,38 +1,64 @@
 "use client";
+import { FormField, Select, OtpInput } from "@/components/ui/auth-fields";
+import { Input } from "@/components/ui/input";
 
-import { useState } from "react";
+import { PageHeader } from "@/components/ui/states";
+import { Button } from "@/components/ui/button";
+
+import { useTranslations } from "next-intl";
+
+import { useHydrated } from "@/lib/use-hydrated";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { otpCode } from "./field-rules";
 import { ArrowRight, CheckCircle2, KeyRound } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { authService } from "./auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import { ApiError, apiClient, getUserFacingErrorMessage } from "@/lib/api-client";
 
 const schema = z.object({
   userId: z.string().trim().min(1, "Account ID (UUID) is required"),
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, "Verification code must be exactly 6 digits"),
+  code: otpCode,
   purpose: z.enum(["verify_account", "reset_password"]),
 });
 
 type FormData = z.infer<typeof schema>;
 
 export function OtpVerificationForm() {
+  const copy = useTranslations("authCopy");
+  const hydrated = useHydrated();
+  const router = useRouter();
   const searchParams = useSearchParams();
-  const initialUserId = searchParams?.get("userId") || "";
+  const initialUserId =
+    searchParams?.get("challengeId") || searchParams?.get("userId") || "";
   const initialPurpose =
     (searchParams?.get("purpose") as "verify_account" | "reset_password") ||
     "verify_account";
 
+  const [registration, setRegistration] = useState<{
+    identifier: string;
+    availableAt: number;
+  }>();
+  const [now, setNow] = useState(0);
+  const [resending, setResending] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    try {
+      const stored = JSON.parse(
+        sessionStorage.getItem("hd_registration_challenge") ?? "null"
+      );
+      if (stored?.id === initialUserId) queueMicrotask(() => setRegistration(stored));
+    } catch {
+      /* Ignore stale local state. */
+    }
+    return () => clearInterval(timer);
+  }, [initialUserId]);
   const [verifiedData, setVerifiedData] = useState<{
     userId: string;
     purpose: "verify_account" | "reset_password";
@@ -45,6 +71,7 @@ export function OtpVerificationForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
+    mode: "onBlur",
     resolver: zodResolver(schema),
     defaultValues: {
       userId: initialUserId,
@@ -58,130 +85,182 @@ export function OtpVerificationForm() {
     setError(null);
     try {
       const response = await authService.verifyOtp(data.userId, data.code, data.purpose);
+      sessionStorage.removeItem("hd_registration_challenge");
+      if (response.application || response.organization) {
+        router.push(response.application ? "/application" : "/organization/pending");
+        return;
+      }
       setVerifiedData({ userId: data.userId, purpose: data.purpose });
-      setMessage(response.message || "Verification successful!");
+      setMessage(copy("verified"));
     } catch (requestError) {
-      setError(
-        getUserFacingErrorMessage(
-          requestError,
-          "The verification code could not be verified. It may be expired or invalid."
-        )
-      );
+      setError(getUserFacingErrorMessage(requestError, copy("verifyFailed")));
     }
   };
+
+  async function resend() {
+    if (!registration || registration.availableAt > Date.now() || resending) return;
+    setError(null);
+    setResending(true);
+    try {
+      const response = await apiClient.post<{ retryAfterSeconds?: number }>(
+        "/v1/auth/resend-otp",
+        { identifier: registration.identifier, purpose: "verify_account" }
+      );
+      setRegistration({
+        ...registration,
+        availableAt: Date.now() + (response.retryAfterSeconds ?? 0) * 1000,
+      });
+    } catch (cause) {
+      const details =
+        cause instanceof ApiError
+          ? (cause.raw as { retryAfterSeconds?: number } | undefined)
+          : undefined;
+      if (details?.retryAfterSeconds)
+        setRegistration({
+          ...registration,
+          availableAt: Date.now() + details.retryAfterSeconds * 1000,
+        });
+      setError(getUserFacingErrorMessage(cause));
+    } finally {
+      setResending(false);
+    }
+  }
 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="shadow-clinical-2 w-full max-w-md space-y-5 rounded-3xl border border-[rgba(11,60,120,0.1)] bg-white p-6 sm:p-8 dark:border-[#1E3046] dark:bg-[#111C2A]"
+      className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface w-full max-w-md space-y-5 border p-6 sm:p-8"
       noValidate
     >
       <div className="text-center">
         <BrandEmblem size={52} className="mx-auto mb-2" />
-        <h1 className="text-2xl font-extrabold text-[#002654] dark:text-white">
-          Verify Security Code
-        </h1>
-        <p className="mt-1 text-xs text-[#737781] dark:text-[#94A3B8]">
-          Enter the 6-digit one-time code sent to your registered contact.
+        <PageHeader title={copy("securityCode")} size="compact" />
+        <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mt-1">
+          {copy("enterOtp")}
         </p>
       </div>
 
       {message && (
-        <Alert className="border-[#00A896]/30 bg-[#edfbf8] text-[#006b5f] dark:bg-[#002654]/30 dark:text-[#0ED2B0]">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A896]" />
-          <AlertDescription className="space-y-2 text-xs">
+        <Alert className="border-hd-secondary/30 bg-hd-success-background text-hd-secondary dark:bg-hd-primary/30">
+          <CheckCircle2 className="text-hd-secondary h-4 w-4 shrink-0" />
+          <AlertDescription className="text-hd-caption space-y-2">
             <p className="font-medium">{message}</p>
             {verifiedData && verifiedData.purpose === "verify_account" && (
               <Link
                 href="/login"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
-                Sign In to Your Workspace <ArrowRight className="h-3.5 w-3.5" />
+                {copy("workspaceSignIn")}{" "}
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
               </Link>
             )}
             {verifiedData && verifiedData.purpose === "reset_password" && (
               <Link
                 href={`/reset-password?userId=${encodeURIComponent(verifiedData.userId)}`}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
-                Set New Password <ArrowRight className="h-3.5 w-3.5" />
+                {copy("setPassword")}{" "}
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
               </Link>
             )}
           </AlertDescription>
         </Alert>
       )}
 
+      {registration && !verifiedData && (
+        <Button
+          type="button"
+          variant="outline"
+          disabled={resending || registration.availableAt > now}
+          onClick={() => void resend()}
+        >
+          {registration.availableAt > now
+            ? copy("cooldownResend", {
+                seconds: String(Math.ceil((registration.availableAt - now) / 1000)),
+              })
+            : copy("resendOtp")}
+        </Button>
+      )}
       {error && (
         <Alert variant="destructive">
-          <AlertDescription className="text-xs">{error}</AlertDescription>
+          <AlertDescription className="text-hd-caption">{error}</AlertDescription>
         </Alert>
       )}
 
       <div className="space-y-1.5">
-        <Label htmlFor="otp-user-id">Account User ID</Label>
-        <Input
+        <FormField
           id="otp-user-id"
-          placeholder="UUID from registration (e.g. 92f7b889-...)"
-          {...register("userId")}
-        />
-        {errors.userId && (
-          <p className="text-xs text-[#BA1A1A]">{errors.userId.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="otp-code">6-Digit Verification Code</Label>
-        <Input
-          id="otp-code"
-          inputMode="numeric"
-          maxLength={6}
-          placeholder="123456"
-          className="text-center font-mono text-base font-bold tracking-widest"
-          {...register("code")}
-        />
-        {errors.code && <p className="text-xs text-[#BA1A1A]">{errors.code.message}</p>}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="otp-purpose">Verification Purpose</Label>
-        <select
-          id="otp-purpose"
-          className="h-10 w-full rounded-lg border border-[#c3c6d1] bg-transparent px-3 text-sm text-[#121d27] dark:border-[#1E3046] dark:bg-[#111C2A] dark:text-[#f1f5f9]"
-          {...register("purpose")}
+          label={copy("userId")}
+          required
+          hint={copy("uuidHint")}
+          error={errors.userId ? copy("validateId") : undefined}
         >
-          <option
-            value="verify_account"
-            className="bg-white text-black dark:bg-[#111C2A] dark:text-white"
+          <Input id="otp-user-id" dir="ltr" {...register("userId")} />
+        </FormField>
+      </div>
+
+      <div className="space-y-1.5">
+        <FormField
+          id="otp-code"
+          label={copy("sixDigit")}
+          required
+          error={errors.code ? copy("validateOtp") : undefined}
+        >
+          <OtpInput
+            id="otp-code"
+            inputMode="numeric"
+            maxLength={6}
+            placeholder="123456"
+            className="text-hd-body text-center font-mono font-bold tracking-widest"
+            autoComplete="one-time-code"
+            {...register("code")}
+          />
+        </FormField>
+      </div>
+
+      <div className="space-y-1.5">
+        <FormField
+          id="otp-purpose"
+          label={copy("purpose")}
+          required
+          error={errors.purpose ? copy("validateField") : undefined}
+        >
+          <Select
+            id="otp-purpose"
+            className="rounded-hd-field border-hd-border text-hd-small text-hd-text-primary dark:bg-hd-surface h-10 w-full border bg-transparent px-3"
+            {...register("purpose")}
           >
-            Account Activation (New Registration)
-          </option>
-          <option
-            value="reset_password"
-            className="bg-white text-black dark:bg-[#111C2A] dark:text-white"
-          >
-            Password Reset Verification
-          </option>
-        </select>
-        {errors.purpose && (
-          <p className="text-xs text-[#BA1A1A]">{errors.purpose.message}</p>
-        )}
+            <option value="verify_account" className="bg-hd-surface text-hd-text-primary">
+              {copy("activate")}
+            </option>
+            <option value="reset_password" className="bg-hd-surface text-hd-text-primary">
+              {copy("resetVerification")}
+            </option>
+          </Select>
+        </FormField>
       </div>
 
       <Button
         type="submit"
-        disabled={isSubmitting}
+        disabled={!hydrated || isSubmitting}
         className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
       >
         <KeyRound className="h-4 w-4" />
-        {isSubmitting ? "Verifying Code..." : "Verify Security Code"}
+        {isSubmitting ? copy("verifying") : copy("securityCode")}
       </Button>
 
-      <div className="flex justify-between pt-1 text-xs font-semibold text-[#006b5f]">
-        <Link href="/login" className="hover:underline">
-          &larr; Back to Sign In
+      <div className="text-hd-caption text-hd-secondary flex justify-between pt-1 font-semibold">
+        <Link
+          href="/login"
+          className="min-h-hd-target inline-flex items-center hover:underline"
+        >
+          {copy("backToSignIn")}
         </Link>
-        <Link href="/forgot-password" className="hover:underline">
-          Request new code
+        <Link
+          href="/forgot-password"
+          className="min-h-hd-target inline-flex items-center hover:underline"
+        >
+          {copy("newCode")}
         </Link>
       </div>
     </form>

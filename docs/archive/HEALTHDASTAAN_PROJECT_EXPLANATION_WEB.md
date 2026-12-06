@@ -1,3 +1,5 @@
+> ARCHIVED on 2026-12-05 – replaced by docs/ARCHITECTURE.md. Kept for history; do not use for development.
+
 # HealthDastaan Web — Project Architecture & Codebase Guide
 
 Welcome to **HealthDastaan Web Client**! This document provides a comprehensive explanation of the entire codebase prepared so far by your friend. It explains the project's purpose, architectural decisions, every directory and file, what is currently implemented vs. what is mocked, and step-by-step instructions on how to continue developing.
@@ -109,61 +111,61 @@ Because the full NestJS authentication module is still being connected:
 
 ### Root Configuration & Tooling
 
-- [`.env.example`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/.env.example): Template defining required environment variables (`NEXT_PUBLIC_API_BASE_URL`, `INTERNAL_API_BASE_URL`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NODE_ENV`).
-- [`.env.local`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/.env.local): Local environment configuration file containing active dev variables.
-- [`package.json`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/package.json): Lists all npm scripts (`dev`, `build`, `test`, `typecheck`, `docker:dev`, etc.) and dependencies.
-- [`next.config.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/next.config.ts): Configures Next.js with `output: "standalone"` (for lightweight Docker builds) and wraps it with `next-intl/plugin`.
-- [`tsconfig.json`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/tsconfig.json): TypeScript configuration with path alias `@/*` mapped to `./src/*`.
-- [`Dockerfile`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/Dockerfile): Multi-stage Docker build:
+- [`.env.example`](../../.env.example): Template defining required environment variables (`NEXT_PUBLIC_API_BASE_URL`, `INTERNAL_API_BASE_URL`, `NEXT_PUBLIC_DEFAULT_LOCALE`, `NODE_ENV`).
+- `.env.local`: Local environment configuration file containing active dev variables.
+- [`package.json`](../../package.json): Lists all npm scripts (`dev`, `build`, `test`, `typecheck`, `docker:dev`, etc.) and dependencies.
+- [`next.config.ts`](../../next.config.ts): Configures Next.js with `output: "standalone"` (for lightweight Docker builds) and wraps it with `next-intl/plugin`.
+- [`tsconfig.json`](../../tsconfig.json): TypeScript configuration with path alias `@/*` mapped to `./src/*`.
+- [`Dockerfile`](../../Dockerfile): Multi-stage Docker build:
   1. `deps`: Caches dependencies using `npm ci`.
   2. `builder`: Compiles Next.js standalone output.
   3. `runner`: Ultra-lightweight production image running under non-root user `nextjs`.
-- [`docker-compose.yml`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/docker-compose.yml): Production Docker compose running container on port `3001:3000` connected to `healthdastaan-net` network.
-- [`docker-compose.dev.yml`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/docker-compose.dev.yml): Development override with hot-reloading bind mounts.
-- [`Makefile`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/Makefile): Shortcuts for common commands (`make dev`, `make test`, `make docker-up`).
-- [`vitest.config.mts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/vitest.config.mts): Test runner config for unit tests using jsdom.
-- [`playwright.config.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/playwright.config.ts): End-to-end browser testing config.
-- [`eslint.config.mjs`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/eslint.config.mjs): ESLint 9 configuration with Next.js rules.
-- [`.nvmrc`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/.nvmrc): Specifies Node.js version `22.14.0` (LTS).
+- [`docker-compose.yml`](../../docker-compose.yml): Production Docker compose running container on port `3001:3000` connected to `healthdastaan-net` network.
+- [`docker-compose.dev.yml`](../../docker-compose.dev.yml): Development override with hot-reloading bind mounts.
+- [`Makefile`](../../Makefile): Shortcuts for common commands (`make dev`, `make test`, `make docker-up`).
+- [`vitest.config.mts`](../../vitest.config.mts): Test runner config for unit tests using jsdom.
+- [`playwright.config.ts`](../../playwright.config.ts): End-to-end browser testing config.
+- [`eslint.config.mjs`](../../eslint.config.mjs): ESLint 9 configuration with Next.js rules.
+- [`.nvmrc`](../../.nvmrc): Specifies Node.js version `22.14.0` (LTS).
 
 ---
 
 ### Documentation (`docs/`)
 
-- [`docs/DECISIONS.md`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/docs/DECISIONS.md): Architectural Decision Records (ADRs) explaining why custom UI components were chosen over CLI generators, the dual-URL API system, next-intl RTL setup, role-guards, and Node 22 pinning.
-- [`docs/DEPLOYMENT.md`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/docs/DEPLOYMENT.md): Production deployment guide covering Nginx reverse proxy configuration, SSL certificates, staging setup, and internal Docker networking.
+- [`docs/DECISIONS.md`](../../docs/DECISIONS.md): Architectural Decision Records (ADRs) explaining why custom UI components were chosen over CLI generators, the dual-URL API system, next-intl RTL setup, role-guards, and Node 22 pinning.
+- [`docs/DEPLOYMENT.md`](../../docs/DEPLOYMENT.md): Production deployment guide covering Nginx reverse proxy configuration, SSL certificates, staging setup, and internal Docker networking.
 
 ---
 
 ### Localization Strings (`messages/`)
 
-- [`messages/en.json`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/messages/en.json): All English strings for common elements, landing page, login form, portals, and system status.
-- [`messages/ur.json`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/messages/ur.json): Complete Urdu translation of all keys for RTL testing and native language support.
+- [`messages/en.json`](../../messages/en.json): All English strings for common elements, landing page, login form, portals, and system status.
+- [`messages/ur.json`](../../messages/ur.json): Complete Urdu translation of all keys for RTL testing and native language support.
 
 ---
 
 ### End-to-End & Unit Tests (`e2e/`, `tests/`)
 
-- [`e2e/smoke.spec.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/e2e/smoke.spec.ts): 5 Playwright smoke tests that verify:
+- [`e2e/smoke.spec.ts`](../../e2e/smoke.spec.ts): 5 Playwright smoke tests that verify:
   1. Landing page loads with branding, hero, and login CTA.
   2. `/login` renders form fields and submit button.
   3. Accessing `/doctor` without role cookie redirects to `/unauthorized`.
   4. Accessing `/doctor` with valid cookie displays portal layout.
   5. Switching to Urdu flips HTML `dir` attribute to `rtl`.
-- [`tests/setup.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/tests/setup.ts): Vitest setup file extending `@testing-library/jest-dom` matchers and mocking `next/navigation`.
-- [`tests/preload-zstd.cjs`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/tests/preload-zstd.cjs): Compatibility patch for zstd compression support in test environments.
+- [`tests/setup.ts`](../../tests/setup.ts): Vitest setup file extending `@testing-library/jest-dom` matchers and mocking `next/navigation`.
+- [`tests/preload-zstd.cjs`](../../tests/preload-zstd.cjs): Compatibility patch for zstd compression support in test environments.
 
 ---
 
 ### Source Code Deep Dive (`src/`)
 
-#### [`src/middleware.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/middleware.ts)
+#### [`src/middleware.ts`](../../src/middleware.ts)
 
 - Edge-level middleware executing before requests reach page handlers.
 - Intercepts paths starting with `/doctor`, `/org`, and `/admin`.
 - Checks for the `mock_role` cookie. If the user does not have the required role, redirects to `/unauthorized?required=[role]&current=[role]`.
 
-#### [`src/types/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/types/index.ts)
+#### [`src/types/`](../../src/types/index.ts)
 
 - `index.ts`: Central TypeScript interfaces:
   - `UserRole`: `"doctor" | "org" | "admin"`
@@ -174,16 +176,16 @@ Because the full NestJS authentication module is still being connected:
 
 #### [`src/lib/` (Utilities & Client)](#srclib-utilities--client)
 
-- [`config.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/config.ts): Validates environment variables using Zod. Exports `env` and `getApiBaseUrl()`, switching between internal Docker URL and browser public URL.
-- [`api-client.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/api-client.ts): A robust typed fetch wrapper:
+- [`config.ts`](../../src/lib/config.ts): Validates environment variables using Zod. Exports `env` and `getApiBaseUrl()`, switching between internal Docker URL and browser public URL.
+- [`api-client.ts`](../../src/lib/api-client.ts): A robust typed fetch wrapper:
   - Automatically attaches `X-Request-Id`, `Content-Type: application/json`, and `Accept: application/json`.
   - Normalizes server errors into a custom `ApiError` class with `statusCode`, `errorCode`, and `requestId`.
   - Exports shorthand methods: `apiClient.get()`, `apiClient.post()`, `apiClient.put()`, `apiClient.delete()`.
-- [`api-client.test.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/api-client.test.ts): Unit tests validating header attachment, error normalization, and JSON parsing.
-- [`role-guard.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/role-guard.ts): Exports `assertPortalRole(requiredRole)`. Used in Server Component layouts (`layout.tsx`) as a secondary server-side check alongside the middleware.
-- [`utils.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/lib/utils.ts): Standard `cn(...inputs)` utility combining `clsx` and `tailwind-merge` to resolve conflicting Tailwind classes.
+- [`api-client.test.ts`](../../src/lib/api-client.test.ts): Unit tests validating header attachment, error normalization, and JSON parsing.
+- [`role-guard.ts`](../../src/lib/role-guard.ts): Exports `assertPortalRole(requiredRole)`. Used in Server Component layouts (`layout.tsx`) as a secondary server-side check alongside the middleware.
+- [`utils.ts`](../../src/lib/utils.ts): Standard `cn(...inputs)` utility combining `clsx` and `tailwind-merge` to resolve conflicting Tailwind classes.
 
-#### [`src/i18n/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/i18n/request.ts)
+#### [`src/i18n/`](../../src/i18n/request.ts)
 
 - `request.ts`: Server-side configuration for `next-intl`. Reads the `NEXT_LOCALE` cookie (defaults to `"en"`), loads `messages/en.json` or `messages/ur.json`, and exports `isRtlLocale()` which identifies Urdu as RTL.
 
@@ -191,44 +193,44 @@ Because the full NestJS authentication module is still being connected:
 
 Custom-built, clean, accessible UI components following Shadcn conventions without external bloat:
 
-- [`button.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/button.tsx): Variants (`default`, `secondary`, `outline`, `ghost`, `destructive`, `gradient`, `link`) and sizes (`sm`, `default`, `lg`, `icon`).
-- [`card.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/card.tsx): Card container with clinical telemetry accent borders (`cleared` green, `monitoring` teal, `attention` navy, `critical` red).
-- [`badge.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/badge.tsx): Status pills (`primary`, `secondary`, `outline`, `cleared`, `monitoring`, `attention`, `critical`).
-- [`input.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/input.tsx): Styled accessible input with focus rings and disabled states.
-- [`label.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/label.tsx): Form field label wrapper.
-- [`alert.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/alert.tsx): Callout messages (`default`, `destructive`).
-- [`brand-emblem.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/ui/brand-emblem.tsx): The official SVG emblem logo for HealthDastaan (shield + medical cross + neural pulses).
+- [`button.tsx`](../../src/components/ui/button.tsx): Variants (`default`, `secondary`, `outline`, `ghost`, `destructive`, `gradient`, `link`) and sizes (`sm`, `default`, `lg`, `icon`).
+- [`card.tsx`](../../src/components/ui/card.tsx): Card container with clinical telemetry accent borders (`cleared` green, `monitoring` teal, `attention` navy, `critical` red).
+- [`badge.tsx`](../../src/components/ui/badge.tsx): Status pills (`primary`, `secondary`, `outline`, `cleared`, `monitoring`, `attention`, `critical`).
+- [`input.tsx`](../../src/components/ui/input.tsx): Styled accessible input with focus rings and disabled states.
+- [`label.tsx`](../../src/components/ui/label.tsx): Form field label wrapper.
+- [`alert.tsx`](../../src/components/ui/alert.tsx): Callout messages (`default`, `destructive`).
+- [`brand-emblem.tsx`](../../src/components/ui/brand-emblem.tsx): The official SVG emblem logo for HealthDastaan (shield + medical cross + neural pulses).
 
 #### [`src/components/layout/` & `src/components/landing/`](#srccomponentslayout--srccomponentslanding)
 
-- [`PortalLayout.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/layout/PortalLayout.tsx): The unified master layout for `/doctor`, `/org`, and `/admin`. Includes responsive mobile sidebar, desktop navigation, role indicator badges, user profile dropdown, and sign-out handler.
-- [`LanguageSwitcher.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/layout/LanguageSwitcher.tsx): One-click toggle button between English and Urdu. Sets the `NEXT_LOCALE` cookie and refreshes the page to toggle LTR/RTL layout.
-- [`ClinicalTelemetryPreview.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/components/landing/ClinicalTelemetryPreview.tsx): An interactive, high-fidelity mock widget displayed on the landing page showing live patient telemetry, consent status, and FHIR interoperability records.
+- [`PortalLayout.tsx`](../../src/components/layout/PortalLayout.tsx): The unified master layout for `/doctor`, `/org`, and `/admin`. Includes responsive mobile sidebar, desktop navigation, role indicator badges, user profile dropdown, and sign-out handler.
+- `LanguageSwitcher.tsx`: One-click toggle button between English and Urdu. Sets the `NEXT_LOCALE` cookie and refreshes the page to toggle LTR/RTL layout.
+- [`ClinicalTelemetryPreview.tsx`](../../src/components/landing/ClinicalTelemetryPreview.tsx): An interactive, high-fidelity mock widget displayed on the landing page showing live patient telemetry, consent status, and FHIR interoperability records.
 
 #### [`src/features/` (Domain Logic & Forms)](#srcfeatures-domain-logic--forms)
 
 - **`src/features/auth/`**:
-  - [`login-schema.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/login-schema.ts): Zod validation schema requiring valid email and min 6-char password.
-  - [`auth-service.ts`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/auth-service.ts): Authentication service stub with `login()`, `setDevMockRole()`, and `clearDevMockRole()`. When the backend auth endpoint is ready, you will connect `apiClient.post('/v1/auth/login')` here.
-  - [`LoginForm.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/LoginForm.tsx): Complete login form using `react-hook-form` + `zodResolver`, with built-in Developer Fast-Track buttons for rapid role switching.
-  - [`login-form.test.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/features/auth/login-form.test.tsx): Unit tests verifying form validation, invalid emails, short passwords, and submission.
+  - [`login-schema.ts`](../../src/features/auth/login-schema.ts): Zod validation schema requiring valid email and min 6-char password.
+  - [`auth-service.ts`](../../src/features/auth/auth-service.ts): Authentication service stub with `login()`, `setDevMockRole()`, and `clearDevMockRole()`. When the backend auth endpoint is ready, you will connect `apiClient.post('/v1/auth/login')` here.
+  - [`LoginForm.tsx`](../../src/features/auth/LoginForm.tsx): Complete login form using `react-hook-form` + `zodResolver`, with built-in Developer Fast-Track buttons for rapid role switching.
+  - [`login-form.test.tsx`](../../src/features/auth/login-form.test.tsx): Unit tests verifying form validation, invalid emails, short passwords, and submission.
 - **`src/features/doctor/index.ts`**: Clinician feature types (`DoctorPatientSummary`).
 - **`src/features/org/index.ts`**: Organization feature types (`ClinicDepartmentSummary`).
 - **`src/features/admin/index.ts`**: Admin feature types (`SystemAuditSummary`).
 
 #### [`src/app/` (Next.js App Router Routes)](#srcapp-nextjs-app-router-routes)
 
-- [`layout.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/layout.tsx): Root layout. Dynamically injects `lang={locale}` and `dir={dir}` (`ltr` or `rtl`) into `<html>` and wraps the app with `NextIntlClientProvider`.
-- [`globals.css`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/globals.css): Clinical Vitality design system tokens (Deep Navy `#002654`, Clinical Teal `#00A896`, Emerald `#00875A`, Alert Red `#BA1A1A`), dark mode color variables, and elevation shadows.
-- [`page.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/page.tsx): Main public landing page with header, hero banner, feature highlights, live telemetry preview, and portal entry cards.
-- [`login/page.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/login/page.tsx): Authentication page hosting `LoginForm`.
-- [`status/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/status/page.tsx): Live diagnostic probe page. [`StatusClient.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/status/StatusClient.tsx) pings `GET /v1/health` and shows whether backend, database, and AI telemetry engines are up, degraded, or unreachable.
-- [`unauthorized/page.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/unauthorized/page.tsx): 403 Forbidden page displayed when a user visits a portal without the proper role cookie. Explains required vs. current role.
-- [`not-found.tsx`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/not-found.tsx): Custom branded 404 page.
+- [`layout.tsx`](../../src/app/layout.tsx): Root layout. Dynamically injects `lang={locale}` and `dir={dir}` (`ltr` or `rtl`) into `<html>` and wraps the app with `NextIntlClientProvider`.
+- [`globals.css`](../../src/app/globals.css): Clinical Vitality design system tokens (Deep Navy `#002654`, Clinical Teal `#00A896`, Emerald `#00875A`, Alert Red `#BA1A1A`), dark mode color variables, and elevation shadows.
+- [`page.tsx`](../../src/app/page.tsx): Main public landing page with header, hero banner, feature highlights, live telemetry preview, and portal entry cards.
+- [`login/page.tsx`](../../src/app/login/page.tsx): Authentication page hosting `LoginForm`.
+- [`status/`](../../src/app/status/page.tsx): Live diagnostic probe page. `StatusClient.tsx` pings `GET /v1/health` and shows whether backend, database, and AI telemetry engines are up, degraded, or unreachable.
+- [`unauthorized/page.tsx`](../../src/app/unauthorized/page.tsx): 403 Forbidden page displayed when a user visits a portal without the proper role cookie. Explains required vs. current role.
+- [`not-found.tsx`](../../src/app/not-found.tsx): Custom branded 404 page.
 - **Portals**:
-  - [`src/app/doctor/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/doctor/layout.tsx): `layout.tsx` checks `assertPortalRole("doctor")` and renders clinician navigation. `page.tsx` renders patient record tables, vital signs, and mental health tracking.
-  - [`src/app/org/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/org/layout.tsx): `layout.tsx` checks `assertPortalRole("org")` and renders organization navigation. `page.tsx` renders staff metrics and HL7 FHIR nodes.
-  - [`src/app/admin/`](file:///c:/Users/user/Downloads/FYP%20Github%20Codes/healthdastaanweb/src/app/admin/layout.tsx): `layout.tsx` checks `assertPortalRole("admin")` and renders superadmin navigation with 2FA/MFA warning. `page.tsx` renders system audit metrics.
+  - [`src/app/doctor/`](../../src/app/doctor/layout.tsx): `layout.tsx` checks `assertPortalRole("doctor")` and renders clinician navigation. `page.tsx` renders patient record tables, vital signs, and mental health tracking.
+  - [`src/app/org/`](../../src/app/org/layout.tsx): `layout.tsx` checks `assertPortalRole("org")` and renders organization navigation. `page.tsx` renders staff metrics and HL7 FHIR nodes.
+  - `src/app/admin/`: `layout.tsx` checks `assertPortalRole("admin")` and renders superadmin navigation with 2FA/MFA warning. `page.tsx` renders system audit metrics.
 
 ---
 

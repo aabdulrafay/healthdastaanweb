@@ -8,15 +8,12 @@ export interface AlertProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
   ({ className, variant = "default", ...props }, ref) => {
     const variantStyles = {
-      default:
-        "bg-[var(--surface-container-low)] border-[rgba(11,60,120,0.12)] text-[var(--on-surface)]",
-      destructive:
-        "bg-red-500/10 border-red-500/25 text-[#BA1A1A] dark:bg-red-950/30 dark:border-red-900 dark:text-red-300",
-      warning:
-        "bg-amber-500/10 border-amber-500/30 text-amber-950 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-300",
-      info: "bg-[#002654]/10 border-[#002654]/20 text-[#002654] dark:bg-[#1f3d6b]/30 dark:border-[#8da8de]/30 dark:text-[#8da8de]",
+      default: "bg-hd-surface-muted border-hd-border text-hd-text-primary",
+      destructive: "bg-hd-danger-background border-hd-danger text-hd-danger",
+      warning: "bg-hd-warning-background border-hd-warning text-hd-warning",
+      info: "bg-hd-primary/10 border-hd-primary/20 text-hd-primary dark:bg-hd-surface-muted/30 dark:border-hd-border/30 dark:text-hd-text-primary",
       success:
-        "bg-[#00875a]/10 border-[#00875a]/25 text-[#00875a] dark:bg-[#10b981]/15 dark:border-[#10b981]/30 dark:text-[#10b981]",
+        "bg-hd-surface-muted/10 border-hd-border/25 text-hd-text-primary dark:bg-hd-surface-muted/15 dark:border-hd-border/30 dark:text-hd-text-primary",
     };
 
     return (
@@ -24,7 +21,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
         ref={ref}
         role="alert"
         className={cn(
-          "relative w-full rounded-xl border p-4 text-sm [&>svg]:absolute [&>svg]:top-4 [&>svg]:left-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:pl-7",
+          "rounded-hd-field text-hd-small relative w-full border p-4 [&>svg]:absolute [&>svg]:start-4 [&>svg]:top-4 [&>svg+div]:translate-y-[-3px] [&>svg~*]:ps-7",
           variantStyles[variant],
           className
         )}
@@ -53,7 +50,7 @@ export const AlertDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm opacity-90 [&_p]:leading-relaxed", className)}
+    className={cn("text-hd-small opacity-90 [&_p]:leading-relaxed", className)}
     {...props}
   />
 ));

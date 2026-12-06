@@ -2,28 +2,22 @@ import { assertPortalRole } from "@/lib/role-guard";
 import { PortalLayout, PortalNavItem } from "@/components/layout/PortalLayout";
 
 const doctorNavItems: PortalNavItem[] = [
-  { title: "Clinical Dashboard", href: "/doctor", iconName: "stethoscope" },
-  { title: "My Patients", href: "/doctor/patients", iconName: "users" },
-  { title: "Appointments", href: "/doctor/schedule", iconName: "calendar" },
-  { title: "Health Records", href: "/doctor/records", iconName: "fileHeart" },
+  { title: "doctorHome", href: "/doctor", iconName: "stethoscope" },
+  { title: "doctorPatients", href: "/doctor/patients", iconName: "users" },
+  { title: "doctorSchedule", href: "/doctor/schedule", iconName: "calendar" },
+  { title: "doctorRecords", href: "/doctor/records", iconName: "fileHeart" },
   {
-    title: "Mental Health Module",
+    title: "doctorMental",
     href: "/doctor/mental-health",
     iconName: "brainCircuit",
-    badge: "Protected",
   },
-  { title: "Preferences", href: "/doctor/settings", iconName: "settings" },
+  { title: "doctorSettings", href: "/doctor/settings", iconName: "settings" },
 ];
 
 export default async function DoctorLayout({ children }: { children: React.ReactNode }) {
   await assertPortalRole("doctor");
   return (
-    <PortalLayout
-      role="doctor"
-      portalTitle="Doctor & Specialist Portal"
-      portalBadge="Clinical Workspace"
-      navItems={doctorNavItems}
-    >
+    <PortalLayout role="doctor" navItems={doctorNavItems}>
       {children}
     </PortalLayout>
   );

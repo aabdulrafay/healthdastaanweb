@@ -60,6 +60,7 @@ export interface AuthUserDto {
 export interface LoginRequestDto {
   identifier: string;
   password: string;
+  portal?: "doctor" | "org";
   platform?: "web" | "android" | "ios";
   deviceToken?: string;
 }
@@ -89,6 +90,8 @@ export interface PractitionerRegisterRequestDto {
 }
 
 export interface PractitionerRegisterResponseDto {
+  challengeId: string;
+  retryAfterSeconds: number;
   userId: string;
   roles: string[];
   message: string;
@@ -111,31 +114,19 @@ export interface OrganizationRegisterRequestDto {
 }
 
 export interface OrganizationRegisterResponseDto {
-  organization: {
-    id: string;
-    name: string;
-    type_code: string;
-    status: OrganizationStatus | string;
-    official_email: string;
-    phone: string;
-  };
-  admin: {
-    id: string;
-    email: string;
-    full_name: string;
-    role: string;
-  };
-  message: string;
+  challengeId: string;
+  retryAfterSeconds: number;
 }
 
 export interface VerifyOtpRequestDto {
-  userId: string;
+  challengeId: string;
   code: string;
   purpose: "verify_account" | "reset_password";
 }
 
 export interface VerifyOtpResponseDto {
-  message: string;
+  application: boolean;
+  organization: boolean;
 }
 
 export interface ForgotPasswordRequestDto {

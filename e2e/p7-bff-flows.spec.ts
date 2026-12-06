@@ -47,7 +47,13 @@ test.describe("P7 Web BFF, Security & Localization E2E", () => {
     await page.click("#login-submit-button");
 
     await expect.poll(() => loginCalled).toBe(true);
-    await expect(page.getByText(/pending verification/i).first()).toBeVisible();
+    await expect(
+      page
+        .getByText("Your doctor access is unavailable. Check your application status.", {
+          exact: true,
+        })
+        .first()
+    ).toBeVisible();
 
     const sessionToken = await page.evaluate(() =>
       window.sessionStorage.getItem("healthdastaan-session")
@@ -69,9 +75,7 @@ test.describe("P7 Web BFF, Security & Localization E2E", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator("html")).toHaveAttribute("lang", "ur");
 
-    const backBtn = page
-      .getByRole("button", { name: /Switch language to English/i })
-      .first();
+    const backBtn = page.getByRole("button", { name: /انگریزی زبان منتخب کریں/ }).first();
     await backBtn.click();
 
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");

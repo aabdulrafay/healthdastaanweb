@@ -1,3 +1,6 @@
+import { setApplicationCookie, wrongPortalDestination } from "@/lib/bff-application";
+import { z } from "zod";
+import { loginIdentifier } from "@/features/auth/field-rules";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import {
@@ -7,6 +10,12 @@ import {
   isValidSameOrigin,
   setAuthCookies,
 } from "@/lib/bff-cookies";
+
+const payloadSchema = z.object({
+  identifier: loginIdentifier,
+  password: z.string().min(8),
+  portal: z.enum(["doctor", "org"]).default("doctor"),
+});
 
 export async function POST(request: NextRequest) {
   if (!isValidSameOrigin(request)) {
@@ -34,6 +43,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const payload = payloadSchema.safeParse(body);
+  if (!payload.success)
+    return applyNoStoreHeaders(
+      NextResponse.json({ errorCode: "BAD_REQUEST" }, { status: 400 })
+    );
+
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   const baseUrl = getBackendBaseUrl();
 
@@ -45,8 +60,9 @@ export async function POST(request: NextRequest) {
         Accept: "application/json",
         "X-Request-Id": requestId,
       },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ ...payload.data, platform: "web" }),
       cache: "no-store",
+      redirect: "error",
     });
 
     const data = (await backendRes.json().catch(() => null)) as Record<
@@ -55,16 +71,29 @@ export async function POST(request: NextRequest) {
     > | null;
 
     if (!backendRes.ok || !data) {
+      const errorCode =
+        typeof data?.errorCode === "string" ? data.errorCode : "AUTH_FAILED";
+      const application =
+        backendRes.status === 403 &&
+        (errorCode === "PRACTITIONER_NOT_APPROVED" ||
+          errorCode === "PRACTITIONER_REJECTED") &&
+        typeof data?.applicationToken === "string" &&
+        data.applicationToken.length > 0;
+      const retryAfter = typeof data?.retryAfterSeconds === "number" ? data.retryAfterSeconds : Number(backendRes.headers.get("retry-after"));
       const errRes = NextResponse.json(
-        data ?? {
-          statusCode: backendRes.status,
-          errorCode: "AUTH_FAILED",
-          message: "Authentication failed.",
+        {
+          errorCode,
           requestId,
+          ...(backendRes.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0 ? { retryAfterSeconds: retryAfter } : {}),
+          ...(application ? { application: true } : {}),
+          ...(errorCode === "WRONG_PORTAL"
+            ? { destination: wrongPortalDestination(data?.destination) }
+            : {}),
         },
-        { status: backendRes.status }
+        { status: backendRes.ok ? 502 : backendRes.status }
       );
       clearAuthCookies(errRes);
+      if (application) setApplicationCookie(errRes, data.applicationToken as string);
       return applyNoStoreHeaders(errRes);
     }
 
@@ -86,6 +115,7 @@ export async function POST(request: NextRequest) {
 
     // Never expose raw accessToken or refreshToken to browser JavaScript
     const response = NextResponse.json({ user: data.user ?? null }, { status: 200 });
+    setApplicationCookie(response, "");
     setAuthCookies(response, accessToken, refreshToken || undefined);
     return applyNoStoreHeaders(response);
   } catch {

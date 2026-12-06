@@ -1,9 +1,10 @@
 "use client";
+import { Button } from "@/components/ui/button";
 
+import { useTranslations } from "next-intl";
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const emptySubscribe = () => () => {};
 
@@ -11,15 +12,15 @@ interface LogoutConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => Promise<void> | void;
-  roleName?: string;
 }
 
 export function LogoutConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  roleName = "Doctor or Organization",
 }: LogoutConfirmDialogProps) {
+  const copy = useTranslations("authCopy");
+  const workspace = useTranslations("workspace");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const mounted = useSyncExternalStore(
     emptySubscribe,
@@ -66,30 +67,27 @@ export function LogoutConfirmDialog({
     >
       {/* Dimmed full-screen backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        className="bg-hd-text-primary/40 fixed inset-0 backdrop-blur-sm transition-opacity"
         onClick={() => {
           if (!isSubmitting) onOpenChange(false);
         }}
       />
 
       {/* Modal Dialog Card */}
-      <div className="relative z-10 my-auto w-full max-w-md overflow-hidden rounded-3xl border border-[rgba(186,26,26,0.2)] bg-white p-6 shadow-2xl transition-all sm:p-7 dark:border-red-950/60 dark:bg-[#111C2A]">
+      <div className="rounded-hd-xlarge border-hd-border bg-hd-surface relative z-10 my-auto w-full max-w-md overflow-hidden border p-6 shadow-2xl transition-all sm:p-7">
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-[#BA1A1A] dark:bg-red-950/40 dark:text-red-400">
+          <div className="rounded-hd-xlarge bg-hd-danger-background text-hd-danger flex h-12 w-12 shrink-0 items-center justify-center">
             <AlertTriangle className="h-6 w-6" />
           </div>
           <div className="space-y-1">
             <h2
               id="logout-dialog-title"
-              className="text-lg font-extrabold tracking-tight text-[#002654] dark:text-white"
+              className="text-hd-h3 text-hd-primary dark:text-hd-text-primary font-extrabold tracking-tight"
             >
-              Confirm Sign Out
+              {copy("signOutConfirm")}
             </h2>
-            <p className="text-xs leading-relaxed text-[#434750] dark:text-[#94A3B8]">
-              Are you sure you want to end your active{" "}
-              <strong className="text-[#002654] dark:text-slate-200">{roleName}</strong>{" "}
-              session? Any unsaved medical notes, consultations, or draft forms will be
-              closed.
+            <p className="text-hd-caption text-hd-text-secondary leading-relaxed">
+              {workspace("signOutDescription")}
             </p>
           </div>
         </div>
@@ -100,25 +98,25 @@ export function LogoutConfirmDialog({
             variant="outline"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="h-10 text-xs font-semibold"
+            className="text-hd-caption h-10 font-semibold"
           >
-            Stay Signed In
+            {copy("staySigned")}
           </Button>
           <Button
             type="button"
             disabled={isSubmitting}
             onClick={handleConfirm}
-            className="h-10 gap-1.5 bg-[#BA1A1A] text-xs font-bold text-white hover:bg-[#93000a] dark:bg-red-600 dark:hover:bg-red-700"
+            className="bg-hd-destructive-fill text-hd-caption text-hd-destructive-foreground hover:bg-hd-danger dark:bg-hd-danger-background dark:hover:bg-hd-danger-background h-10 gap-1.5 font-bold"
           >
             {isSubmitting ? (
               <>
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Signing Out...
+                {copy("signOutBusy")}
               </>
             ) : (
               <>
                 <LogOut className="h-3.5 w-3.5" />
-                Yes, Sign Out
+                {copy("signOutYes")}
               </>
             )}
           </Button>
