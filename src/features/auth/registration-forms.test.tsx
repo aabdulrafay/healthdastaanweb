@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/en.json";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -22,7 +24,9 @@ const mockRouter: Partial<AppRouterInstance> = {
 const renderWithRouter = (ui: React.ReactElement) =>
   render(
     <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
-      {ui}
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {ui}
+      </NextIntlClientProvider>
     </AppRouterContext.Provider>
   );
 
@@ -36,6 +40,8 @@ describe("Frontend Forms Data Ingress Tests", () => {
       const registerSpy = vi
         .spyOn(authService, "registerPractitioner")
         .mockResolvedValueOnce({
+          challengeId: "new-doc-uuid",
+          retryAfterSeconds: 60,
           userId: "new-doc-uuid",
           roles: ["practitioner"],
           message:
@@ -89,21 +95,8 @@ describe("Frontend Forms Data Ingress Tests", () => {
       const registerOrgSpy = vi
         .spyOn(authService, "registerOrganization")
         .mockResolvedValueOnce({
-          organization: {
-            id: "org-uuid-88",
-            name: "National Clinical Hospital",
-            type_code: "hospital",
-            status: "pending",
-            official_email: "admin@nationalhospital.org",
-            phone: "+924235889000",
-          },
-          admin: {
-            id: "admin-uuid-88",
-            email: "superadmin@nationalhospital.org",
-            full_name: "Tariq Admin",
-            role: "owner",
-          },
-          message: "Organization registered successfully. Please verify the OTP code.",
+          challengeId: "org-challenge",
+          retryAfterSeconds: 60,
         });
 
       renderWithRouter(<OrganizationRegistrationForm />);
@@ -156,9 +149,9 @@ describe("Frontend Forms Data Ingress Tests", () => {
 
   describe("OtpVerificationForm", () => {
     it("submits 6-digit verification code to authService", async () => {
-      const verifyOtpSpy = vi.spyOn(authService, "verifyOtp").mockResolvedValueOnce({
-        message: "Account verification confirmed!",
-      });
+      const verifyOtpSpy = vi
+        .spyOn(authService, "verifyOtp")
+        .mockResolvedValueOnce({ application: false, organization: false });
 
       renderWithRouter(<OtpVerificationForm />);
 
@@ -183,7 +176,7 @@ describe("Frontend Forms Data Ingress Tests", () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByText(/Account verification confirmed!/i)).toBeInTheDocument();
+        expect(screen.getByText(/Verification successful!/i)).toBeInTheDocument();
       });
     });
   });

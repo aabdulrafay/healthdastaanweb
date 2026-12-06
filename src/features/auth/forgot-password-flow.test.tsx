@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../messages/en.json";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -21,7 +23,9 @@ const mockRouter: Partial<AppRouterInstance> = {
 const renderWithRouter = (ui: React.ReactElement) =>
   render(
     <AppRouterContext.Provider value={mockRouter as unknown as AppRouterInstance}>
-      {ui}
+      <NextIntlClientProvider locale="en" messages={messages}>
+        {ui}
+      </NextIntlClientProvider>
     </AppRouterContext.Provider>
   );
 
@@ -56,9 +60,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Enter a valid email address or phone number/i)
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Enter a valid email, phone or CNIC/i)).toBeInTheDocument();
     });
   });
 
@@ -211,7 +213,7 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
     });
   });
 
-  it("displays error message if resetPassword rejects with invalid OTP code", async () => {
+  it("displays a safe error when resetPassword rejects", async () => {
     vi.spyOn(authService, "forgotPassword").mockResolvedValueOnce({
       message: "Code sent",
       userId: "u-1",
@@ -236,18 +238,16 @@ describe("Streamlined Forgot & Reset Password Flow", () => {
       target: { value: "000000" },
     });
     fireEvent.change(screen.getByLabelText(/^New Password$/i), {
-      target: { value: "NewSecurePassword123" },
+      target: { value: "NewSecurePassword123!" },
     });
     fireEvent.change(screen.getByLabelText(/Confirm New Password/i), {
-      target: { value: "NewSecurePassword123" },
+      target: { value: "NewSecurePassword123!" },
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Set New Password/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText(/Verification code is invalid or has expired/i)
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Your password could not be updated/i)).toBeInTheDocument();
     });
   });
 

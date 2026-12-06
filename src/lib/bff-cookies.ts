@@ -1,3 +1,4 @@
+import { setApplicationCookie } from "@/lib/bff-application";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
@@ -39,6 +40,7 @@ export function setAuthCookies(
 }
 
 export function clearAuthCookies(response: NextResponse): void {
+  setApplicationCookie(response, "");
   const expired = {
     httpOnly: true,
     secure: true,

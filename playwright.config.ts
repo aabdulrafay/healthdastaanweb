@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { signingKey, upstreamUrl } from "./e2e/fixture-session";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -18,10 +20,20 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm run dev -- -p 3001",
-    url: "http://127.0.0.1:3001",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+  webServer: [
+    {
+      command: "node e2e/fixture-upstream.mjs",
+      url: upstreamUrl + "/ready",
+      reuseExistingServer: false,
+    },
+    {
+      env: { INTERNAL_API_BASE_URL: upstreamUrl, JWT_ACCESS_SECRET: signingKey },
+      command: process.env.PLAYWRIGHT_USE_BUILD
+        ? "npm run start -- -p 3001"
+        : "npm run dev -- -p 3001",
+      url: "http://127.0.0.1:3001",
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
+  ],
 });

@@ -109,10 +109,13 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(loginSpy).toHaveBeenCalledWith({
-        email: "doctor@healthdastaan.com",
-        password: "password123",
-      });
+      expect(loginSpy).toHaveBeenCalledWith(
+        {
+          email: "doctor@healthdastaan.com",
+          password: "password123",
+        },
+        "doctor"
+      );
     });
   });
 
@@ -220,7 +223,7 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getAllByText(/Rate limit active/i)[0]).toBeInTheDocument();
+      expect(screen.getAllByText("Sign-in could not be completed.")[0]).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Locked/i })).toBeDisabled();
     });
   });

@@ -1,57 +1,52 @@
-import { Mail, MapPin, MessageCircle, Clock, Sparkles } from "lucide-react";
+import { PageHeader } from "@/components/ui/states";
+import { getTranslations } from "next-intl/server";
+import { Mail, MapPin, MessageCircle, Sparkles } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { ContactInquiryForm } from "@/components/forms/ContactInquiryForm";
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const t = await getTranslations();
   const contactDetails = [
     {
       icon: Mail,
-      title: "Email Support",
+      title: t("marketing.emailSupport"),
       value: "support@healthdastaan.com",
-      description:
-        "Direct assistance for practitioners and verified administrative contacts.",
+      description: t("marketing.emailSupportDetail"),
     },
     {
       icon: MessageCircle,
-      title: "Clinical Onboarding",
+      title: t("marketing.onboarding"),
       value: "onboarding@healthdastaan.com",
-      description:
-        "Fast-track verification for PMDC-licensed clinicians and specialists.",
-    },
-    {
-      icon: Clock,
-      title: "Response SLA",
-      value: "Within 24 Hours",
-      description: "Dedicated assistance for hospital and clinic care teams.",
+      description: t("marketing.onboardingDetail"),
     },
     {
       icon: MapPin,
-      title: "Regional Reach",
-      value: "Pakistan Nationwide",
-      description:
-        "Serving healthcare networks, hospital groups, and clinics across Pakistan.",
+      title: t("marketing.reach"),
+      value: t("marketing.nationwide"),
+      description: t("marketing.reachDetail"),
     },
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#f7f9ff] text-[#121d27] dark:bg-[#0b131e] dark:text-[#f1f5f9]">
+    <div className="bg-hd-background text-hd-text-primary flex min-h-screen flex-col">
       <PublicHeader />
       <main className="flex-1">
         <section className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-          <div className="pointer-events-none absolute -top-32 left-1/2 -z-10 h-96 w-96 -translate-x-1/2 rounded-full bg-[rgba(0,168,150,0.12)] blur-3xl" />
+          <div className="rounded-hd-pill bg-hd-accent pointer-events-none absolute -top-32 left-1/2 -z-10 h-96 w-96 -translate-x-1/2 blur-3xl" />
           <div className="mx-auto max-w-7xl">
             <div className="mb-12">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[rgba(0,168,150,0.25)] bg-[rgba(0,168,150,0.08)] px-3.5 py-1 text-xs font-bold text-[#008375] uppercase dark:text-[#0ED2B0]">
+              <div className="rounded-hd-pill border-hd-border bg-hd-accent text-hd-caption text-hd-secondary inline-flex items-center gap-2 border px-3.5 py-1 font-bold uppercase">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Contact HealthDastaan</span>
+                <span>{t("marketing.contactBrand")}</span>
               </div>
-              <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-[#002654] sm:text-6xl dark:text-white">
-                Let’s make connected care easier.
-              </h1>
-              <p className="mt-4 max-w-2xl text-lg text-[#434750] dark:text-[#CBD5E1]">
-                Speak to our team regarding practitioner verification, healthcare facility
-                onboarding, or hospital care network connections.
+              <PageHeader
+                title={t("marketing.careEasier")}
+                size="display"
+                className="mt-4"
+              />
+              <p className="text-hd-h3 text-hd-text-secondary mt-4 max-w-2xl">
+                {t("marketing.contactDetail")}
               </p>
             </div>
 
@@ -61,19 +56,19 @@ export default function ContactPage() {
                 {contactDetails.map(({ icon: Icon, title, value, description }) => (
                   <div
                     key={title}
-                    className="shadow-clinical-1 hover:shadow-clinical-2 flex gap-4 rounded-3xl border border-[#dbe5f2] bg-white p-6 transition-all duration-300 dark:border-[#1E3046] dark:bg-[#111C2A]"
+                    className="shadow-clinical-1 hover:shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface flex gap-4 border p-6 transition-all duration-300"
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[rgba(0,168,150,0.1)] text-[#00A896] dark:bg-[rgba(14,210,176,0.15)] dark:text-[#0ED2B0]">
+                    <div className="rounded-hd-xlarge bg-hd-accent text-hd-secondary flex h-12 w-12 shrink-0 items-center justify-center">
                       <Icon className="h-6 w-6" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold tracking-wider text-[#737781] uppercase dark:text-[#94A3B8]">
+                      <h2 className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary font-bold tracking-wider uppercase">
                         {title}
                       </h2>
-                      <div className="mt-0.5 text-base font-extrabold text-[#002654] dark:text-white">
+                      <div className="text-hd-body text-hd-primary dark:text-hd-text-primary mt-0.5 font-extrabold">
                         {value}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-[#737781] dark:text-[#94A3B8]">
+                      <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mt-1 leading-5">
                         {description}
                       </p>
                     </div>

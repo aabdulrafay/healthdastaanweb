@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "next-intl";
+import messages from "../../../../messages/en.json";
 import "@testing-library/jest-dom/vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -38,9 +40,11 @@ describe("HealthDastaan Alert System", () => {
 
   it("renders success alert with title and message", () => {
     render(
-      <AlertProvider>
-        <TestComponent />
-      </AlertProvider>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AlertProvider>
+          <TestComponent />
+        </AlertProvider>
+      </NextIntlClientProvider>
     );
 
     fireEvent.click(screen.getByText("Trigger Success"));
@@ -51,9 +55,11 @@ describe("HealthDastaan Alert System", () => {
 
   it("renders error alert with assertive role", () => {
     render(
-      <AlertProvider>
-        <TestComponent />
-      </AlertProvider>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AlertProvider>
+          <TestComponent />
+        </AlertProvider>
+      </NextIntlClientProvider>
     );
 
     fireEvent.click(screen.getByText("Trigger Error"));
@@ -64,9 +70,11 @@ describe("HealthDastaan Alert System", () => {
 
   it("dismisses an alert when close button is clicked", () => {
     render(
-      <AlertProvider>
-        <TestComponent />
-      </AlertProvider>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AlertProvider>
+          <TestComponent />
+        </AlertProvider>
+      </NextIntlClientProvider>
     );
 
     fireEvent.click(screen.getByText("Trigger Info"));
@@ -80,9 +88,11 @@ describe("HealthDastaan Alert System", () => {
 
   it("auto-dismisses alert after duration elapses", () => {
     render(
-      <AlertProvider>
-        <TestComponent />
-      </AlertProvider>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AlertProvider>
+          <TestComponent />
+        </AlertProvider>
+      </NextIntlClientProvider>
     );
 
     fireEvent.click(screen.getByText("Trigger Success"));
@@ -98,9 +108,11 @@ describe("HealthDastaan Alert System", () => {
 
   it("clears all alerts on clear() call", () => {
     render(
-      <AlertProvider>
-        <TestComponent />
-      </AlertProvider>
+      <NextIntlClientProvider locale="en" messages={messages}>
+        <AlertProvider>
+          <TestComponent />
+        </AlertProvider>
+      </NextIntlClientProvider>
     );
 
     fireEvent.click(screen.getByText("Trigger Success"));
