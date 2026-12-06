@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-06
 
 # Web changelog
 
@@ -16,3 +16,9 @@
 - Added documentation update rules, a pull request checklist, and offline Markdown link CI. Reconciled the historical documentation with current guidance.
 
 - Verified the documentation branch deployment checks and aligned CI with the documented test isolation and build configuration.
+
+## 2026-12-06
+
+- Added contract-driven organization verification and scoped practitioner onboarding with evidence actions.
+- Added semantic web tokens and bilingual API error mapping.
+- Replaced simulated dashboard and contact results with real figures or planned states.

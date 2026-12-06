@@ -1,4 +1,37 @@
 @import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-hd-primary: var(--hd-primary);
+  --color-hd-primary-foreground: var(--hd-primary-foreground);
+  --color-hd-secondary: var(--hd-secondary);
+  --color-hd-secondary-foreground: var(--hd-secondary-foreground);
+  --color-hd-accent: var(--hd-accent);
+  --color-hd-accent-foreground: var(--hd-accent-foreground);
+  --color-hd-background: var(--hd-background);
+  --color-hd-surface: var(--hd-surface);
+  --color-hd-surface-muted: var(--hd-surface-muted);
+  --color-hd-border: var(--hd-border);
+  --color-hd-text-primary: var(--hd-text-primary);
+  --color-hd-text-secondary: var(--hd-text-secondary);
+  --color-hd-text-disabled: var(--hd-text-disabled);
+  --color-hd-focus-ring: var(--hd-focus-ring);
+  --color-hd-success: var(--hd-success);
+  --color-hd-success-background: var(--hd-success-background);
+  --color-hd-warning: var(--hd-warning);
+  --color-hd-warning-background: var(--hd-warning-background);
+  --color-hd-danger: var(--hd-danger);
+  --color-hd-danger-background: var(--hd-danger-background);
+  --color-hd-info: var(--hd-info);
+  --color-hd-info-background: var(--hd-info-background);
+  --color-hd-destructive-fill: var(--hd-destructive-fill);
+  --color-hd-destructive-foreground: var(--hd-destructive-foreground);
+  --spacing-hd-target: var(--hd-target);
+  --radius-hd-field: var(--hd-radius-medium);
+  --text-hd-body: var(--hd-type-body);
+  --text-hd-small: var(--hd-type-body-small);
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {

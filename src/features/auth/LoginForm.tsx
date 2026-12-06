@@ -1,5 +1,7 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,9 +18,10 @@ import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { useAlert } from "@/components/ui/alert-system";
 import { loginSchema, LoginFormData } from "./login-schema";
 import { authService, subscribeAuth } from "./auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import { ApiError, getUserFacingErrorMessage } from "@/lib/api-client";
 
 export function LoginForm() {
+  const hydrated = useHydrated();
   const t = useTranslations("login");
   const router = useRouter();
   const alert = useAlert();
@@ -27,7 +30,6 @@ export function LoginForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
-  const [failedAttempts, setFailedAttempts] = useState(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   useEffect(() => {
@@ -77,9 +79,12 @@ export function LoginForm() {
     setServerError(null);
     setPatientNotice(null);
     try {
-      const result = await authService.login(data);
+      const result = await authService.login(
+        data,
+        searchParams?.get("portal") === "org" ? "org" : "doctor"
+      );
       if (result.success && result.user) {
-        setFailedAttempts(0);
+
         const destination = `/${result.user.role}`;
         alert.success(
           "Welcome back",
@@ -100,61 +105,38 @@ export function LoginForm() {
         alert.info("Mobile App Access Required", notice);
       } else {
         const errMsg = result.error || "Authentication failed";
-        const isApprovalBlock =
-          errMsg.toLowerCase().includes("pending") ||
-          errMsg.toLowerCase().includes("rejected") ||
-          errMsg.toLowerCase().includes("suspended");
-        if (isApprovalBlock) {
-          setServerError(errMsg);
-          alert.info("Approval Status Notice", errMsg);
-        } else {
-          const nextAttempts = failedAttempts + 1;
-          setFailedAttempts(nextAttempts);
-          if (nextAttempts >= 5) {
-            setCooldownSeconds(60);
-            const lockMsg =
-              "Too many failed login attempts. Please wait 60 seconds before trying again.";
-            setServerError(lockMsg);
-            alert.error("Access Temporarily Locked", lockMsg);
-          } else {
-            setServerError(errMsg);
-            alert.error("Sign-in Failed", errMsg);
-          }
-        }
+        setServerError(errMsg);
+        alert.error("Sign-in failed", errMsg);
       }
     } catch (error) {
-      const errorObj = error as { statusCode?: number; message?: string } | undefined;
-      const is429 = errorObj?.statusCode === 429;
-      const msg = getUserFacingErrorMessage(error, "Sign-in could not be completed.");
-      const isApprovalOrVerification =
-        errorObj?.statusCode === 403 &&
-        (msg.toLowerCase().includes("pending") ||
-          msg.toLowerCase().includes("rejected") ||
-          msg.toLowerCase().includes("suspended") ||
-          msg.toLowerCase().includes("blocked"));
-
-      if (isApprovalOrVerification) {
-        setServerError(msg);
-        alert.info("Account Access Status", msg);
-      } else {
-        const nextAttempts = failedAttempts + 1;
-        setFailedAttempts(nextAttempts);
+      if (error instanceof ApiError && error.statusCode === 403) {
+        const details = error.raw as
+          { application?: boolean; destination?: string } | undefined;
         if (
-          is429 ||
-          msg.toLowerCase().includes("rate limit") ||
-          msg.toLowerCase().includes("too many") ||
-          nextAttempts >= 5
+          details?.application === true &&
+          ["PRACTITIONER_NOT_APPROVED", "PRACTITIONER_REJECTED"].includes(error.errorCode)
         ) {
-          setCooldownSeconds(60);
-          const rateLimitMsg =
-            "Too many failed login attempts. Rate limit active. Please wait 60 seconds before trying again.";
-          setServerError(rateLimitMsg);
-          alert.error("Too Many Requests", rateLimitMsg);
-        } else {
-          setServerError(msg);
-          alert.error("Sign-in Failed", msg);
+          router.push("/application");
+          return;
+        }
+        if (error.errorCode === "WRONG_PORTAL" && details?.destination === "mobile") {
+          router.push("/mobile-app");
+          return;
+        }
+        if (error.errorCode === "WRONG_PORTAL") {
+          router.push(
+            details?.destination === "admin"
+              ? "/wrong-portal?destination=admin"
+              : "/wrong-portal"
+          );
+          return;
         }
       }
+      const msg = getUserFacingErrorMessage(error, "Sign-in could not be completed.");
+      const typed = error as { statusCode?: number; raw?: { retryAfterSeconds?: number } } | undefined;
+      if (typed?.statusCode === 429) setCooldownSeconds(typed.raw?.retryAfterSeconds ?? 60);
+      setServerError(msg);
+      alert.error("Sign-in failed", msg);
     }
   };
 
@@ -342,7 +324,7 @@ export function LoginForm() {
         <Button
           type="submit"
           id="login-submit-button"
-          disabled={isSubmitting || cooldownSeconds > 0}
+          disabled={!hydrated || isSubmitting || cooldownSeconds > 0}
           className="shadow-glow-aqua h-11 w-full text-sm font-bold"
         >
           {cooldownSeconds > 0
