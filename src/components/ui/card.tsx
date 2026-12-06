@@ -11,17 +11,17 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     const effectiveAccent = accent || telemetryAccent || "none";
     const accentBorder = {
       none: "",
-      cleared: "border-l-3 border-l-hd-success",
-      monitoring: "border-l-3 border-l-hd-secondary",
-      attention: "border-l-3 border-l-hd-info",
-      critical: "border-l-3 border-l-hd-danger",
+      cleared: "border-s-3 border-s-hd-success",
+      monitoring: "border-s-3 border-s-hd-secondary",
+      attention: "border-s-3 border-s-hd-info",
+      critical: "border-s-3 border-s-hd-danger",
     };
 
     return (
       <div
         ref={ref}
         className={cn(
-           "rounded-hd-field border border-hd-border bg-hd-surface text-hd-text-primary shadow-[var(--hd-shadow-raised)]",
+          "rounded-hd-field border-hd-border bg-hd-surface text-hd-text-primary border shadow-[var(--hd-shadow-raised)]",
           accentBorder[effectiveAccent],
           className
         )}

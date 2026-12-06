@@ -51,7 +51,7 @@ export function StatusChip({ domain, value }: { domain: string; value: string })
   return (
     <span
       className={
-        "text-hd-small inline-flex rounded-full px-3 py-1 " +
+        "text-hd-small rounded-hd-pill inline-flex px-3 py-1 " +
         styles[known ? tones[key] : "info"]
       }
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { apiClient, getUserFacingErrorMessage } from "@/lib/api-client";
 import { Card, CardContent } from "./card";
@@ -23,6 +24,7 @@ function total(value: unknown): number {
 }
 
 function DashboardCount({ label, path }: { label: string; path: string }) {
+  const t = useTranslations("workspace");
   const [state, setState] = useState<{ count?: number; error?: string }>({});
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -55,7 +57,7 @@ function DashboardCount({ label, path }: { label: string; path: string }) {
         ) : state.count === undefined ? (
           <LoadingSkeleton />
         ) : state.count === 0 ? (
-          <EmptyState>No records.</EmptyState>
+          <EmptyState>{t("noRecords")}</EmptyState>
         ) : (
           <p>{state.count}</p>
         )}
@@ -71,14 +73,15 @@ export function DashboardCounts({
   title: string;
   organization?: boolean;
 }) {
+  const t = useTranslations("workspace");
   return (
     <section className="space-y-6">
       <PageHeader title={title} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <DashboardCount label="Shared patients" path="/v1/shared/patients" />
-        <DashboardCount label="Received consents" path="/v1/consents/received" />
+        <DashboardCount label={t("doctorPatients")} path="/v1/shared/patients" />
+        <DashboardCount label={t("receivedConsents")} path="/v1/consents/received" />
         {organization && (
-          <DashboardCount label="API clients" path="/v1/organizations/me/api-clients" />
+          <DashboardCount label={t("orgNodes")} path="/v1/organizations/me/api-clients" />
         )}
       </div>
     </section>
