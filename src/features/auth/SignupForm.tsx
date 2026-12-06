@@ -1,5 +1,11 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
+import { rememberRegistration } from "@/features/auth/registration-challenge";
+
+import { optionalMobilePhone, strongPassword } from "@/features/auth/field-rules";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -9,6 +15,7 @@ import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { Button } from "@/components/ui/button";
+import { PasswordField, Select } from "@/components/ui/auth-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "./auth-service";
@@ -34,18 +41,9 @@ const practitionerCategories: Array<{ value: PractitionerCategory; label: string
 
 const schema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name"),
-  email: z.string().trim().email("Enter a valid professional email"),
-  phone: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || /^\+?[0-9\-\s()]{7,20}$/.test(val), {
-      message: "Enter a valid phone number (e.g. +923001234567)",
-    }),
-  password: z
-    .string()
-    .min(8, "Use at least 8 characters")
-    .max(128, "Password cannot exceed 128 characters"),
+  email: z.string().trim().toLowerCase().email("Enter a valid professional email"),
+  phone: optionalMobilePhone,
+  password: strongPassword,
   registrationNumber: z.string().trim().min(2, "Enter your registration/license number"),
   category: z.string().trim().min(1, "Select your professional category"),
   qualification: z.string().trim().optional(),
@@ -56,6 +54,7 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export function SignupForm() {
+  const hydrated = useHydrated();
   const [createdUserId, setCreatedUserId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,11 +88,13 @@ export function SignupForm() {
         registrationCountry: "PK",
         registrationAuthority: "PMDC",
       });
-      setCreatedUserId(response.userId);
-      setMessage(
-        response.message ||
-          "Practitioner account registered successfully. Please verify your OTP."
+      rememberRegistration(
+        response.challengeId,
+        data.email,
+        response.retryAfterSeconds ?? 0
       );
+      setCreatedUserId(response.challengeId);
+      setMessage("Practitioner account registered successfully. Please verify your OTP.");
     } catch (requestError) {
       setError(
         getUserFacingErrorMessage(requestError, "Registration could not be completed.")
@@ -128,7 +129,7 @@ export function SignupForm() {
               <p className="font-medium">{message}</p>
               {createdUserId && (
                 <Link
-                  href={`/verify-otp?userId=${encodeURIComponent(createdUserId)}&purpose=verify_account`}
+                  href={`/verify-otp?challengeId=${encodeURIComponent(createdUserId)}&purpose=verify_account`}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
                 >
                   Verify your account now <ArrowRight className="h-3.5 w-3.5" />
@@ -199,7 +200,7 @@ export function SignupForm() {
 
           <div className="space-y-1.5">
             <Label htmlFor="signup-category">Specialty / Category</Label>
-            <select
+            <Select
               id="signup-category"
               className="h-10 w-full rounded-lg border border-[#c3c6d1] bg-transparent px-3 text-sm text-[#121d27] dark:border-[#1E3046] dark:bg-[#111C2A] dark:text-[#f1f5f9]"
               {...register("category")}
@@ -213,7 +214,7 @@ export function SignupForm() {
                   {c.label}
                 </option>
               ))}
-            </select>
+            </Select>
             {errors.category && (
               <p className="text-xs text-[#BA1A1A]">{errors.category.message}</p>
             )}
@@ -233,7 +234,7 @@ export function SignupForm() {
 
           <div className="space-y-1.5 sm:col-span-2">
             <Label htmlFor="signup-password">Account Password</Label>
-            <Input
+            <PasswordField
               id="signup-password"
               type="password"
               autoComplete="new-password"
@@ -263,7 +264,7 @@ export function SignupForm() {
 
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={!hydrated || isSubmitting}
           className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
         >
           <Stethoscope className="h-4 w-4" />

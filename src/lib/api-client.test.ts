@@ -1,3 +1,4 @@
+import { errorMessage } from "./error-message";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   apiClient,
@@ -21,7 +22,7 @@ describe("apiClient and ApiError normalization", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.statusCode).toBe(403);
     expect(error.errorCode).toBe("CONSENT_REVOKED");
-    expect(error.message).toBe("Patient has revoked clinical access consent");
+    expect(error.message).toBe(errorMessage("CONSENT_REVOKED"));
     expect(error.requestId).toBe("req-abc-123");
   });
 
@@ -37,7 +38,7 @@ describe("apiClient and ApiError normalization", () => {
 
     expect(error.statusCode).toBe(422);
     expect(error.errorCode).toBe("VALIDATION_ERROR");
-    expect(error.message).toBe("email must be valid, password too short");
+    expect(error.message).toBe(errorMessage("VALIDATION_ERROR"));
     expect(error.requestId).toBe("req-val-456");
   });
 
@@ -47,7 +48,7 @@ describe("apiClient and ApiError normalization", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error.statusCode).toBe(502);
     expect(error.errorCode).toBe("ERR_HTTP_502");
-    expect(error.message).toBe("Bad Gateway");
+    expect(error.message).toBe(errorMessage("ERR_HTTP_502"));
     expect(error.requestId).toBe("req-fallback");
   });
 
@@ -62,10 +63,8 @@ describe("apiClient and ApiError normalization", () => {
       ],
     });
 
-    expect(error.message).toContain("email must be valid");
-    expect(getUserFacingErrorMessage(error)).toBe(
-      "Please check the highlighted information."
-    );
+    expect(error.message).not.toContain("email must be valid");
+    expect(getUserFacingErrorMessage(error)).toBe(errorMessage("VALIDATION_ERROR"));
   });
 
   describe("fetch wrapper behavior", () => {

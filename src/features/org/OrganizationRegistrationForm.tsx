@@ -1,5 +1,11 @@
 "use client";
 
+import { useHydrated } from "@/lib/use-hydrated";
+
+import { rememberRegistration } from "@/features/auth/registration-challenge";
+
+import { optionalMobilePhone, strongPassword } from "@/features/auth/field-rules";
+
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -8,6 +14,7 @@ import { z } from "zod";
 import { ArrowRight, Building2, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { PasswordField, Select } from "@/components/ui/auth-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authService } from "@/features/auth/auth-service";
@@ -15,34 +22,22 @@ import { getUserFacingErrorMessage } from "@/lib/api-client";
 import type { FacilityType } from "@/features/auth/auth-contracts";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Enter your facility name"),
+  name: z.string().trim().min(2, "Enter your facility name").max(255),
   type_code: z.enum(["hospital", "clinic", "laboratory", "other"]),
-  official_email: z.string().trim().email("Enter a valid official facility email"),
-  phone: z.string().trim().min(7, "Enter a valid facility phone number"),
+  official_email: z.string().trim().toLowerCase().max(255).email("Enter a valid official facility email"),
+  phone: z.string().trim().transform(value => value.replace(/[\s().-]/g, "")).refine(value => /^(?:\+?[1-9][0-9]{7,14}|03[0-9]{9})$/.test(value), "Enter a valid facility phone number"),
   address: z.string().trim().max(500).optional(),
   registration_number: z.string().trim().max(100).optional(),
-  admin_full_name: z.string().trim().min(2, "Enter administrator full name"),
-  admin_email: z.string().trim().email("Enter administrator email"),
-  admin_phone: z
-    .string()
-    .trim()
-    .optional()
-    .refine((val) => !val || /^\+?[0-9\-\s()]{7,20}$/.test(val), {
-      message: "Enter a valid administrator phone number",
-    }),
-  admin_password: z
-    .string()
-    .min(8, "Use at least 8 characters")
-    .max(128, "Use no more than 128 characters")
-    .regex(/[A-Z]/, "Include at least one uppercase letter")
-    .regex(/[a-z]/, "Include at least one lowercase letter")
-    .regex(/[0-9]/, "Include at least one number")
-    .regex(/[^A-Za-z0-9]/, "Include at least one special character"),
+  admin_full_name: z.string().trim().min(2, "Enter administrator full name").max(100),
+  admin_email: z.string().trim().toLowerCase().max(255).email("Enter administrator email"),
+  admin_phone: optionalMobilePhone,
+  admin_password: strongPassword,
 });
 
 type FormData = z.infer<typeof schema>;
 
 export function OrganizationRegistrationForm() {
+  const hydrated = useHydrated();
   const [createdAdminId, setCreatedAdminId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,11 +68,13 @@ export function OrganizationRegistrationForm() {
         nationality_code: "PK",
       });
 
-      setCreatedAdminId(response.admin.id);
-      setMessage(
-        response.message ||
-          "Organization registered successfully. Please verify the OTP code."
+      rememberRegistration(
+        response.challengeId,
+        data.admin_email,
+        response.retryAfterSeconds ?? 0
       );
+      setCreatedAdminId(response.challengeId);
+      setMessage("Organization registered successfully. Please verify the OTP code.");
     } catch (requestError) {
       setError(
         getUserFacingErrorMessage(
@@ -114,7 +111,7 @@ export function OrganizationRegistrationForm() {
             <p className="font-medium">{message}</p>
             {createdAdminId && (
               <Link
-                href={`/verify-otp?userId=${encodeURIComponent(createdAdminId)}&purpose=verify_account`}
+                href={`/verify-otp?challengeId=${encodeURIComponent(createdAdminId)}&purpose=verify_account`}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#00A896] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#00875A]"
               >
                 Verify Administrator Account <ArrowRight className="h-3.5 w-3.5" />
@@ -143,7 +140,7 @@ export function OrganizationRegistrationForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="org-type">Facility Type</Label>
-          <select
+          <Select
             id="org-type"
             className="h-10 w-full rounded-lg border border-[#c3c6d1] bg-transparent px-3 text-sm text-[#121d27] dark:border-[#1E3046] dark:bg-[#111C2A] dark:text-[#f1f5f9]"
             {...register("type_code")}
@@ -172,7 +169,7 @@ export function OrganizationRegistrationForm() {
             >
               Allied Healthcare Facility
             </option>
-          </select>
+          </Select>
           {errors.type_code && (
             <p className="text-xs text-[#BA1A1A]">{errors.type_code.message}</p>
           )}
@@ -278,7 +275,7 @@ export function OrganizationRegistrationForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="org-password">Administrator Password</Label>
-          <Input
+          <PasswordField
             id="org-password"
             type="password"
             autoComplete="new-password"
@@ -293,7 +290,7 @@ export function OrganizationRegistrationForm() {
 
       <Button
         type="submit"
-        disabled={isSubmitting}
+        disabled={!hydrated || isSubmitting}
         className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
       >
         <Building2 className="h-4 w-4" />

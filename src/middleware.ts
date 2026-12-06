@@ -111,7 +111,7 @@ export async function middleware(request: NextRequest) {
 
   if (pathname === "/org" || pathname.startsWith("/org/")) {
     if (!auth.isValid || auth.isExpired) {
-      const loginUrl = new URL("/login", request.url);
+      const loginUrl = new URL("/login?portal=org", request.url);
       const response = NextResponse.redirect(loginUrl);
       if (token) {
         response.cookies.delete("hd_access_token");

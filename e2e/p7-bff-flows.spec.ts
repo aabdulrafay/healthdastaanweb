@@ -47,7 +47,7 @@ test.describe("P7 Web BFF, Security & Localization E2E", () => {
     await page.click("#login-submit-button");
 
     await expect.poll(() => loginCalled).toBe(true);
-    await expect(page.getByText(/pending verification/i).first()).toBeVisible();
+    await expect(page.getByText("Your doctor access is unavailable. Check your application status.", { exact: true }).first()).toBeVisible();
 
     const sessionToken = await page.evaluate(() =>
       window.sessionStorage.getItem("healthdastaan-session")

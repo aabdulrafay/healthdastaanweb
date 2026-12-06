@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-06
 
 # Web architecture
 
@@ -51,3 +51,9 @@ The [doctor service](../src/features/doctor/doctor-service.ts) uses the plural F
 ## Backend integration conventions
 
 Route code uses the shared API client for portal requests. The client supplies `X-Request-Id`, preserves the response request ID in typed errors, and supports request cancellation through Fetch. Send DTO fields only, trim ordinary text input, and omit absent optional fields where the contract permits. Surface safe messages and use the request ID for support without logging credentials or clinical data.
+
+## S2-4 onboarding boundaries
+
+The BFF consumes the documented organization challenge and practitioner application outcomes from backend development. Browser sign-in sends explicit doctor or organization portal intent. A wrong-portal result is translated and its optional destination is resolved through fixed mobile and admin pages. Pending practitioner sign-in and practitioner OTP produce a separate, ten-minute HttpOnly, Secure, SameSite=Strict application cookie scoped to /api. Only the exact application status, upload, UUID delete and resubmit methods can attach this credential to the proxy. The dedicated logout handler also accepts it for revocation. Clinical routes and full-session refresh use their existing authentication path. The application response never returns its bearer credential to browser JavaScript.
+
+Organization OTP success opens a pending-approval page. Dashboard figures come from shared patients, received consents and organization API clients. Requests with unavailable data render retryable errors.
