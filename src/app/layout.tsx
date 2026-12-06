@@ -1,17 +1,26 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { getLocale, getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
+import { ThemePreference } from "@/components/layout/ThemePreference";
 import { AlertProvider } from "@/components/ui/alert-system";
 import { isRtlLocale } from "@/i18n/request";
 import { SupportedLocale } from "@/types";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const plusJakarta = localFont({
+  src: "../styles/fonts/PlusJakartaSans.ttf",
+  weight: "200 800",
   display: "swap",
   variable: "--font-plus-jakarta",
+});
+
+const nastaliq = localFont({
+  src: "../styles/fonts/NotoNastaliqUrdu-Regular.ttf",
+  weight: "400",
+  display: "swap",
+  preload: false,
+  variable: "--font-nastaliq",
 });
 
 export const metadata: Metadata = {
@@ -31,9 +40,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const dir = isRtlLocale(locale) ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={`h-full ${plusJakarta.variable}`}>
-      <body className="min-h-full bg-[var(--surface)] text-[var(--on-surface)] antialiased selection:bg-[#00a896] selection:text-white">
+    <html
+      lang={locale}
+      dir={dir}
+      className={`h-full ${plusJakarta.variable} ${nastaliq.variable}`}
+    >
+      <body className="selection:bg-hd-accent selection:text-hd-accent-foreground bg-hd-background text-hd-text-primary min-h-full antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
+          <ThemePreference />
           <AlertProvider>{children}</AlertProvider>
         </NextIntlClientProvider>
       </body>

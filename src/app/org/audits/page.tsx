@@ -1,26 +1,31 @@
 "use client";
 
+import { Select } from "@/components/ui/auth-fields";
+
+import { useLocale, useTranslations } from "next-intl";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  PageHeader,
+} from "@/components/ui/states";
+import { formatDate } from "@/lib/display-formats";
+import { useAlert } from "@/components/ui/alert-system";
 import { useEffect, useState } from "react";
 import {
   ShieldCheck,
   RefreshCw,
   AlertCircle,
-  CheckCircle2,
   FlaskConical,
   Stethoscope,
   EyeOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StatusChip } from "@/components/ui/status-chip";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   doctorService,
   SharedPatientItem,
@@ -29,13 +34,19 @@ import {
 import { ApiError, getUserFacingErrorMessage } from "@/lib/api-client";
 
 export default function OrganizationSharedPatientsPage() {
+  const clinical = useTranslations("clinical");
+  const { success: announceSuccess } = useAlert();
+  const t = useTranslations("sharedPatients");
+  const locale = useLocale();
+  const dataType = useTranslations("consentDataTypes");
   const [patients, setPatients] = useState<SharedPatientItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [summary, setSummary] = useState<SharedPatientSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryRevision, setSummaryRevision] = useState(0);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [writeSuccess, setWriteSuccess] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
 
   // Add Lab Result form state (UC-09)
@@ -63,6 +74,9 @@ export default function OrganizationSharedPatientsPage() {
       const list = await doctorService.getSharedPatients();
       setPatients(list);
       if (list.length > 0 && !list.some((p) => p.patientId === selectedId)) {
+        setSummary(null);
+        setSummaryError(null);
+        setSummaryLoading(true);
         setSelectedId(list[0].patientId);
       } else if (list.length === 0) {
         setSelectedId("");
@@ -70,14 +84,9 @@ export default function OrganizationSharedPatientsPage() {
       }
     } catch (err) {
       if (err instanceof ApiError && err.statusCode === 403) {
-        setError("Access not permitted – consent missing or expired");
+        setError(getUserFacingErrorMessage(err));
       } else {
-        setError(
-          getUserFacingErrorMessage(
-            err,
-            "Unable to load shared patients for this facility."
-          )
-        );
+        setError(getUserFacingErrorMessage(err));
       }
       setPatients([]);
     } finally {
@@ -105,14 +114,9 @@ export default function OrganizationSharedPatientsPage() {
       .catch((err) => {
         if (!active) return;
         if (err instanceof ApiError && err.statusCode === 403) {
-          setError("Access not permitted – consent missing or expired");
+          setError(getUserFacingErrorMessage(err));
         } else {
-          setError(
-            getUserFacingErrorMessage(
-              err,
-              "Unable to load shared patients for this facility."
-            )
-          );
+          setError(getUserFacingErrorMessage(err));
         }
         setPatients([]);
       })
@@ -128,25 +132,24 @@ export default function OrganizationSharedPatientsPage() {
   const hasReadConsent = Boolean(selectedPatient?.accessTypes.includes("read"));
   const hasWriteConsent = Boolean(selectedPatient?.accessTypes.includes("write"));
 
+  const selectedPatientId = selectedPatient?.patientId;
+
   useEffect(() => {
-    if (!selectedPatient || !hasReadConsent) {
+    if (!selectedPatientId || !hasReadConsent) {
       return;
     }
 
     let active = true;
     doctorService
-      .getSharedPatientSummary(selectedPatient.patientId)
+      .getSharedPatientSummary(selectedPatientId)
       .then((res) => {
         if (!active) return;
-        setWriteSuccess(null);
         setWriteError(null);
         setSummary(res);
       })
       .catch((err) => {
         if (!active) return;
-        if (err instanceof ApiError && err.statusCode === 403) {
-          setError("Access not permitted – consent missing or expired");
-        }
+        setSummaryError(getUserFacingErrorMessage(err));
         setSummary(null);
       })
       .finally(() => {
@@ -156,55 +159,51 @@ export default function OrganizationSharedPatientsPage() {
     return () => {
       active = false;
     };
-  }, [selectedPatient, hasReadConsent]);
+  }, [selectedPatientId, hasReadConsent, summaryRevision]);
+
+  function reloadSummary() {
+    setSummary(null);
+    setSummaryError(null);
+    setSummaryLoading(true);
+    setSummaryRevision((previous) => previous + 1);
+  }
 
   const handleCreateObservation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedPatient) return;
     setObsFieldError(null);
     setWriteError(null);
-    setWriteSuccess(null);
 
     if (!obsCode.trim() || !obsDisplay.trim() || !obsValue.trim()) {
-      setObsFieldError("Code, test name, and numeric result value are required.");
+      setObsFieldError(clinical("observationRequired"));
       return;
     }
     const numericVal = Number(obsValue);
     if (Number.isNaN(numericVal)) {
-      setObsFieldError("Result value must be a valid number.");
+      setObsFieldError(clinical("observationNumeric"));
       return;
     }
 
     setObsSubmitting(true);
     try {
-      const created = await doctorService.createSharedObservation(
-        selectedPatient.patientId,
-        {
-          category: obsCategory,
-          code: obsCode.trim(),
-          codeSystem: "http://loinc.org",
-          codeDisplay: obsDisplay.trim(),
-          valueNumeric: numericVal,
-          unit: obsUnit.trim() || undefined,
-          unitCode: obsUnit.trim() || undefined,
-          status: "final",
-        }
-      );
-      setWriteSuccess(
-        `Observation recorded (${created.id}) and queued for patient timeline & FHIR sync.`
-      );
+      await doctorService.createSharedObservation(selectedPatient.patientId, {
+        category: obsCategory,
+        code: obsCode.trim(),
+        codeSystem: "http://loinc.org",
+        codeDisplay: obsDisplay.trim(),
+        valueNumeric: numericVal,
+        unit: obsUnit.trim() || undefined,
+        unitCode: obsUnit.trim() || undefined,
+        status: "final",
+      });
+      announceSuccess(clinical("observationSaved"));
       setObsValue("");
-      if (hasReadConsent) {
-        const refreshed = await doctorService.getSharedPatientSummary(
-          selectedPatient.patientId
-        );
-        setSummary(refreshed);
-      }
+      reloadSummary();
     } catch (err) {
       if (err instanceof ApiError && err.statusCode === 403) {
-        setWriteError("Access not permitted – consent missing or expired");
+        setWriteError(getUserFacingErrorMessage(err));
       } else {
-        setWriteError(getUserFacingErrorMessage(err, "Failed to submit observation."));
+        setWriteError(getUserFacingErrorMessage(err, clinical("observationFailed")));
       }
     } finally {
       setObsSubmitting(false);
@@ -216,39 +215,28 @@ export default function OrganizationSharedPatientsPage() {
     if (!selectedPatient) return;
     setCondFieldError(null);
     setWriteError(null);
-    setWriteSuccess(null);
 
     if (!condCode.trim() || !condDisplay.trim()) {
-      setCondFieldError("Diagnosis code and description are required.");
+      setCondFieldError(clinical("diagnosisRequired"));
       return;
     }
 
     setCondSubmitting(true);
     try {
-      const created = await doctorService.createSharedCondition(
-        selectedPatient.patientId,
-        {
-          code: condCode.trim(),
-          codeSystem: "http://hl7.org/fhir/sid/icd-10",
-          codeDisplay: condDisplay.trim(),
-          clinicalStatus: condStatus,
-        }
-      );
-      setWriteSuccess(
-        `Confirmed diagnosis recorded (${created.id}) and queued for patient timeline & FHIR sync.`
-      );
+      await doctorService.createSharedCondition(selectedPatient.patientId, {
+        code: condCode.trim(),
+        codeSystem: "http://hl7.org/fhir/sid/icd-10",
+        codeDisplay: condDisplay.trim(),
+        clinicalStatus: condStatus,
+      });
+      announceSuccess(clinical("diagnosisSaved"));
       setCondDisplay("");
-      if (hasReadConsent) {
-        const refreshed = await doctorService.getSharedPatientSummary(
-          selectedPatient.patientId
-        );
-        setSummary(refreshed);
-      }
+      reloadSummary();
     } catch (err) {
       if (err instanceof ApiError && err.statusCode === 403) {
-        setWriteError("Access not permitted – consent missing or expired");
+        setWriteError(getUserFacingErrorMessage(err));
       } else {
-        setWriteError(getUserFacingErrorMessage(err, "Failed to submit diagnosis."));
+        setWriteError(getUserFacingErrorMessage(err, clinical("diagnosisFailed")));
       }
     } finally {
       setCondSubmitting(false);
@@ -257,58 +245,33 @@ export default function OrganizationSharedPatientsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#002654] dark:text-white">
-              Shared Patients &amp; Clinical Writeback
-            </h1>
-            <Badge variant="primary">UC-09</Badge>
-          </div>
-          <p className="mt-1 text-sm text-[#434750] dark:text-[#94A3B8]">
-            Consent-gated facility view of shared patients from{" "}
-            <code className="font-mono text-xs">/v1/shared/patients</code>.
-          </p>
-        </div>
+      <PageHeader
+        title={t("audits")}
+        description={t("auditsDescription")}
+        action={
+          <Button
+            variant="outline"
+            onClick={() => void loadSharedPatients()}
+            disabled={loading}
+          >
+            <RefreshCw
+              aria-hidden="true"
+              className={loading ? "size-4 animate-spin" : "size-4"}
+            />
+            {t("refresh")}
+          </Button>
+        }
+      />
 
-        <Button
-          variant="outline"
-          onClick={() => void loadSharedPatients()}
-          disabled={loading}
-          className="gap-1.5"
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      </div>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <ErrorState retry={() => void loadSharedPatients()}>{error}</ErrorState>}
 
       {writeError && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700"
+          className="rounded-hd-large border-hd-border bg-hd-danger-background text-hd-caption text-hd-danger flex items-center gap-2 border px-4 py-3"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{writeError}</span>
-        </div>
-      )}
-
-      {writeSuccess && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{writeSuccess}</span>
         </div>
       )}
 
@@ -316,22 +279,17 @@ export default function OrganizationSharedPatientsPage() {
         {/* Shared Patients List */}
         <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle className="text-base font-bold text-[#002654] dark:text-white">
-              Shared Patients ({patients.length})
+            <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+              {t("list", { count: String(patients.length) })}
             </CardTitle>
-            <CardDescription className="text-xs">
-              Minimal identity &amp; consent scope only.
-            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
             {loading ? (
-              <p className="py-6 text-center text-xs text-[#737781]">
-                Loading patients...
-              </p>
+              <LoadingSkeleton />
             ) : patients.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-center text-xs text-[#737781]">
-                No patients have granted consent to this organization.
-              </div>
+              error ? null : (
+                <EmptyState>{t("facilityEmpty")}</EmptyState>
+              )
             ) : (
               patients.map((p) => {
                 const name =
@@ -339,45 +297,48 @@ export default function OrganizationSharedPatientsPage() {
                   p.patientReference;
                 const active = p.patientId === selectedId;
                 return (
-                  <button
+                  <Button
+                    variant="ghost"
+                    aria-pressed={p.patientId === selectedId}
                     key={p.patientId}
                     type="button"
-                    onClick={() => setSelectedId(p.patientId)}
-                    className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                    onClick={() => {
+                      setSelectedId(p.patientId);
+                      reloadSummary();
+                    }}
+                    className={`rounded-hd-large w-full border p-3 text-left transition-colors ${
                       active
-                        ? "border-[#006b5f] bg-[#006b5f]/5"
-                        : "border-[rgba(11,60,120,0.1)] hover:bg-[var(--surface-container-low)]"
+                        ? "border-hd-secondary bg-hd-secondary/5"
+                        : "border-hd-border hover:bg-hd-surface-muted"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#002654] dark:text-white">
+                      <span className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
                         {name}
                       </span>
                       <div className="flex gap-1">
                         {p.accessTypes.map((at) => (
-                          <Badge
-                            key={at}
-                            variant={at === "write" ? "warning" : "cleared"}
-                            className="text-[10px] uppercase"
-                          >
-                            {at}
-                          </Badge>
+                          <StatusChip key={at} domain="consent-access" value={at} />
                         ))}
                       </div>
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-[#737781]">
+                    <div className="text-hd-caption text-hd-text-disabled mt-1 flex flex-wrap gap-1">
                       {p.gender && <span className="capitalize">{p.gender}</span>}
-                      {typeof p.age === "number" && <span>• Age {p.age}</span>}
-                      <span>• Exp {new Date(p.expiresAt).toLocaleDateString()}</span>
+                      {typeof p.age === "number" && (
+                        <span>{t("age", { age: String(p.age) })}</span>
+                      )}
+                      <span>
+                        {t("expires", { date: formatDate(p.expiresAt, locale) })}
+                      </span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {p.dataTypes.map((dt) => (
-                        <Badge key={dt} variant="primary" className="text-[10px]">
-                          {dt}
+                        <Badge key={dt} variant="primary" className="text-hd-caption">
+                          {dataType.has(dt) ? dataType(dt) : dt}
                         </Badge>
                       ))}
                     </div>
-                  </button>
+                  </Button>
                 );
               })
             )}
@@ -388,8 +349,8 @@ export default function OrganizationSharedPatientsPage() {
         <div className="space-y-6 lg:col-span-2">
           {!selectedPatient ? (
             <Card>
-              <CardContent className="py-12 text-center text-sm text-[#737781]">
-                Select a shared patient to view consented data or submit records.
+              <CardContent className="text-hd-small text-hd-text-disabled py-12 text-center">
+                {t("selectPatient")}
               </CardContent>
             </Card>
           ) : (
@@ -398,46 +359,50 @@ export default function OrganizationSharedPatientsPage() {
               {hasReadConsent ? (
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base font-bold">
-                      <ShieldCheck className="h-4 w-4 text-[#006b5f]" />
-                      Consented Clinical Summary
+                    <CardTitle className="text-hd-body flex items-center gap-2 font-bold">
+                      <ShieldCheck className="text-hd-secondary h-4 w-4" />
+                      {t("summary")}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="text-xs">
+                  <CardContent className="text-hd-caption">
                     {summaryLoading ? (
-                      <p className="py-4 text-[#737781]">Loading consented summary...</p>
+                      <LoadingSkeleton />
+                    ) : summaryError ? (
+                      <ErrorState retry={reloadSummary}>{summaryError}</ErrorState>
                     ) : !summary ? (
-                      <p className="py-4 text-[#737781]">No summary records available.</p>
+                      <EmptyState>{t("noSummary")}</EmptyState>
                     ) : (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="rounded-lg border p-3">
+                        <div className="rounded-hd-field border p-3">
                           <div className="font-bold">
-                            Allergies ({summary.allergies.length})
+                            {t("allergies", { count: String(summary.allergies.length) })}
                           </div>
                           {summary.allergies.map((a) => (
-                            <div key={a.id} className="mt-1 text-[#434750]">
+                            <div key={a.id} className="text-hd-text-secondary mt-1">
                               {a.substanceDisplay || a.substanceCode}
                             </div>
                           ))}
                         </div>
-                        <div className="rounded-lg border p-3">
+                        <div className="rounded-hd-field border p-3">
                           <div className="font-bold">
-                            Active Conditions ({summary.activeConditions.length})
+                            {t("conditions", {
+                              count: String(summary.activeConditions.length),
+                            })}
                           </div>
                           {summary.activeConditions.map((c) => (
-                            <div key={c.id} className="mt-1 text-[#434750]">
+                            <div key={c.id} className="text-hd-text-secondary mt-1">
                               {c.codeDisplay || c.code}
                             </div>
                           ))}
                         </div>
-                        <div className="rounded-lg border p-3 sm:col-span-2">
+                        <div className="rounded-hd-field border p-3 sm:col-span-2">
                           <div className="font-bold">
-                            Latest Vitals ({summary.latestVitals.length})
+                            {t("vitals", { count: String(summary.latestVitals.length) })}
                           </div>
                           {summary.latestVitals.map((v) => (
                             <div
                               key={v.id}
-                              className="mt-1 flex justify-between text-[#434750]"
+                              className="text-hd-text-secondary mt-1 flex justify-between"
                             >
                               <span>{v.codeDisplay || v.code}</span>
                               <span className="font-mono font-semibold">
@@ -452,11 +417,10 @@ export default function OrganizationSharedPatientsPage() {
                 </Card>
               ) : (
                 <Card>
-                  <CardContent className="flex items-center gap-3 py-5 text-xs text-[#434750]">
-                    <EyeOff className="h-5 w-5 shrink-0 text-amber-600" />
+                  <CardContent className="text-hd-caption text-hd-text-secondary flex items-center gap-3 py-5">
+                    <EyeOff className="text-hd-warning h-5 w-5 shrink-0" />
                     <span>
-                      <strong>Write-Only Consent:</strong> This patient granted write
-                      access without read access. Existing clinical records are hidden.
+                      <strong>{t("writeOnly")}</strong> {t("writeOnlyDescription")}
                     </span>
                   </CardContent>
                 </Card>
@@ -467,9 +431,9 @@ export default function OrganizationSharedPatientsPage() {
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-sm font-bold">
-                        <FlaskConical className="h-4 w-4 text-[#006b5f]" />
-                        Add Lab Result / Observation
+                      <CardTitle className="text-hd-small flex items-center gap-2 font-bold">
+                        <FlaskConical className="text-hd-secondary h-4 w-4" />
+                        {t("observationTitle")}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -478,8 +442,8 @@ export default function OrganizationSharedPatientsPage() {
                         className="space-y-3"
                       >
                         <div className="space-y-1">
-                          <Label htmlFor="obs-category">Category</Label>
-                          <select
+                          <Label htmlFor="obs-category">{t("category")}</Label>
+                          <Select
                             id="obs-category"
                             value={obsCategory}
                             onChange={(e) =>
@@ -487,15 +451,15 @@ export default function OrganizationSharedPatientsPage() {
                                 e.target.value as "laboratory" | "vital-signs"
                               )
                             }
-                            className="h-9 w-full rounded-lg border border-[rgba(11,60,120,0.2)] bg-[var(--surface-container-low)] px-3 text-xs"
+                            className="rounded-hd-field border-hd-border text-hd-caption bg-hd-surface-muted h-9 w-full border px-3"
                           >
-                            <option value="laboratory">Laboratory</option>
-                            <option value="vital-signs">Vital Signs</option>
-                          </select>
+                            <option value="laboratory">{t("laboratory")}</option>
+                            <option value="vital-signs">{t("vitalSigns")}</option>
+                          </Select>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="space-y-1">
-                            <Label htmlFor="obs-code">LOINC Code</Label>
+                            <Label htmlFor="obs-code">{t("loinc")}</Label>
                             <Input
                               id="obs-code"
                               value={obsCode}
@@ -504,7 +468,7 @@ export default function OrganizationSharedPatientsPage() {
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label htmlFor="obs-unit">Unit</Label>
+                            <Label htmlFor="obs-unit">{t("unit")}</Label>
                             <Input
                               id="obs-unit"
                               value={obsUnit}
@@ -514,16 +478,16 @@ export default function OrganizationSharedPatientsPage() {
                           </div>
                         </div>
                         <div className="space-y-1">
-                          <Label htmlFor="obs-display">Test / Observation Name</Label>
+                          <Label htmlFor="obs-display">{t("observationName")}</Label>
                           <Input
                             id="obs-display"
                             value={obsDisplay}
                             onChange={(e) => setObsDisplay(e.target.value)}
-                            placeholder="Hemoglobin"
+                            placeholder={t("hemoglobin")}
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label htmlFor="obs-value">Numeric Result</Label>
+                          <Label htmlFor="obs-value">{t("numericResult")}</Label>
                           <Input
                             id="obs-value"
                             type="number"
@@ -534,10 +498,12 @@ export default function OrganizationSharedPatientsPage() {
                           />
                         </div>
                         {obsFieldError && (
-                          <p className="text-xs text-red-600">{obsFieldError}</p>
+                          <p className="text-hd-caption text-hd-danger">
+                            {obsFieldError}
+                          </p>
                         )}
                         <Button type="submit" disabled={obsSubmitting} className="w-full">
-                          {obsSubmitting ? "Submitting..." : "Add Lab Result"}
+                          {obsSubmitting ? t("adding") : t("addResult")}
                         </Button>
                       </form>
                     </CardContent>
@@ -545,9 +511,9 @@ export default function OrganizationSharedPatientsPage() {
 
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2 text-sm font-bold">
-                        <Stethoscope className="h-4 w-4 text-[#006b5f]" />
-                        Add Diagnosis / Condition
+                      <CardTitle className="text-hd-small flex items-center gap-2 font-bold">
+                        <Stethoscope className="text-hd-secondary h-4 w-4" />
+                        {t("diagnosisTitle")}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -556,7 +522,7 @@ export default function OrganizationSharedPatientsPage() {
                         className="space-y-3"
                       >
                         <div className="space-y-1">
-                          <Label htmlFor="cond-code">ICD-10 Code</Label>
+                          <Label htmlFor="cond-code">{t("icd")}</Label>
                           <Input
                             id="cond-code"
                             value={condCode}
@@ -565,36 +531,38 @@ export default function OrganizationSharedPatientsPage() {
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label htmlFor="cond-display">Diagnosis Name</Label>
+                          <Label htmlFor="cond-display">{t("diagnosisName")}</Label>
                           <Input
                             id="cond-display"
                             value={condDisplay}
                             onChange={(e) => setCondDisplay(e.target.value)}
-                            placeholder="Type 2 diabetes mellitus"
+                            placeholder={t("diabetes")}
                           />
                         </div>
                         <div className="space-y-1">
-                          <Label htmlFor="cond-status">Clinical Status</Label>
-                          <select
+                          <Label htmlFor="cond-status">{t("clinicalStatus")}</Label>
+                          <Select
                             id="cond-status"
                             value={condStatus}
                             onChange={(e) => setCondStatus(e.target.value)}
-                            className="h-9 w-full rounded-lg border border-[rgba(11,60,120,0.2)] bg-[var(--surface-container-low)] px-3 text-xs"
+                            className="rounded-hd-field border-hd-border text-hd-caption bg-hd-surface-muted h-9 w-full border px-3"
                           >
-                            <option value="active">Active</option>
-                            <option value="remission">Remission</option>
-                            <option value="resolved">Resolved</option>
-                          </select>
+                            <option value="active">{t("active")}</option>
+                            <option value="remission">{t("remission")}</option>
+                            <option value="resolved">{t("resolved")}</option>
+                          </Select>
                         </div>
                         {condFieldError && (
-                          <p className="text-xs text-red-600">{condFieldError}</p>
+                          <p className="text-hd-caption text-hd-danger">
+                            {condFieldError}
+                          </p>
                         )}
                         <Button
                           type="submit"
                           disabled={condSubmitting}
                           className="w-full"
                         >
-                          {condSubmitting ? "Submitting..." : "Add Diagnosis"}
+                          {condSubmitting ? t("adding") : t("addDiagnosis")}
                         </Button>
                       </form>
                     </CardContent>
