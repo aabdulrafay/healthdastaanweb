@@ -18,7 +18,7 @@
     "docker:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^7.0.12",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",
     "next": "^16.4.6",
@@ -27,7 +27,7 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.91.0",
     "tailwind-merge": "^3.7.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
