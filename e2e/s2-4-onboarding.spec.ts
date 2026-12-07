@@ -104,14 +104,20 @@ test("rejects unlisted application methods and invalid credential identifiers", 
   );
 });
 
-for (const errorCode of ['PRACTITIONER_NOT_APPROVED', 'PRACTITIONER_REJECTED']) {
-  test('routes limited login to the application for ' + errorCode, async ({ page }) => {
-    await page.route('**/api/auth/login', route => route.fulfill({ status: 403, json: { errorCode, application: true } }));
-    await page.route('**/api/proxy/v1/practitioners/me/application', route => route.fulfill({ json: { verificationStatus: 'pending', credentials: [] } }));
-    await page.goto('/login');
-    await page.locator('#email').fill('applicant@example.test');
-    await page.locator('#password').fill('SyntheticPass123!');
-    await page.locator('#login-submit-button').click();
-    await expect(page.getByRole('heading', { name: 'Practitioner application' })).toBeVisible();
+for (const errorCode of ["PRACTITIONER_NOT_APPROVED", "PRACTITIONER_REJECTED"]) {
+  test("routes limited login to the application for " + errorCode, async ({ page }) => {
+    await page.route("**/api/auth/login", (route) =>
+      route.fulfill({ status: 403, json: { errorCode, application: true } })
+    );
+    await page.route("**/api/proxy/v1/practitioners/me/application", (route) =>
+      route.fulfill({ json: { verificationStatus: "pending", credentials: [] } })
+    );
+    await page.goto("/login");
+    await page.locator("#email").fill("applicant@example.test");
+    await page.locator("#password").fill("SyntheticPass123!");
+    await page.locator("#login-submit-button").click();
+    await expect(
+      page.getByRole("heading", { name: "Practitioner application" })
+    ).toBeVisible();
   });
 }
