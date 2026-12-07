@@ -30,8 +30,17 @@ export interface PractitionerDetails {
   qualification?: string | null;
   languages?: string[];
   serviceMode?: "online" | "in_person" | "both" | string | null;
-  feeAmount?: number | null;
+  feeAmount?: number | string | null;
+  feeNightAmount?: number | string | null;
   feeCurrency?: string | null;
+  roles?: Array<{
+    id?: string;
+    isActive?: boolean;
+    serviceMode?: string | null;
+    feeAmount?: number | string | null;
+    feeNightAmount?: number | string | null;
+    feeCurrency?: string | null;
+  }>;
 }
 
 export interface UpdatePractitionerPayload {
@@ -40,7 +49,65 @@ export interface UpdatePractitionerPayload {
   languages?: string[];
   serviceMode?: "online" | "in_person" | "both";
   feeAmount?: number;
+  feeNightAmount?: number;
   feeCurrency?: string;
+}
+
+export interface DoctorSlotItem {
+  id: string;
+  organizationId: string;
+  organizationName?: string | null;
+  organizationCity?: string | null;
+  practitionerRoleId: string;
+  startTime: string;
+  endTime: string;
+  slotType: "online" | "in_person" | string;
+  meetingLink?: string | null;
+  isBooked: boolean;
+  feeAmount?: number | null;
+  feeCurrency?: string | null;
+  feeBand?: "day" | "night" | string | null;
+  createdAt?: string;
+}
+
+export interface CreateDoctorSlotItem {
+  startTime: string;
+  endTime: string;
+  slotType?: "online" | "in_person";
+  meetingLink?: string;
+  organizationId?: string;
+}
+
+export interface DoctorAppointmentItem {
+  id: string;
+  organizationId: string;
+  organizationName?: string | null;
+  organizationCity?: string | null;
+  patientId: string;
+  patient?: {
+    id: string;
+    givenName?: string | null;
+    familyName?: string | null;
+    gender?: string | null;
+  } | null;
+  practitionerRoleId: string;
+  slotId?: string | null;
+  status: string;
+  appointmentType: "online" | "in_person" | string;
+  reason?: string | null;
+  startTime: string;
+  endTime: string;
+  meetingLink?: string | null;
+  feeAmount?: number | null;
+  feeCurrency?: string | null;
+  feeBand?: "day" | "night" | string | null;
+  cancelledByUserId?: string | null;
+  cancelReason?: string | null;
+  cancelledAt?: string | null;
+  completedAt?: string | null;
+  encounterId?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface SharedPatientItem {
@@ -271,4 +338,65 @@ export const doctorService = {
     apiClient<FhirBundleResponse>(
       `/v1/fhir/patients/${encodeURIComponent(patientId)}/$everything`
     ),
+
+  getMySlots: async (params?: {
+    from?: string;
+    to?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResult<DoctorSlotItem>> => {
+    const raw = await apiClient("/v1/practitioners/me/slots", { params });
+    return unwrapPaginatedEnvelope<DoctorSlotItem>(raw);
+  },
+
+  createMySlots: async (slots: CreateDoctorSlotItem[]): Promise<DoctorSlotItem[]> => {
+    const payload = slots.length === 1 ? slots[0] : { slots };
+    const raw = await apiClient.post("/v1/practitioners/me/slots", payload);
+    const unwrapped = unwrapEnvelope<DoctorSlotItem[] | { items?: DoctorSlotItem[] }>(
+      raw
+    );
+    if (Array.isArray(unwrapped)) return unwrapped;
+    return Array.isArray(unwrapped?.items) ? unwrapped.items : [];
+  },
+
+  deleteMySlot: async (slotId: string): Promise<{ deleted: boolean; id: string }> => {
+    const raw = await apiClient.delete(
+      `/v1/practitioners/me/slots/${encodeURIComponent(slotId)}`
+    );
+    return unwrapEnvelope<{ deleted: boolean; id: string }>(raw);
+  },
+
+  getMyAppointments: async (params?: {
+    from?: string;
+    to?: string;
+    status?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResult<DoctorAppointmentItem>> => {
+    const raw = await apiClient("/v1/practitioners/me/appointments", { params });
+    return unwrapPaginatedEnvelope<DoctorAppointmentItem>(raw);
+  },
+
+  cancelAppointment: async (
+    appointmentId: string,
+    reason: string
+  ): Promise<DoctorAppointmentItem> => {
+    const raw = await apiClient.post(
+      `/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`,
+      { reason: reason.trim() }
+    );
+    return unwrapEnvelope<DoctorAppointmentItem>(raw);
+  },
+
+  completeAppointment: async (
+    appointmentId: string,
+    notes?: string
+  ): Promise<DoctorAppointmentItem> => {
+    const trimmed = notes?.trim();
+    const raw = await apiClient.post(
+      `/v1/appointments/${encodeURIComponent(appointmentId)}/complete`,
+      trimmed ? { notes: trimmed } : {}
+    );
+    return unwrapEnvelope<DoctorAppointmentItem>(raw);
+  },
 };
