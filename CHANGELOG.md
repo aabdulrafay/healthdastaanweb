@@ -25,6 +25,7 @@
 
 ## 2026-12-07
 
+- Fixed CI Prettier formatting drift across 12 source/test/doc files and replaced the dead `ClinicalTelemetryPreview.tsx` link in `docs/archive/HEALTHDASTAAN_PROJECT_EXPLANATION_WEB.md` so Documentation and Code Formatting CI pass.
 - Applied the shared light and dark palette to public, authentication and portal routes. Bundled Plus Jakarta Sans and Noto Nastaliq Urdu and aligned the portal navigation with the shared sidebar pattern.
 - Localized common navigation and form copy, added shared retry and feedback states, and standardized consent expiry and service check formats.
 - Removed invented service uptime values. Added a required confirmation reason for credential deletion and API-client revocation.

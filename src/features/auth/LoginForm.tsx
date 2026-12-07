@@ -244,7 +244,7 @@ export function LoginForm() {
             <div className="pt-1">
               <Link
                 href="/mobile-app"
-                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success inline-flex items-center gap-1.5 px-4 py-2 font-bold shadow-xs transition-colors min-h-hd-target"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-4 py-2 font-bold shadow-xs transition-colors"
               >
                 <Download className="h-4 w-4" />
                 {copy("mobileDownload")}
@@ -268,7 +268,7 @@ export function LoginForm() {
               {serverError.toLowerCase().includes("verify") && (
                 <Link
                   href="/verify-otp"
-                  className="mt-1 block font-bold underline hover:opacity-80 min-h-hd-target inline-flex items-center"
+                  className="min-h-hd-target mt-1 block inline-flex items-center font-bold underline hover:opacity-80"
                 >
                   {copy("verifyOtp")}
                 </Link>

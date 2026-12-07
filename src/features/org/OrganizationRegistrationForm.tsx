@@ -131,7 +131,7 @@ export function OrganizationRegistrationForm() {
             {createdAdminId && (
               <Link
                 href={`/verify-otp?challengeId=${encodeURIComponent(createdAdminId)}&purpose=verify_account`}
-                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors min-h-hd-target"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
                 {copy("adminVerify")}{" "}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -350,14 +350,17 @@ export function OrganizationRegistrationForm() {
           {copy("registerIndividual")}{" "}
           <Link
             href="/doctor/signup"
-            className="text-hd-secondary font-bold hover:underline min-h-hd-target inline-flex items-center"
+            className="text-hd-secondary min-h-hd-target inline-flex items-center font-bold hover:underline"
           >
             {copy("doctorRegistration")}
           </Link>
         </p>
         <p>
           {copy("alreadyRegistered")}{" "}
-          <Link href="/login" className="text-hd-secondary font-bold hover:underline min-h-hd-target inline-flex items-center">
+          <Link
+            href="/login"
+            className="text-hd-secondary min-h-hd-target inline-flex items-center font-bold hover:underline"
+          >
             {copy("signIn")}
           </Link>
         </p>
