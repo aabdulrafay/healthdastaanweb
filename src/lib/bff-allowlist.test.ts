@@ -36,6 +36,17 @@ describe("BFF Proxy Route Allowlist", () => {
       normalizedPath: `/v1/fhir/patients/${sampleUuid}/$everything`,
       requiresAuth: true,
     });
+
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "shared", "patients", sampleUuid, "documents", sampleUuid, "download"],
+        "GET"
+      )
+    ).toEqual({
+      allowed: true,
+      normalizedPath: `/v1/shared/patients/${sampleUuid}/documents/${sampleUuid}/download`,
+      requiresAuth: true,
+    });
   });
 
   it("rejects non-allowlisted paths, wrong methods, traversal, and SSRF URLs", () => {
