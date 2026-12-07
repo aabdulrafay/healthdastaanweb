@@ -80,6 +80,14 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
     requiresAuth: true,
   },
   {
+    methods: ["GET"],
+    pattern: new RegExp(
+      `^\\/v1\\/shared\\/patients\\/${UUID_PATTERN}\\/documents\\/${UUID_PATTERN}\\/download$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
     methods: ["POST"],
     pattern: new RegExp(
       `^\\/v1\\/shared\\/patients\\/${UUID_PATTERN}\\/(?:observations|conditions)$`,
