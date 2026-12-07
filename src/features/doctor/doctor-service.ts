@@ -148,6 +148,20 @@ export interface ReceivedConsentItem {
   patient?: ReceivedConsentPatient | null;
 }
 
+export interface SharedDocumentItem {
+  id: string;
+  patientId?: string;
+  docType: string;
+  status: string;
+  fileName: string;
+  contentType: string;
+  sizeBytes?: number | null;
+  description?: string | null;
+  checksumSha256?: string | null;
+  uploadedAt?: string | null;
+  downloadUrl?: string;
+}
+
 export interface FhirBundleEntry {
   fullUrl?: string;
   resource?: {
@@ -207,6 +221,21 @@ export const doctorService = {
     );
     return unwrapEnvelope<SharedPatientSummary>(raw);
   },
+
+  getSharedPatientDocuments: async (patientId: string): Promise<SharedDocumentItem[]> => {
+    const raw = await apiClient(
+      `/v1/shared/patients/${encodeURIComponent(patientId)}/documents`
+    );
+    const unwrapped = unwrapEnvelope<SharedDocumentItem[]>(raw);
+    return Array.isArray(unwrapped) ? unwrapped : [];
+  },
+
+  getSharedDocumentProxyUrl: (
+    patientId: string,
+    documentId: string,
+    disposition: "inline" | "attachment" = "inline"
+  ) =>
+    `/api/proxy/v1/shared/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(documentId)}/download?disposition=${disposition}`,
 
   createSharedObservation: async (
     patientId: string,

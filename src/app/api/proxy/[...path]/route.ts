@@ -121,48 +121,61 @@ async function handleProxy(
     }
 
     const contentType = backendRes.headers.get("content-type") || "application/json";
-    let text = await backendRes.text();
+    const isJsonPayload =
+      contentType.includes("application/json") ||
+      match.normalizedPath === "/v1/auth/verify-otp";
+
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": contentType,
+      ...(backendRes.headers.get("x-request-id")
+        ? { "X-Request-Id": backendRes.headers.get("x-request-id")! }
+        : {}),
+    };
+    const contentDisposition = backendRes.headers.get("content-disposition");
+    if (contentDisposition) {
+      responseHeaders["Content-Disposition"] = contentDisposition;
+    }
+    const contentTypeOptions = backendRes.headers.get("x-content-type-options");
+    if (contentTypeOptions) {
+      responseHeaders["X-Content-Type-Options"] = contentTypeOptions;
+    }
+
+    let responseBody: BodyInit | null = null;
     let newApplicationToken: string | undefined;
-    if (
-      match.normalizedPath === "/v1/auth/verify-otp" ||
-      (contentType.includes("application/json") &&
-        backendRes.status !== 204 &&
-        backendRes.status !== 205)
-    ) {
-      const data = JSON.parse(text);
-      if (!backendRes.ok) {
-        text = JSON.stringify({
-          errorCode: data.errorCode,
-          requestId,
-          retryAfterSeconds: data.retryAfterSeconds,
-        });
-      } else if (match.normalizedPath === "/v1/auth/verify-otp") {
-        if (
-          typeof data.applicationToken === "string" &&
-          data.applicationToken &&
-          typeof data.practitionerStatus === "string"
-        ) {
-          newApplicationToken = data.applicationToken;
+
+    if (backendRes.status !== 204 && backendRes.status !== 205) {
+      if (isJsonPayload) {
+        let text = await backendRes.text();
+        const data = JSON.parse(text);
+        if (!backendRes.ok) {
+          text = JSON.stringify({
+            errorCode: data.errorCode,
+            requestId,
+            retryAfterSeconds: data.retryAfterSeconds,
+          });
+        } else if (match.normalizedPath === "/v1/auth/verify-otp") {
+          if (
+            typeof data.applicationToken === "string" &&
+            data.applicationToken &&
+            typeof data.practitionerStatus === "string"
+          ) {
+            newApplicationToken = data.applicationToken;
+          }
+          text = JSON.stringify({
+            organization: typeof data.organizationId === "string",
+            application: Boolean(newApplicationToken),
+          });
         }
-        text = JSON.stringify({
-          organization: typeof data.organizationId === "string",
-          application: Boolean(newApplicationToken),
-        });
+        responseBody = text;
+      } else {
+        responseBody = await backendRes.arrayBuffer();
       }
     }
 
-    const response = new NextResponse(
-      backendRes.status === 204 || backendRes.status === 205 ? null : text,
-      {
-        status: backendRes.status,
-        headers: {
-          "Content-Type": contentType,
-          ...(backendRes.headers.get("x-request-id")
-            ? { "X-Request-Id": backendRes.headers.get("x-request-id")! }
-            : {}),
-        },
-      }
-    );
+    const response = new NextResponse(responseBody, {
+      status: backendRes.status,
+      headers: responseHeaders,
+    });
 
     if (newApplicationToken) {
       clearAuthCookies(response);
