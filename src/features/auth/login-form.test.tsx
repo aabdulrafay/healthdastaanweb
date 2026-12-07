@@ -223,7 +223,9 @@ describe("LoginForm Validation", () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getAllByText("Sign-in could not be completed.")[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText("Sign-in could not be completed.")[0]
+      ).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Locked/i })).toBeDisabled();
     });
   });
