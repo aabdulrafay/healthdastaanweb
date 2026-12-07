@@ -1,0 +1,4 @@
+﻿NEXT_PUBLIC_API_BASE_URL=https://api.healthdastaan.com
+INTERNAL_API_BASE_URL=https://api.healthdastaan.com
+NEXT_PUBLIC_DEFAULT_LOCALE=en
+NODE_ENV=production
