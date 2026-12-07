@@ -64,6 +64,51 @@ describe("BFF Proxy Route Allowlist", () => {
       false
     );
   });
+
+  it("allows practitioner slots and appointments routes and rejects unsafe variants", () => {
+    const sampleUuid = "550e8400-e29b-41d4-a716-446655440000";
+
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "slots"], "GET").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "slots"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "slots"], "DELETE").allowed
+    ).toBe(false);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "slots", sampleUuid], "DELETE")
+        .allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "practitioners", "me", "slots", "not-a-uuid"],
+        "DELETE"
+      ).allowed
+    ).toBe(false);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "appointments"], "GET").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "appointments"], "POST").allowed
+    ).toBe(false);
+    expect(
+      matchAllowlistedRoute(["v1", "appointments", sampleUuid, "cancel"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "appointments", sampleUuid, "complete"], "POST")
+        .allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "appointments", "not-a-uuid", "cancel"], "POST")
+        .allowed
+    ).toBe(false);
+    expect(matchAllowlistedRoute(["v1", "appointments", "me"], "GET").allowed).toBe(
+      false
+    );
+    expect(matchAllowlistedRoute(["v1", "appointments"], "POST").allowed).toBe(false);
+  });
 });
 
 describe("Role Resolution Contract Alignment", () => {
