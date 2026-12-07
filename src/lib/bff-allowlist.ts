@@ -69,6 +69,31 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   // Consents received (UC-06 / UC-08)
   { methods: ["GET"], pattern: /^\/v1\/consents\/received$/, requiresAuth: true },
 
+  // Doctor Availability Slots & Appointments (M7-1 / UC-13, UC-16, UC-17, UC-18)
+  {
+    methods: ["GET", "POST"],
+    pattern: /^\/v1\/practitioners\/me\/slots$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["DELETE"],
+    pattern: new RegExp(`^\\/v1\\/practitioners\\/me\\/slots\\/${UUID_PATTERN}$`, "i"),
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET"],
+    pattern: /^\/v1\/practitioners\/me\/appointments$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/appointments\\/${UUID_PATTERN}\\/(?:cancel|complete)$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+
   // Shared Patient Clinical Access & Writeback (UC-08, UC-09)
   { methods: ["GET"], pattern: /^\/v1\/shared\/patients$/, requiresAuth: true },
   {
