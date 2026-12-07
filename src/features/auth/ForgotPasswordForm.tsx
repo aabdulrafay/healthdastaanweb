@@ -434,7 +434,7 @@ export function ForgotPasswordForm({
 
       <Link
         href="/"
-        className="text-hd-caption text-hd-secondary mt-5 flex items-center justify-center gap-1 font-semibold hover:underline min-h-hd-target"
+        className="text-hd-caption text-hd-secondary min-h-hd-target mt-5 flex items-center justify-center gap-1 font-semibold hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
         {copy("home")}

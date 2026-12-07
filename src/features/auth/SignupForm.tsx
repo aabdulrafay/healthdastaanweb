@@ -129,7 +129,7 @@ export function SignupForm() {
               {createdUserId && (
                 <Link
                   href={`/verify-otp?challengeId=${encodeURIComponent(createdUserId)}&purpose=verify_account`}
-                  className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors min-h-hd-target"
+                  className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
                 >
                   {copy("verifyNow")}{" "}
                   <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -297,14 +297,17 @@ export function SignupForm() {
             {copy("insteadFacility")}{" "}
             <Link
               href="/org/signup"
-              className="text-hd-secondary font-bold hover:underline min-h-hd-target inline-flex items-center"
+              className="text-hd-secondary min-h-hd-target inline-flex items-center font-bold hover:underline"
             >
               {copy("facilitySignup")}
             </Link>
           </p>
           <p>
             {copy("existingAccount")}{" "}
-            <Link href="/login" className="text-hd-secondary font-bold hover:underline min-h-hd-target inline-flex items-center">
+            <Link
+              href="/login"
+              className="text-hd-secondary min-h-hd-target inline-flex items-center font-bold hover:underline"
+            >
               {copy("signIn")}
             </Link>
           </p>
@@ -313,7 +316,7 @@ export function SignupForm() {
 
       <Link
         href="/"
-        className="text-hd-caption text-hd-secondary mt-5 flex items-center justify-center gap-1 font-semibold hover:underline min-h-hd-target"
+        className="text-hd-caption text-hd-secondary min-h-hd-target mt-5 flex items-center justify-center gap-1 font-semibold hover:underline"
       >
         <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
         {copy("home")}
