@@ -1,6 +1,11 @@
-> Status: Current | Last updated: 2026-12-07
+> Status: Current | Last updated: 2026-12-08
 
 # Web changelog
+
+## 2026-12-08
+
+- Aligned sign-in and registration labels with the Doctor and Clinic/Hospital terminology in English and Urdu.
+- Localized the current medications heading, distinguished Urdu Cancel from Revoke, and isolated example identifiers in Urdu authentication copy.
 
 ## 2026-12-05
 
