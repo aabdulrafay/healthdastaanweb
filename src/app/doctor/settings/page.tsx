@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { Stethoscope, Lock, ShieldCheck, Building2, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { formatPakistanPhone } from "@/lib/display-formats";
+import { formatCurrencyPkr, formatPakistanPhone } from "@/lib/display-formats";
 import { StatusChip } from "@/components/ui/status-chip";
 import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states";
 import {
@@ -43,6 +43,7 @@ export default function DoctorSettingsPage() {
   const [languages, setLanguages] = useState("English, Urdu");
   const [serviceMode, setServiceMode] = useState<"online" | "in_person" | "both">("both");
   const [feeAmount, setFeeAmount] = useState("");
+  const [feeNightAmount, setFeeNightAmount] = useState("");
   const [feeCurrency, setFeeCurrency] = useState("PKR");
 
   useEffect(() => {
@@ -54,8 +55,33 @@ export default function DoctorSettingsPage() {
           doctorService.getProfile(),
           doctorService.getPractitionerProfile(),
         ]);
+        const primaryRole =
+          pracMe.roles?.find((r) => r.isActive !== false) ?? pracMe.roles?.[0];
+        const rawFee = pracMe.feeAmount ?? primaryRole?.feeAmount;
+        const rawNightFee = pracMe.feeNightAmount ?? primaryRole?.feeNightAmount;
+        const parsedDayFee =
+          rawFee !== null && rawFee !== undefined && rawFee !== ""
+            ? Number(rawFee)
+            : null;
+        const parsedNightFee =
+          rawNightFee !== null && rawNightFee !== undefined && rawNightFee !== ""
+            ? Number(rawNightFee)
+            : null;
+        const resolvedMode = pracMe.serviceMode ?? primaryRole?.serviceMode;
+        const resolvedCurrency = pracMe.feeCurrency || primaryRole?.feeCurrency || "PKR";
+
         setProfile(me);
-        setPracDetails(pracMe);
+        setPracDetails({
+          ...pracMe,
+          feeAmount:
+            parsedDayFee !== null && !Number.isNaN(parsedDayFee) ? parsedDayFee : null,
+          feeNightAmount:
+            parsedNightFee !== null && !Number.isNaN(parsedNightFee)
+              ? parsedNightFee
+              : null,
+          serviceMode: resolvedMode,
+          feeCurrency: resolvedCurrency,
+        });
         setBio(pracMe.bio || "");
         setQualification(pracMe.qualification || "");
         setLanguages(
@@ -64,16 +90,21 @@ export default function DoctorSettingsPage() {
             : ""
         );
         if (
-          pracMe.serviceMode === "online" ||
-          pracMe.serviceMode === "in_person" ||
-          pracMe.serviceMode === "both"
+          resolvedMode === "online" ||
+          resolvedMode === "in_person" ||
+          resolvedMode === "both"
         ) {
-          setServiceMode(pracMe.serviceMode);
+          setServiceMode(resolvedMode);
         }
         setFeeAmount(
-          typeof pracMe.feeAmount === "number" ? String(pracMe.feeAmount) : ""
+          parsedDayFee !== null && !Number.isNaN(parsedDayFee) ? String(parsedDayFee) : ""
         );
-        setFeeCurrency(pracMe.feeCurrency || "PKR");
+        setFeeNightAmount(
+          parsedNightFee !== null && !Number.isNaN(parsedNightFee)
+            ? String(parsedNightFee)
+            : ""
+        );
+        setFeeCurrency(resolvedCurrency);
       } catch (err) {
         setError(getUserFacingErrorMessage(err));
       } finally {
@@ -89,7 +120,12 @@ export default function DoctorSettingsPage() {
     setError(null);
     try {
       const parsedFee = feeAmount.trim() ? Number(feeAmount) : undefined;
-      if (parsedFee !== undefined && (Number.isNaN(parsedFee) || parsedFee < 0)) {
+      const parsedNightFee = feeNightAmount.trim() ? Number(feeNightAmount) : undefined;
+      if (
+        (parsedFee !== undefined && (Number.isNaN(parsedFee) || parsedFee < 0)) ||
+        (parsedNightFee !== undefined &&
+          (Number.isNaN(parsedNightFee) || parsedNightFee < 0))
+      ) {
         setError(t("badFee"));
         setSaving(false);
         return;
@@ -104,9 +140,25 @@ export default function DoctorSettingsPage() {
           .filter(Boolean),
         serviceMode,
         feeAmount: parsedFee,
+        feeNightAmount: parsedNightFee,
         feeCurrency: feeCurrency.trim() || "PKR",
       });
-      setPracDetails(updated);
+      const updatedRole =
+        updated.roles?.find((r) => r.isActive !== false) ?? updated.roles?.[0];
+      const nextDayRaw = updated.feeAmount ?? updatedRole?.feeAmount;
+      const nextNightRaw = updated.feeNightAmount ?? updatedRole?.feeNightAmount;
+      setPracDetails({
+        ...updated,
+        feeAmount:
+          nextDayRaw !== null && nextDayRaw !== undefined && nextDayRaw !== ""
+            ? Number(nextDayRaw)
+            : (parsedFee ?? null),
+        feeNightAmount:
+          nextNightRaw !== null && nextNightRaw !== undefined && nextNightRaw !== ""
+            ? Number(nextNightRaw)
+            : (parsedNightFee ?? null),
+        feeCurrency: updated.feeCurrency || updatedRole?.feeCurrency || feeCurrency,
+      });
       announceSuccess(t("saved"));
     } catch (err) {
       setError(getUserFacingErrorMessage(err, t("profileUpdateFailed")));
@@ -280,38 +332,64 @@ export default function DoctorSettingsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="doc-fee">{t("fee")}</Label>
                     <Input
                       id="doc-fee"
                       aria-describedby={
-                        pracDetails?.feeAmount != null &&
-                        pracDetails.feeCurrency === "PKR"
-                          ? "doc-saved-fee"
-                          : undefined
+                        pracDetails?.feeAmount != null ? "doc-saved-fee" : undefined
                       }
                       type="number"
                       min="0"
                       value={feeAmount}
                       onChange={(e) => setFeeAmount(e.target.value)}
+                      placeholder="1500"
+                    />
+                    {pracDetails?.feeAmount != null && (
+                      <p
+                        id="doc-saved-fee"
+                        className="text-hd-small text-hd-text-secondary"
+                      >
+                        {t("savedFee", {
+                          fee: formatCurrencyPkr(
+                            Number(pracDetails.feeAmount),
+                            locale,
+                            pracDetails.feeCurrency || "PKR"
+                          ),
+                        })}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="doc-fee-night">{t("feeNight")}</Label>
+                    <Input
+                      id="doc-fee-night"
+                      aria-describedby={
+                        pracDetails?.feeNightAmount != null
+                          ? "doc-saved-night-fee"
+                          : undefined
+                      }
+                      type="number"
+                      min="0"
+                      value={feeNightAmount}
+                      onChange={(e) => setFeeNightAmount(e.target.value)}
                       placeholder="2500"
                     />
-                    {pracDetails?.feeAmount != null &&
-                      pracDetails.feeCurrency === "PKR" && (
-                        <p
-                          id="doc-saved-fee"
-                          className="text-hd-small text-hd-text-secondary"
-                        >
-                          {t("savedFee", {
-                            fee: t("feePkr", {
-                              amount: new Intl.NumberFormat(locale, {
-                                numberingSystem: "latn",
-                              }).format(pracDetails.feeAmount),
-                            }),
-                          })}
-                        </p>
-                      )}
+                    {pracDetails?.feeNightAmount != null && (
+                      <p
+                        id="doc-saved-night-fee"
+                        className="text-hd-small text-hd-text-secondary"
+                      >
+                        {t("savedNightFee", {
+                          fee: formatCurrencyPkr(
+                            Number(pracDetails.feeNightAmount),
+                            locale,
+                            pracDetails.feeCurrency || "PKR"
+                          ),
+                        })}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="doc-currency">{t("currency")}</Label>

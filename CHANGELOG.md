@@ -30,6 +30,7 @@
 
 ## 2026-12-07
 
+- Implemented M7-3 doctor scheduling on `/doctor/schedule` (PKT weekly view, single/bulk slot creation, free-slot deletion, appointment details modal, complete after start, cancel with required reason), added `feeNightAmount` to `/doctor/settings`, allowlisted the 6 M7 doctor appointment proxy routes in `src/lib/bff-allowlist.ts`, localized English/Urdu strings and M7 error codes (`SLOT_OVERLAP`, `SLOT_ALREADY_BOOKED`, `APPOINTMENT_NOT_CANCELLABLE`, `APPOINTMENT_NOT_COMPLETABLE`), and added Vitest + Playwright coverage.
 - Fixed CI Prettier formatting drift across 12 source/test/doc files and replaced the dead `ClinicalTelemetryPreview.tsx` link in `docs/archive/HEALTHDASTAAN_PROJECT_EXPLANATION_WEB.md` so Documentation and Code Formatting CI pass.
 - Applied the shared light and dark palette to public, authentication and portal routes. Bundled Plus Jakarta Sans and Noto Nastaliq Urdu and aligned the portal navigation with the shared sidebar pattern.
 - Localized common navigation and form copy, added shared retry and feedback states, and standardized consent expiry and service check formats.
