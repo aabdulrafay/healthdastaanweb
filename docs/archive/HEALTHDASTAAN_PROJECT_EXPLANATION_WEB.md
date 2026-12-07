@@ -205,7 +205,7 @@ Custom-built, clean, accessible UI components following Shadcn conventions witho
 
 - [`PortalLayout.tsx`](../../src/components/layout/PortalLayout.tsx): The unified master layout for `/doctor`, `/org`, and `/admin`. Includes responsive mobile sidebar, desktop navigation, role indicator badges, user profile dropdown, and sign-out handler.
 - `LanguageSwitcher.tsx`: One-click toggle button between English and Urdu. Sets the `NEXT_LOCALE` cookie and refreshes the page to toggle LTR/RTL layout.
-- [`ClinicalTelemetryPreview.tsx`](../../src/components/landing/ClinicalTelemetryPreview.tsx): An interactive, high-fidelity mock widget displayed on the landing page showing live patient telemetry, consent status, and FHIR interoperability records.
+- `ClinicalTelemetryPreview.tsx` _(archived/removed)_: Previously rendered a sample telemetry preview widget on the landing page (replaced during U3 cleanup so the public site renders real status checks only).
 
 #### [`src/features/` (Domain Logic & Forms)](#srcfeatures-domain-logic--forms)
 

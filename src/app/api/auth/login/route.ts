@@ -79,12 +79,17 @@ export async function POST(request: NextRequest) {
           errorCode === "PRACTITIONER_REJECTED") &&
         typeof data?.applicationToken === "string" &&
         data.applicationToken.length > 0;
-      const retryAfter = typeof data?.retryAfterSeconds === "number" ? data.retryAfterSeconds : Number(backendRes.headers.get("retry-after"));
+      const retryAfter =
+        typeof data?.retryAfterSeconds === "number"
+          ? data.retryAfterSeconds
+          : Number(backendRes.headers.get("retry-after"));
       const errRes = NextResponse.json(
         {
           errorCode,
           requestId,
-          ...(backendRes.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0 ? { retryAfterSeconds: retryAfter } : {}),
+          ...(backendRes.status === 429 && Number.isFinite(retryAfter) && retryAfter > 0
+            ? { retryAfterSeconds: retryAfter }
+            : {}),
           ...(application ? { application: true } : {}),
           ...(errorCode === "WRONG_PORTAL"
             ? { destination: wrongPortalDestination(data?.destination) }

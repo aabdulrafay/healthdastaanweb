@@ -280,7 +280,6 @@ export default function OrganizationNodesPage() {
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-
               />
             </FormField>
 
