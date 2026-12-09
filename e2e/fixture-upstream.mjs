@@ -1,6 +1,6 @@
 ﻿import { createServer } from "node:http";
 import { createHmac } from "node:crypto";
-import { signingKey } from "./fixture-session.ts";
+import { signingKey, upstreamPort } from "./fixture-session.ts";
 
 createServer((request, response) => {
   response.setHeader("Content-Type", "application/json");
@@ -29,4 +29,4 @@ createServer((request, response) => {
   }
   response.statusCode = 404;
   response.end(JSON.stringify({ errorCode: "NOT_FOUND" }));
-}).listen(3101, "127.0.0.1");
+}).listen(upstreamPort, "127.0.0.1");
