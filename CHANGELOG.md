@@ -43,3 +43,4 @@
 ## 2026-12-09
 
 - Moved the Playwright API fixture to a Windows-available port and shared the port value between the fixture server and web app configuration.
+- Recorded the Authorship guidance and standardized pull request template.
