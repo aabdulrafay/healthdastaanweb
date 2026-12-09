@@ -417,10 +417,12 @@ export default function DoctorRecordsPage() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-hd-small flex items-center gap-2 font-bold">
                       <Pill className="text-hd-secondary h-4 w-4" />
-                      Current Medications (
-                      {summary.currentMedications.statements.length +
-                        summary.currentMedications.prescriptions.length}
-                      )
+                      {shared("currentMedications", {
+                        count: String(
+                          summary.currentMedications.statements.length +
+                            summary.currentMedications.prescriptions.length
+                        ),
+                      })}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="text-hd-caption space-y-2">

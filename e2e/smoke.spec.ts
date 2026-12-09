@@ -29,14 +29,14 @@ test.describe("HealthDastaan Platform Smoke Tests", () => {
     await expect(submitButton).toBeVisible();
     await expect(page.getByRole("link", { name: /Forgot password/i })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /Register as a practitioner/i })
+      page.getByRole("link", { name: "Register as a Doctor", exact: true })
     ).toBeVisible();
   });
 
   test("3. account creation and password recovery pages render", async ({ page }) => {
     await page.goto("/doctor/signup");
     await expect(
-      page.getByRole("heading", { name: /Join as a practitioner/i })
+      page.getByRole("heading", { name: "Register as a Doctor", exact: true })
     ).toBeVisible();
     await expect(page.locator("#signup-fullName")).toBeVisible();
 
