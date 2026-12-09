@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-07
+> Status: Current | Last updated: 2026-12-09
 
 # Web documentation
 
@@ -8,8 +8,8 @@
 | [Design implementation](DESIGN_IMPLEMENTATION.md) | Current    | 2026-12-07   |
 | [Decisions](DECISIONS.md)                         | Current    | 2026-12-05   |
 | [Deployment](DEPLOYMENT.md)                       | Current    | 2026-12-05   |
-| [Changelog](../CHANGELOG.md)                      | Current    | 2026-12-07   |
-| [Local verification](LOCAL_DEVELOPMENT.md)        | Current    | 2026-12-06   |
+| [Changelog](../CHANGELOG.md)                      | Current    | 2026-12-09   |
+| [Local verification](LOCAL_DEVELOPMENT.md)        | Current    | 2026-12-09   |
 | [Archive](archive)                                | Historical | 2026-12-05   |
 
 [Backend documentation hub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
