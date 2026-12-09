@@ -1,6 +1,9 @@
-> Status: Current | Last updated: 2026-12-07
+> Status: Current | Last updated: 2026-12-08
 
 # Web design implementation
+
+Sign-in and registration use the Doctor and Clinic/Hospital terms from the shared UX glossary in both locales.
+Urdu authentication examples isolate email addresses and phone numbers. Urdu confirmation dialogs use distinct labels for safe dismissal and revocation.
 
 The web palette, spacing, radii, type scale and shadows start in [the shared tokens](../src/styles/tokens.css). [Global CSS](../src/app/globals.css) exposes those values through Tailwind 4 and applies the shared focus indicator and reduced-motion preference. Plus Jakarta Sans and Noto Nastaliq Urdu are bundled locally with their licenses. Web theme follows the operating system until a user selects light or dark, then remembers the selection.
 

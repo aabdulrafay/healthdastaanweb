@@ -1,6 +1,12 @@
-> Status: Current | Last updated: 2026-12-07
+> Status: Current | Last updated: 2026-12-09
 
 # Web changelog
+
+## 2026-12-08
+
+- Added refinement-phase rules to `AGENTS.md` and a `CLAUDE.md` pointer; updated the documentation index.
+- Aligned sign-in and registration labels with the Doctor and Clinic/Hospital terminology in English and Urdu.
+- Localized the current medications heading, distinguished Urdu Cancel from Revoke, and isolated example identifiers in Urdu authentication copy.
 
 ## 2026-12-05
 
@@ -33,3 +39,7 @@
 - Added bilingual light and dark Playwright screenshots and axe checks using synthetic data and the existing role guards.
 
 - Finished U3 form hint and error associations, numeric identifier masking, portal display labels, keyboard dialog handling and additional bilingual 360 px route verification.
+
+## 2026-12-09
+
+- Moved the Playwright API fixture to a Windows-available port and shared the port value between the fixture server and web app configuration.
