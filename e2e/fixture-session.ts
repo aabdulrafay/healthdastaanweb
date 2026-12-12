@@ -1,6 +1,7 @@
 ﻿import { createHmac } from "node:crypto";
 
-export const upstreamUrl = "http://127.0.0.1:3101";
+export const upstreamPort = 3201;
+export const upstreamUrl = `http://127.0.0.1:${upstreamPort}`;
 export const signingKey = "local-playwright-fixture-only";
 
 export function createFixtureToken(role: "practitioner" | "org_owner") {
