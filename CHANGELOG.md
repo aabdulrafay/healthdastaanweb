@@ -1,6 +1,11 @@
-> Status: Current | Last updated: 2026-12-09
+> Status: Current | Last updated: 2026-12-13
 
 # Web changelog
+
+## 2026-12-13
+
+- Added the missing English and Urdu messages from the published API error catalogue and updated the standalone contract test catalogue.
+- Fixed TypeScript configuration formatting.
 
 ## 2026-12-08
 
