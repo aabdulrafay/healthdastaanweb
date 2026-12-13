@@ -2,17 +2,20 @@
 
 # Web documentation
 
-| Document                                          | Status     | Last updated |
-| ------------------------------------------------- | ---------- | ------------ |
-| [Agent instructions](../AGENTS.md)                | Current    | 2026-12-09   |
-| [Claude pointer](../CLAUDE.md)                    | Current    | 2026-12-08   |
-| [Architecture](ARCHITECTURE.md)                   | Current    | 2026-12-07   |
-| [Design implementation](DESIGN_IMPLEMENTATION.md) | Current    | 2026-12-08   |
-| [Decisions](DECISIONS.md)                         | Current    | 2026-12-05   |
-| [Deployment](DEPLOYMENT.md)                       | Current    | 2026-12-05   |
-| [Changelog](../CHANGELOG.md)                      | Current    | 2026-12-13   |
-| [Local verification](LOCAL_DEVELOPMENT.md)        | Current    | 2026-12-09   |
-| [Archive](archive)                                | Historical | 2026-12-05   |
+| Document                                                   | Status     | Last updated |
+| ---------------------------------------------------------- | ---------- | ------------ |
+| [Agent instructions](../AGENTS.md)                         | Current    | 2026-12-13   |
+| [Claude pointer](../CLAUDE.md)                             | Current    | 2026-12-13   |
+| [Gemini pointer](../GEMINI.md)                             | Current    | 2026-12-13   |
+| [Copilot instructions](../.github/copilot-instructions.md) | Current    | 2026-12-13   |
+| [Git authorship governance](GIT_GOVERNANCE.md)             | Current    | 2026-12-13   |
+| [Architecture](ARCHITECTURE.md)                            | Current    | 2026-12-07   |
+| [Design implementation](DESIGN_IMPLEMENTATION.md)          | Current    | 2026-12-08   |
+| [Decisions](DECISIONS.md)                                  | Current    | 2026-12-13   |
+| [Deployment](DEPLOYMENT.md)                                | Current    | 2026-12-05   |
+| [Changelog](../CHANGELOG.md)                               | Current    | 2026-12-13   |
+| [Local verification](LOCAL_DEVELOPMENT.md)                 | Current    | 2026-12-13   |
+| [Archive](archive)                                         | Historical | 2026-12-05   |
 
 [Backend documentation hub](https://github.com/aabdulrafay/healthdastaanbackend/blob/development/docs/README.md)
 
