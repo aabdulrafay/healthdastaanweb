@@ -4,6 +4,8 @@
 
 ## 2026-12-13
 
+- Added Git hooks in `.githooks/`, hook setup scripts and the Commit Policy workflow, which reject automatic tool attribution, tool co-author trailers and unknown identities in new commits.
+- Turned off automatic commit attribution in the shared editor and assistant settings, and pointed the assistant instruction files to `AGENTS.md`.
 - Added the missing English and Urdu messages from the published API error catalogue and updated the standalone contract test catalogue.
 - Fixed TypeScript configuration formatting.
 
