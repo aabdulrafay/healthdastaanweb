@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-05
+> Status: Current | Last updated: 2026-12-13
 
 # Web decisions
 
@@ -15,3 +15,7 @@
 | DEC-030, DEC-032                                        | Keep the existing quality and performance tooling as described in the [readme](../README.md).                                                      |
 
 See [architecture](ARCHITECTURE.md) for the session and route decisions in effect.
+
+## 2026-12-13: Human-only commit authorship
+
+Commits are authored by the human developers listed in `.githooks/allowed-identities.txt`. Coding tools do not commit, push or add co-author trailers on their own. Local hooks and the Commit Policy workflow enforce this for new commits only; existing history is left as it is. Details: [Git authorship governance](GIT_GOVERNANCE.md).
