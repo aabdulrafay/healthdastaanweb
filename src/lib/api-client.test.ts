@@ -4,6 +4,8 @@ import {
   apiClient,
   ApiError,
   ApiTransportError,
+  extractApiFieldErrors,
+  getErrorReferenceLabel,
   getUserFacingErrorMessage,
   normalizeApiError,
 } from "./api-client";
@@ -134,9 +136,55 @@ describe("apiClient and ApiError normalization", () => {
 
       await expect(request).rejects.toBeInstanceOf(ApiTransportError);
       await expect(request).rejects.toMatchObject({
-        errorCode: "NETWORK_ERROR",
+        errorCode: "SERVER_UNREACHABLE",
         statusCode: 0,
       });
+    });
+
+    it("retries transient failures when retries is configured and sets X-Background-Request", async () => {
+      fetchMock
+        .mockRejectedValueOnce(new TypeError("Transient disconnect"))
+        .mockResolvedValueOnce({
+          ok: true,
+          status: 200,
+          headers: new Headers({ "content-type": "application/json" }),
+          json: async () => ({ status: "ok" }),
+        });
+
+      const result = await apiClient.get<{ status: string }>("/v1/health", {
+        retries: 1,
+        background: true,
+      });
+
+      expect(result).toEqual({ status: "ok" });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(new Headers(init.headers).get("X-Background-Request")).toBe("1");
+    });
+
+    it("maps offline failures to NETWORK_UNAVAILABLE and formats field errors + error reference", async () => {
+      const originalOnLine = navigator.onLine;
+      Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+      fetchMock.mockRejectedValueOnce(new TypeError("Offline"));
+
+      await expect(apiClient.get("/v1/health")).rejects.toMatchObject({
+        errorCode: "NETWORK_UNAVAILABLE",
+      });
+      Object.defineProperty(navigator, "onLine", {
+        value: originalOnLine,
+        configurable: true,
+      });
+
+      const fieldErr = normalizeApiError(400, {
+        statusCode: 400,
+        errorCode: "BAD_REQUEST",
+        requestId: "req-xyz-99",
+        errors: [{ field: "phone", errorCode: "PHONE_NUMBER_INVALID" }],
+      });
+      expect(extractApiFieldErrors(fieldErr, "en").phone).toBe(
+        errorMessage("PHONE_NUMBER_INVALID", "en")
+      );
+      expect(getErrorReferenceLabel(fieldErr, "en")).toBe("Error reference: req-xyz-99");
     });
 
     it("rejects malformed successful JSON responses explicitly", async () => {

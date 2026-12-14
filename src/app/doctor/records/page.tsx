@@ -1,32 +1,38 @@
 "use client";
 
-import { Select } from "@/components/ui/auth-fields";
-
-import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
-
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
-  ShieldCheck,
-  RefreshCw,
   Activity,
-  Pill,
   AlertTriangle,
-  Stethoscope,
-  FileText,
   Download,
+  Edit3,
   Eye,
+  FileText,
+  History,
+  Pill,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Stethoscope,
   X,
 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Select } from "@/components/ui/auth-fields";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Modal } from "@/components/ui/modal";
 import {
   EmptyState,
   ErrorState,
   LoadingSkeleton,
   PageHeader,
 } from "@/components/ui/states";
-import { formatDate } from "@/lib/display-formats";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAlert } from "@/components/ui/alert-system";
+import { CorrectionInboxPanel } from "@/components/clinical/CorrectionInboxPanel";
+import { formatDate } from "@/lib/display-formats";
 import {
   doctorService,
   FhirBundleEntry,
@@ -34,7 +40,17 @@ import {
   SharedPatientItem,
   SharedPatientSummary,
 } from "@/features/doctor/doctor-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  clinicalRecordsService,
+  type RecordVersionHistoryItem,
+  type SupportedRecordType,
+} from "@/features/clinical/clinical-records-service";
+import {
+  FALLBACK_PRACTITIONER_CATEGORIES,
+  referenceService,
+  type PractitionerCategoryReference,
+} from "@/features/reference/reference-service";
+import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-client";
 
 export default function DoctorRecordsPage() {
   const locale = useLocale();
@@ -42,8 +58,14 @@ export default function DoctorRecordsPage() {
   const shared = useTranslations("sharedPatients");
   const descriptor = useTranslations("descriptors");
   const t = useTranslations("clinical");
+  const tr = useTranslations("refinement");
+  const { success: announceSuccess, error: announceError } = useAlert();
+
   const [summaryRevision, setSummaryRevision] = useState(0);
+  const [docsRevision, setDocsRevision] = useState(0);
+  const [fhirRevision, setFhirRevision] = useState(0);
   const [rosterRevision, setRosterRevision] = useState(0);
+
   const [patients, setPatients] = useState<SharedPatientItem[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string>("");
   const [summary, setSummary] = useState<SharedPatientSummary | null>(null);
@@ -58,7 +80,76 @@ export default function DoctorRecordsPage() {
   const [fhirEntries, setFhirEntries] = useState<FhirBundleEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
   const [inspectEntry, setInspectEntry] = useState<FhirBundleEntry | null>(null);
+
+  // Practitioner capabilities from /v1/auth/me + /v1/reference/practitioner-categories
+  const [capabilities, setCapabilities] = useState<{
+    canPrescribeMedicines: boolean;
+    canOrderLabTests: boolean;
+    canRecordDiagnoses: boolean;
+    canWriteClinicalNotes: boolean;
+  }>({
+    canPrescribeMedicines: true,
+    canOrderLabTests: true,
+    canRecordDiagnoses: true,
+    canWriteClinicalNotes: true,
+  });
+
+  // Record history modal
+  const [historyTarget, setHistoryTarget] = useState<{
+    recordType: SupportedRecordType;
+    recordId: string;
+  } | null>(null);
+  const [historyItems, setHistoryItems] = useState<RecordVersionHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+
+  // Clinician-authored clinical note / encounter & prescription modals
+  const [encounterModal, setEncounterModal] = useState<"create" | "amend" | null>(null);
+  const [encounterTargetId, setEncounterTargetId] = useState("");
+  const [encounterReason, setEncounterReason] = useState("");
+  const [encounterBusy, setEncounterBusy] = useState(false);
+  const [encounterError, setEncounterError] = useState<string | null>(null);
+
+  const [rxModal, setRxModal] = useState<{
+    mode: "create" | "amend";
+    id?: string;
+  } | null>(null);
+  const [rxCode, setRxCode] = useState("313782");
+  const [rxDisplay, setRxDisplay] = useState("");
+  const [rxDosage, setRxDosage] = useState("");
+  const [rxStatus, setRxStatus] = useState<
+    "active" | "completed" | "stopped" | "cancelled"
+  >("active");
+  const [rxBusy, setRxBusy] = useState(false);
+  const [rxError, setRxError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      doctorService.getProfile().catch(() => null),
+      referenceService
+        .getPractitionerCategories()
+        .catch(() => [] as PractitionerCategoryReference[]),
+    ]).then(([me, cats]) => {
+      if (!active || !me?.practitioner?.category) return;
+      const catCode = me.practitioner.category;
+      const found =
+        cats.find((c) => c.code === catCode) ??
+        FALLBACK_PRACTITIONER_CATEGORIES.find((c) => c.code === catCode);
+      if (found) {
+        setCapabilities({
+          canPrescribeMedicines: found.canPrescribeMedicines,
+          canOrderLabTests: found.canOrderLabTests,
+          canRecordDiagnoses: found.canRecordDiagnoses,
+          canWriteClinicalNotes: found.canWriteClinicalNotes,
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -78,18 +169,20 @@ export default function DoctorRecordsPage() {
       .catch((cause: unknown) => {
         if (!active) return;
         setError(getUserFacingErrorMessage(cause));
+        setErrorRef(getErrorReferenceLabel(cause, locale));
         setLoading(false);
       });
     return () => {
       active = false;
     };
-  }, [rosterRevision]);
+  }, [rosterRevision, locale]);
 
   const selectedPatient = patients.find((p) => p.patientId === selectedPatientId);
   const hasDocumentConsent = Boolean(
     selectedPatient?.dataTypes.includes("documents") ||
     selectedPatient?.dataTypes.includes("all")
   );
+  const hasWriteAccess = Boolean(selectedPatient?.accessTypes.includes("write"));
 
   useEffect(() => {
     return () => {
@@ -102,26 +195,14 @@ export default function DoctorRecordsPage() {
     let active = true;
     doctorService
       .getSharedPatientSummary(selectedPatientId)
-      .then(async (data) => {
-        if (!active) return;
-        setSummary(data);
-        if (hasDocumentConsent) {
-          try {
-            const docs = await doctorService.getSharedPatientDocuments(selectedPatientId);
-            if (active) setSharedDocuments(docs);
-          } catch (cause) {
-            if (active) setDocumentsError(getUserFacingErrorMessage(cause));
-          }
-        }
-        try {
-          const bundle = await doctorService.getPatientFhirBundle(selectedPatientId);
-          if (active) setFhirEntries(Array.isArray(bundle?.entry) ? bundle.entry : []);
-        } catch (cause) {
-          if (active) setFhirError(getUserFacingErrorMessage(cause));
-        }
+      .then((data) => {
+        if (active) setSummary(data);
       })
       .catch((cause: unknown) => {
-        if (active) setError(getUserFacingErrorMessage(cause));
+        if (active) {
+          setError(getUserFacingErrorMessage(cause));
+          setErrorRef(getErrorReferenceLabel(cause, locale));
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -129,7 +210,53 @@ export default function DoctorRecordsPage() {
     return () => {
       active = false;
     };
-  }, [selectedPatientId, summaryRevision, hasDocumentConsent]);
+  }, [selectedPatientId, summaryRevision, locale]);
+
+  useEffect(() => {
+    if (!selectedPatientId || !hasDocumentConsent) return;
+    let active = true;
+    doctorService
+      .getSharedPatientDocuments(selectedPatientId)
+      .then((docs) => {
+        if (active) {
+          setDocumentsError(null);
+          setSharedDocuments(docs);
+        }
+      })
+      .catch((cause) => {
+        if (active) setDocumentsError(getUserFacingErrorMessage(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedPatientId, hasDocumentConsent, docsRevision, summaryRevision]);
+
+  useEffect(() => {
+    if (!selectedPatientId) return;
+    let active = true;
+    doctorService
+      .getPatientFhirBundle(selectedPatientId)
+      .then((bundle) => {
+        if (active) {
+          setFhirError(null);
+          setFhirEntries(Array.isArray(bundle?.entry) ? bundle.entry : []);
+        }
+      })
+      .catch((cause) => {
+        if (active) setFhirError(getUserFacingErrorMessage(cause));
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedPatientId, fhirRevision, summaryRevision]);
+
+  const encounterEntries = useMemo(
+    () =>
+      fhirEntries.filter(
+        (e) => e.resource?.resourceType === "Encounter" && e.resource?.id
+      ),
+    [fhirEntries]
+  );
 
   function closeDocumentPreview() {
     setPreviewDoc(null);
@@ -173,14 +300,7 @@ export default function DoctorRecordsPage() {
         cache: "no-store",
       });
       if (!res.ok) {
-        let message = t("documentPreviewError");
-        try {
-          const errJson = (await res.json()) as { errorCode?: string; message?: string };
-          if (errJson?.message) message = errJson.message;
-        } catch {
-          // ignore non-json error bodies
-        }
-        throw new Error(message);
+        throw new Error(t("documentPreviewError"));
       }
 
       const blob = await res.blob();
@@ -212,6 +332,7 @@ export default function DoctorRecordsPage() {
     setSelectedPatientId(patientId);
     setLoading(true);
     setError(null);
+    setErrorRef(null);
     setDocumentsError(null);
     setSharedDocuments([]);
     closeDocumentPreview();
@@ -222,25 +343,160 @@ export default function DoctorRecordsPage() {
     setSummaryRevision((previous) => previous + 1);
   }
 
+  const openRecordHistory = async (recordType: SupportedRecordType, recordId: string) => {
+    setHistoryTarget({ recordType, recordId });
+    setHistoryLoading(true);
+    try {
+      const list = await clinicalRecordsService.getRecordHistory(recordType, recordId);
+      setHistoryItems(list);
+    } catch {
+      setHistoryItems([]);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleSaveEncounter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEncounterBusy(true);
+    setEncounterError(null);
+    try {
+      if (encounterModal === "create") {
+        await clinicalRecordsService.createEncounter({
+          status: "finished",
+          encounterClass: "ambulatory",
+          reason: encounterReason.trim(),
+          periodStart: new Date().toISOString(),
+        });
+      } else if (encounterModal === "amend" && encounterTargetId) {
+        await clinicalRecordsService.amendEncounter(encounterTargetId, {
+          reason: encounterReason.trim(),
+        });
+      }
+      announceSuccess(tr("amendSaved"));
+      setEncounterModal(null);
+      setEncounterReason("");
+      reloadSummary();
+    } catch (err) {
+      const msg = getUserFacingErrorMessage(err);
+      setEncounterError(msg);
+      announceError(msg);
+    } finally {
+      setEncounterBusy(false);
+    }
+  };
+
+  const handleSaveRx = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rxModal) return;
+    setRxBusy(true);
+    setRxError(null);
+    try {
+      if (rxModal.mode === "create") {
+        await clinicalRecordsService.createMedicationRequest({
+          code: rxCode.trim(),
+          codeDisplay: rxDisplay.trim(),
+          dosageText: rxDosage.trim() || undefined,
+          status: rxStatus,
+        });
+      } else if (rxModal.id) {
+        await clinicalRecordsService.amendMedicationRequest(rxModal.id, {
+          status: rxStatus,
+          dosageText: rxDosage.trim() || undefined,
+        });
+      }
+      announceSuccess(tr("amendSaved"));
+      setRxModal(null);
+      reloadSummary();
+    } catch (err) {
+      const msg = getUserFacingErrorMessage(err);
+      setRxError(msg);
+      announceError(msg);
+    } finally {
+      setRxBusy(false);
+    }
+  };
+
+  const isEditedRecord = (rec: unknown) => {
+    const r = rec as { status?: string; changeStatus?: string; version?: number };
+    return (
+      r.status === "amended" ||
+      r.changeStatus === "amended" ||
+      r.changeStatus === "edited" ||
+      (typeof r.version === "number" && r.version > 1)
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("records")}
         description={t("recordsDescription")}
         action={
-          <Button
-            variant="outline"
-            onClick={() => reloadSummary()}
-            disabled={loading || !selectedPatientId}
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={loading ? "size-4 animate-spin" : "size-4"}
-            />
-            {t("refresh")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {hasWriteAccess && capabilities.canWriteClinicalNotes && (
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => {
+                  setEncounterReason("");
+                  setEncounterError(null);
+                  setEncounterModal("create");
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                {tr("createEncounter")}
+              </Button>
+            )}
+            {hasWriteAccess && capabilities.canPrescribeMedicines && (
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-1.5"
+                onClick={() => {
+                  setRxDisplay("");
+                  setRxDosage("");
+                  setRxStatus("active");
+                  setRxError(null);
+                  setRxModal({ mode: "create" });
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                {tr("createPrescription")}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              onClick={() => reloadSummary()}
+              disabled={loading || !selectedPatientId}
+            >
+              <RefreshCw
+                aria-hidden="true"
+                className={loading ? "size-4 animate-spin" : "size-4"}
+              />
+              {t("refresh")}
+            </Button>
+          </div>
         }
       />
+
+      <div className="rounded-hd-field border-hd-border bg-hd-surface-muted flex flex-wrap items-center gap-2 border p-3">
+        <span className="text-hd-caption font-semibold">{tr("capabilitiesTitle")}:</span>
+        {capabilities.canPrescribeMedicines && (
+          <Badge variant="secondary">{tr("capabilityPrescribe")}</Badge>
+        )}
+        {capabilities.canRecordDiagnoses && (
+          <Badge variant="secondary">{tr("capabilityDiagnose")}</Badge>
+        )}
+        {capabilities.canWriteClinicalNotes && (
+          <Badge variant="secondary">{tr("capabilityNotes")}</Badge>
+        )}
+        {capabilities.canOrderLabTests && (
+          <Badge variant="secondary">{tr("capabilityLab")}</Badge>
+        )}
+      </div>
+
       {error && (
         <ErrorState
           retry={() => {
@@ -252,7 +508,10 @@ export default function DoctorRecordsPage() {
             }
           }}
         >
-          {error}
+          <div className="space-y-1">
+            <p>{error}</p>
+            {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+          </div>
         </ErrorState>
       )}
 
@@ -270,7 +529,7 @@ export default function DoctorRecordsPage() {
                 id="doctor-patient-select"
                 value={selectedPatientId}
                 onChange={(e) => reloadSummary(e.target.value)}
-                className="rounded-hd-field border-hd-border text-hd-caption text-hd-primary dark:text-hd-text-primary bg-hd-surface-muted h-9 border px-3"
+                className="rounded-hd-field border-hd-border text-hd-caption text-hd-primary dark:text-hd-text-primary bg-hd-surface-muted min-h-hd-target border px-3"
               >
                 {patients.length === 0 ? (
                   <option value="">{t("noPatients")}</option>
@@ -297,7 +556,7 @@ export default function DoctorRecordsPage() {
                     {dataType.has(dt) ? dataType(dt) : dt}
                   </Badge>
                 ))}
-                <span className="text-hd-caption text-hd-text-disabled ms-1">
+                <span className="text-hd-caption text-hd-text-secondary ms-1">
                   {shared("expires", {
                     date: formatDate(selectedPatient.expiresAt, locale),
                   })}
@@ -326,21 +585,35 @@ export default function DoctorRecordsPage() {
                   </CardHeader>
                   <CardContent className="text-hd-caption space-y-2">
                     {summary.allergies.length === 0 ? (
-                      <p className="text-hd-text-disabled">{t("noAllergies")}</p>
+                      <p className="text-hd-text-secondary">{t("noAllergies")}</p>
                     ) : (
                       summary.allergies.map((a) => (
                         <div
                           key={a.id}
-                          className="rounded-hd-field border-hd-border border p-2.5"
+                          className="rounded-hd-field border-hd-border space-y-1.5 border p-2.5"
                         >
-                          <div className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                            {a.substanceDisplay || a.substanceCode || "Allergy"}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-hd-primary dark:text-hd-text-primary font-semibold">
+                              {a.substanceDisplay || a.substanceCode || "Allergy"}
+                            </span>
+                            {isEditedRecord(a) && (
+                              <Badge variant="outline">{tr("editedBadge")}</Badge>
+                            )}
                           </div>
-                          <div className="text-hd-caption text-hd-text-disabled">
+                          <div className="text-hd-caption text-hd-text-secondary">
                             {[a.category, a.criticality, a.severity, a.reaction]
                               .filter(Boolean)
                               .join(" • ")}
                           </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void openRecordHistory("allergy", a.id)}
+                            className="gap-1"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            {tr("historyButton")}
+                          </Button>
                         </div>
                       ))
                     )}
@@ -358,22 +631,36 @@ export default function DoctorRecordsPage() {
                   </CardHeader>
                   <CardContent className="text-hd-caption space-y-2">
                     {summary.activeConditions.length === 0 ? (
-                      <p className="text-hd-text-disabled">{t("noConditions")}</p>
+                      <p className="text-hd-text-secondary">{t("noConditions")}</p>
                     ) : (
                       summary.activeConditions.map((c) => (
                         <div
                           key={c.id}
-                          className="rounded-hd-field border-hd-border border p-2.5"
+                          className="rounded-hd-field border-hd-border space-y-1.5 border p-2.5"
                         >
-                          <div className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                            {c.codeDisplay || c.code}
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-hd-primary dark:text-hd-text-primary font-semibold">
+                              {c.codeDisplay || c.code}
+                            </span>
+                            {isEditedRecord(c) && (
+                              <Badge variant="outline">{tr("editedBadge")}</Badge>
+                            )}
                           </div>
-                          <div className="text-hd-caption text-hd-text-disabled">
+                          <div className="text-hd-caption text-hd-text-secondary">
                             {t("clinicalStatus")}{" "}
                             {c.clinicalStatus && descriptor.has(c.clinicalStatus)
                               ? descriptor(c.clinicalStatus)
                               : descriptor("unknown")}
                           </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void openRecordHistory("condition", c.id)}
+                            className="gap-1"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            {tr("historyButton")}
+                          </Button>
                         </div>
                       ))
                     )}
@@ -389,24 +676,38 @@ export default function DoctorRecordsPage() {
                   </CardHeader>
                   <CardContent className="text-hd-caption space-y-2">
                     {summary.latestVitals.length === 0 ? (
-                      <p className="text-hd-text-disabled">{t("noVitals")}</p>
+                      <p className="text-hd-text-secondary">{t("noVitals")}</p>
                     ) : (
                       summary.latestVitals.map((v) => (
                         <div
                           key={v.id}
-                          className="rounded-hd-field border-hd-border flex items-center justify-between border p-2.5"
+                          className="rounded-hd-field border-hd-border space-y-1.5 border p-2.5"
                         >
-                          <div>
-                            <div className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                              {v.codeDisplay || v.code}
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-hd-primary dark:text-hd-text-primary flex flex-wrap items-center gap-1.5 font-semibold">
+                                <span>{v.codeDisplay || v.code}</span>
+                                {isEditedRecord(v) && (
+                                  <Badge variant="outline">{tr("editedBadge")}</Badge>
+                                )}
+                              </div>
+                              <div className="text-hd-caption text-hd-text-secondary">
+                                {v.category}
+                              </div>
                             </div>
-                            <div className="text-hd-caption text-hd-text-disabled">
-                              {v.category}
-                            </div>
+                            <span className="text-hd-secondary font-mono font-bold">
+                              {v.valueNumeric ?? v.valueString ?? "—"} {v.unit || ""}
+                            </span>
                           </div>
-                          <span className="text-hd-secondary font-mono font-bold">
-                            {v.valueNumeric ?? v.valueString ?? "—"} {v.unit || ""}
-                          </span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void openRecordHistory("observation", v.id)}
+                            className="gap-1"
+                          >
+                            <History className="h-3.5 w-3.5" />
+                            {tr("historyButton")}
+                          </Button>
                         </div>
                       ))
                     )}
@@ -428,39 +729,77 @@ export default function DoctorRecordsPage() {
                   <CardContent className="text-hd-caption space-y-2">
                     {summary.currentMedications.statements.length === 0 &&
                     summary.currentMedications.prescriptions.length === 0 ? (
-                      <p className="text-hd-text-disabled">{t("noMedications")}</p>
+                      <p className="text-hd-text-secondary">{t("noMedications")}</p>
                     ) : (
                       <>
                         {summary.currentMedications.statements.map((m) => (
                           <div
                             key={m.id}
-                            className="rounded-hd-field border-hd-border border p-2.5"
+                            className="rounded-hd-field border-hd-border space-y-1.5 border p-2.5"
                           >
-                            <div className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                              {m.codeDisplay || m.code}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-hd-primary dark:text-hd-text-primary font-semibold">
+                                {m.codeDisplay || m.code}
+                              </span>
+                              {isEditedRecord(m) && (
+                                <Badge variant="outline">{tr("editedBadge")}</Badge>
+                              )}
                             </div>
-                            <div className="text-hd-caption text-hd-text-disabled">
+                            <div className="text-hd-caption text-hd-text-secondary">
                               {m.dosageText ||
                                 (m.status && descriptor.has(m.status)
                                   ? descriptor(m.status)
                                   : descriptor("unknown"))}
                             </div>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() =>
+                                void openRecordHistory("medication_statement", m.id)
+                              }
+                              className="gap-1"
+                            >
+                              <History className="h-3.5 w-3.5" />
+                              {tr("historyButton")}
+                            </Button>
                           </div>
                         ))}
                         {summary.currentMedications.prescriptions.map((m) => (
                           <div
                             key={m.id}
-                            className="rounded-hd-field border-hd-border border p-2.5"
+                            className="rounded-hd-field border-hd-border space-y-1.5 border p-2.5"
                           >
-                            <div className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                              {m.codeDisplay || m.code}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-hd-primary dark:text-hd-text-primary font-semibold">
+                                {m.codeDisplay || m.code}
+                              </span>
+                              {isEditedRecord(m) && (
+                                <Badge variant="outline">{tr("editedBadge")}</Badge>
+                              )}
                             </div>
-                            <div className="text-hd-caption text-hd-text-disabled">
+                            <div className="text-hd-caption text-hd-text-secondary">
                               {m.dosageInstruction ||
                                 (m.status && descriptor.has(m.status)
                                   ? descriptor(m.status)
                                   : descriptor("unknown"))}
                             </div>
+                            {capabilities.canPrescribeMedicines && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="gap-1"
+                                onClick={() => {
+                                  setRxDisplay(m.codeDisplay || m.code || "");
+                                  setRxDosage(m.dosageInstruction || "");
+                                  setRxStatus("active");
+                                  setRxError(null);
+                                  setRxModal({ mode: "amend", id: m.id });
+                                }}
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                {tr("amendRecord")}
+                              </Button>
+                            )}
                           </div>
                         ))}
                       </>
@@ -469,6 +808,47 @@ export default function DoctorRecordsPage() {
                 </Card>
               </div>
 
+              {encounterEntries.length > 0 && capabilities.canWriteClinicalNotes && (
+                <div className="space-y-2">
+                  <h2 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
+                    {dataType("encounters")} ({encounterEntries.length})
+                  </h2>
+                  <div className="space-y-2">
+                    {encounterEntries.map((entry) => (
+                      <div
+                        key={entry.resource?.id}
+                        className="border-hd-border rounded-hd-field flex flex-wrap items-center justify-between gap-2 border p-3 text-sm"
+                      >
+                        <div className="space-y-0.5">
+                          <span className="font-semibold">
+                            {entry.resource?.type?.text ||
+                              entry.resource?.status ||
+                              "Encounter"}
+                          </span>
+                          <p className="text-hd-caption text-hd-text-secondary font-mono">
+                            {entry.resource?.id}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="gap-1"
+                          onClick={() => {
+                            setEncounterTargetId(entry.resource?.id ?? "");
+                            setEncounterReason("");
+                            setEncounterError(null);
+                            setEncounterModal("amend");
+                          }}
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          {tr("amendRecord")}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {hasDocumentConsent && (
                 <div className="space-y-3">
                   <h2 className="text-hd-small text-hd-primary dark:text-hd-text-primary flex items-center gap-2 font-bold">
@@ -476,11 +856,11 @@ export default function DoctorRecordsPage() {
                     {t("sharedDocuments", { count: String(sharedDocuments.length) })}
                   </h2>
                   {documentsError ? (
-                    <ErrorState retry={() => reloadSummary()}>
+                    <ErrorState retry={() => setDocsRevision((prev) => prev + 1)}>
                       {documentsError}
                     </ErrorState>
                   ) : sharedDocuments.length === 0 ? (
-                    <p className="text-hd-caption text-hd-text-disabled">
+                    <p className="text-hd-caption text-hd-text-secondary">
                       {t("noDocuments")}
                     </p>
                   ) : (
@@ -494,24 +874,20 @@ export default function DoctorRecordsPage() {
                             <div className="text-hd-primary dark:text-hd-text-primary truncate font-semibold">
                               {doc.fileName}
                             </div>
-                            <div className="text-hd-caption text-hd-text-disabled">
+                            <div className="text-hd-caption text-hd-text-secondary">
                               {[doc.docType, doc.contentType].filter(Boolean).join(" • ")}
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <Button
-                              size="sm"
                               variant="outline"
-                              className="text-hd-caption h-7"
                               onClick={() => handleOpenDocument(doc, false)}
                             >
                               <Eye className="me-1 h-3.5 w-3.5" aria-hidden="true" />
                               {t("viewDocument")}
                             </Button>
                             <Button
-                              size="sm"
                               variant="ghost"
-                              className="text-hd-caption h-7"
                               onClick={() => handleOpenDocument(doc, true)}
                             >
                               <Download className="me-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -530,7 +906,6 @@ export default function DoctorRecordsPage() {
                           {previewDoc.fileName}
                         </CardTitle>
                         <Button
-                          size="sm"
                           variant="ghost"
                           aria-label={t("closePreview")}
                           onClick={closeDocumentPreview}
@@ -540,7 +915,7 @@ export default function DoctorRecordsPage() {
                       </CardHeader>
                       <CardContent className="space-y-3">
                         {previewLoading ? (
-                          <p className="text-hd-caption text-hd-text-disabled">
+                          <p className="text-hd-caption text-hd-text-secondary">
                             {t("loadingDocument")}
                           </p>
                         ) : previewError ? (
@@ -558,6 +933,7 @@ export default function DoctorRecordsPage() {
                           ) : (
                             <iframe
                               src={previewUrl}
+                              sandbox="allow-same-origin"
                               title={previewDoc.fileName}
                               className="h-[540px] w-full rounded border"
                             />
@@ -570,7 +946,9 @@ export default function DoctorRecordsPage() {
               )}
 
               {fhirError && (
-                <ErrorState retry={() => reloadSummary()}>{fhirError}</ErrorState>
+                <ErrorState retry={() => setFhirRevision((prev) => prev + 1)}>
+                  {fhirError}
+                </ErrorState>
               )}
               {fhirEntries.length > 0 && (
                 <div className="space-y-2">
@@ -587,14 +965,12 @@ export default function DoctorRecordsPage() {
                           <Badge variant="primary" className="text-hd-caption">
                             {entry.resource?.resourceType || t("resource")}
                           </Badge>
-                          <span className="text-hd-caption text-hd-text-disabled font-mono">
+                          <span className="text-hd-caption text-hd-text-secondary font-mono">
                             {entry.resource?.id}
                           </span>
                         </div>
                         <Button
-                          size="sm"
                           variant="ghost"
-                          className="text-hd-caption h-7"
                           aria-expanded={inspectEntry === entry}
                           onClick={() =>
                             setInspectEntry(inspectEntry === entry ? null : entry)
@@ -622,6 +998,185 @@ export default function DoctorRecordsPage() {
           )}
         </CardContent>
       </Card>
+
+      <CorrectionInboxPanel onAmended={() => reloadSummary()} />
+
+      {historyTarget && (
+        <Modal label={tr("historyTitle")} onClose={() => setHistoryTarget(null)}>
+          <div className="space-y-4">
+            <h2 className="text-hd-h2 font-bold">{tr("historyTitle")}</h2>
+            {historyLoading ? (
+              <LoadingSkeleton />
+            ) : historyItems.length === 0 ? (
+              <EmptyState>{tr("historyEmpty")}</EmptyState>
+            ) : (
+              <div className="max-h-72 space-y-2 overflow-y-auto">
+                {historyItems.map((h) => (
+                  <div
+                    key={h.id}
+                    className="border-hd-border rounded-hd-field space-y-1 border p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold">v{h.version}</span>
+                      <Badge variant="outline">{h.changeStatus}</Badge>
+                    </div>
+                    {h.reason && <p>{h.reason}</p>}
+                    <p className="text-hd-text-secondary">
+                      {formatDate(h.createdAt, locale)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              data-initial-focus
+              onClick={() => setHistoryTarget(null)}
+            >
+              Close
+            </Button>
+          </div>
+        </Modal>
+      )}
+
+      {encounterModal && (
+        <Modal
+          label={tr("amendTitle")}
+          busy={encounterBusy}
+          onClose={() => {
+            if (!encounterBusy) setEncounterModal(null);
+          }}
+        >
+          <form onSubmit={(e) => void handleSaveEncounter(e)} className="space-y-4">
+            <h2 className="text-hd-h2 font-bold">
+              {encounterModal === "create" ? tr("createEncounter") : tr("amendTitle")}
+            </h2>
+            <div className="space-y-1.5">
+              <Label htmlFor="encounter-reason-input">{tr("amendSummaryLabel")}</Label>
+              <textarea
+                id="encounter-reason-input"
+                required
+                rows={3}
+                value={encounterReason}
+                onChange={(e) => setEncounterReason(e.target.value)}
+                className="min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface block w-full border p-2 text-sm"
+              />
+            </div>
+            {encounterError && (
+              <p
+                role="alert"
+                className="rounded-hd-field bg-hd-danger-background text-hd-danger p-2 text-sm"
+              >
+                {encounterError}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                data-initial-focus
+                disabled={encounterBusy}
+                onClick={() => setEncounterModal(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={encounterBusy}>
+                {tr("amendConfirm")}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {rxModal && (
+        <Modal
+          label={rxModal.mode === "create" ? tr("createPrescription") : tr("amendTitle")}
+          busy={rxBusy}
+          onClose={() => {
+            if (!rxBusy) setRxModal(null);
+          }}
+        >
+          <form onSubmit={(e) => void handleSaveRx(e)} className="space-y-4">
+            <h2 className="text-hd-h2 font-bold">
+              {rxModal.mode === "create" ? tr("createPrescription") : tr("amendTitle")}
+            </h2>
+            {rxModal.mode === "create" && (
+              <>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rx-code-input">RxNorm / Code</Label>
+                  <Input
+                    id="rx-code-input"
+                    required
+                    value={rxCode}
+                    onChange={(e) => setRxCode(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rx-display-input">Medication</Label>
+                  <Input
+                    id="rx-display-input"
+                    required
+                    value={rxDisplay}
+                    onChange={(e) => setRxDisplay(e.target.value)}
+                    placeholder="Amoxicillin 500mg"
+                  />
+                </div>
+              </>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="rx-status-select">{t("clinicalStatus")}</Label>
+              <Select
+                id="rx-status-select"
+                value={rxStatus}
+                onChange={(e) =>
+                  setRxStatus(
+                    e.target.value as "active" | "completed" | "stopped" | "cancelled"
+                  )
+                }
+                className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted min-h-hd-target w-full border px-3"
+              >
+                <option value="active">{descriptor("active")}</option>
+                <option value="completed">{descriptor("completed")}</option>
+                <option value="stopped">{descriptor("stopped")}</option>
+                <option value="cancelled">{descriptor("cancelled")}</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="rx-dosage-input">{tr("amendMedicationLabel")}</Label>
+              <textarea
+                id="rx-dosage-input"
+                rows={3}
+                value={rxDosage}
+                onChange={(e) => setRxDosage(e.target.value)}
+                className="min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface block w-full border p-2 text-sm"
+              />
+            </div>
+            {rxError && (
+              <p
+                role="alert"
+                className="rounded-hd-field bg-hd-danger-background text-hd-danger p-2 text-sm"
+              >
+                {rxError}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                data-initial-focus
+                disabled={rxBusy}
+                onClick={() => setRxModal(null)}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={rxBusy}>
+                {tr("amendConfirm")}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

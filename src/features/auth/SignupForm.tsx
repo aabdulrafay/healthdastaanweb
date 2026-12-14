@@ -1,69 +1,145 @@
 "use client";
-import { FormField, Select, PasswordField } from "@/components/ui/auth-fields";
-import { Input } from "@/components/ui/input";
 
-import { PageHeader } from "@/components/ui/states";
-import { Button } from "@/components/ui/button";
-
-import { useTranslations } from "next-intl";
-
-import { useHydrated } from "@/lib/use-hydrated";
-
-import { rememberRegistration } from "@/features/auth/registration-challenge";
-
-import { optionalMobilePhone, strongPassword } from "@/features/auth/field-rules";
-
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, Stethoscope } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { z } from "zod";
+import { FormField, PasswordField } from "@/components/ui/auth-fields";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/states";
+import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
+import {
+  SearchableMultiSelect,
+  SearchableSingleSelect,
+} from "@/components/ui/searchable-select";
+import {
+  DUPLICATE_ERROR_CODES,
+  DuplicateAccountNotice,
+} from "@/components/auth/DuplicateAccountNotice";
+import { useHydrated } from "@/lib/use-hydrated";
+import { rememberRegistration } from "@/features/auth/registration-challenge";
+import {
+  dateOfBirth,
+  emailAddress,
+  formatCnicInputMask,
+  formatPkPhoneInputMask,
+  formatPmdcInputMask,
+  optionalCnicNumber,
+  personName,
+  pkMobilePhone,
+  pmdcNumber,
+  strongPassword,
+  validateQualificationYear,
+} from "@/features/auth/field-rules";
 import { authService } from "./auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  ApiError,
+  extractApiFieldErrors,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from "@/lib/api-client";
 import type { PractitionerCategory } from "./auth-contracts";
+import {
+  FALLBACK_PRACTITIONER_CATEGORIES,
+  referenceService,
+  type PractitionerCategoryReference,
+  type ReferenceItem,
+} from "@/features/reference/reference-service";
 
-const practitionerCategories: Array<{ value: PractitionerCategory; label: string }> = [
-  { value: "general_physician", label: "General Physician" },
-  { value: "psychiatrist", label: "Consultant Psychiatrist" },
-  { value: "clinical_psychologist", label: "Clinical Psychologist" },
-  { value: "counselling_psychologist", label: "Counselling Psychologist" },
-  { value: "psychotherapist", label: "Psychotherapist" },
-  { value: "counselor", label: "Counselor" },
-  { value: "psychiatric_nurse", label: "Psychiatric Nurse" },
-  { value: "psychiatric_social_worker", label: "Psychiatric Social Worker" },
-  { value: "child_adolescent_specialist", label: "Child & Adolescent Specialist" },
-  { value: "couples_family_therapist", label: "Couples & Family Therapist" },
-  { value: "addiction_counselor", label: "Addiction Counselor" },
-  { value: "occupational_therapist", label: "Occupational Therapist" },
-  { value: "peer_support_worker", label: "Peer Support Worker" },
-  { value: "school_counselor", label: "School Counselor" },
-];
-
-const schema = z.object({
-  fullName: z.string().trim().min(2, "Enter your full name"),
-  email: z.string().trim().toLowerCase().email("Enter a valid professional email"),
-  phone: optionalMobilePhone,
-  password: strongPassword,
-  registrationNumber: z.string().trim().min(2, "Enter your registration/license number"),
-  category: z.string().trim().min(1, "Select your professional category"),
-  qualification: z.string().trim().optional(),
-  bio: z.string().trim().optional(),
-  acceptedTerms: z.boolean().refine((value) => value, "Please accept the terms"),
-});
+const schema = z
+  .object({
+    fullName: personName,
+    email: emailAddress,
+    phone: pkMobilePhone,
+    nationalId: optionalCnicNumber,
+    dateOfBirth: z.union([z.literal(""), dateOfBirth]).optional(),
+    password: strongPassword,
+    registrationNumber: pmdcNumber,
+    category: z.string().trim().min(1, "Select your professional category"),
+    qualificationCodes: z.array(z.string()).optional(),
+    specializationCodes: z.array(z.string()).optional(),
+    qualificationYear: z.string().trim().optional(),
+    otherQualificationText: z.string().trim().max(200).optional(),
+    bio: z.string().trim().optional(),
+    acceptedTerms: z.boolean().refine((value) => value, "Please accept the terms"),
+  })
+  .superRefine((data, ctx) => {
+    if (data.qualificationYear) {
+      const yr = Number(data.qualificationYear);
+      if (
+        !/^\d{4}$/.test(data.qualificationYear) ||
+        !validateQualificationYear(yr, data.dateOfBirth || undefined)
+      ) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["qualificationYear"],
+          message: "Invalid qualification year",
+        });
+      }
+    }
+  });
 
 type FormData = z.infer<typeof schema>;
 
 export function SignupForm() {
   const copy = useTranslations("authCopy");
+  const locale = useLocale();
   const hydrated = useHydrated();
-  const [createdUserId, setCreatedUserId] = useState<string | null>(null);
+
+  const [categories, setCategories] = useState<PractitionerCategoryReference[]>(() =>
+    FALLBACK_PRACTITIONER_CATEGORIES.map((c) => ({
+      ...c,
+      active: true,
+      qualifications: [],
+      specializations: [],
+    }))
+  );
+  const [qualifications, setQualifications] = useState<ReferenceItem[]>([]);
+  const [specializations, setSpecializations] = useState<ReferenceItem[]>([]);
+
+  const [createdChallenge, setCreatedChallenge] = useState<{
+    id: string;
+    channels: string[];
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [duplicateField, setDuplicateField] = useState<{
+    field: "email" | "phone" | "nationalId" | "registrationNumber" | "general";
+    message: string;
+  } | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      referenceService.getPractitionerCategories(),
+      referenceService.getQualifications(),
+      referenceService.getSpecializations(),
+    ])
+      .then(([cats, quals, specs]) => {
+        if (!active) return;
+        if (cats.length > 0) setCategories(cats);
+        setQualifications(quals);
+        setSpecializations(specs);
+      })
+      .catch(() => {
+        // Fallback categories remain available silently
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const {
     register,
+    control,
+    setValue,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
@@ -72,36 +148,128 @@ export function SignupForm() {
     defaultValues: {
       acceptedTerms: false,
       category: "general_physician",
+      qualificationCodes: [],
+      specializationCodes: [],
     },
   });
+
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState("general_physician");
+
+  const categoryOptions = useMemo(
+    () =>
+      categories.map((cat) => {
+        let translated: string = cat.display;
+        try {
+          if (copy.has(cat.code as never)) {
+            translated = copy(cat.code as never);
+          }
+        } catch {
+          translated = cat.display;
+        }
+        return { value: cat.code, label: translated };
+      }),
+    [categories, copy]
+  );
+
+  const selectedCategoryObj = useMemo(
+    () => categories.find((c) => c.code === selectedCategoryCode),
+    [categories, selectedCategoryCode]
+  );
+
+  const qualificationOptions = useMemo(() => {
+    const linked = selectedCategoryObj?.qualifications?.map((q) => q.qualification) ?? [];
+    const pool = linked.length > 0 ? linked : qualifications;
+    return pool.map((q) => ({ value: q.code, label: q.display }));
+  }, [selectedCategoryObj, qualifications]);
+
+  const specializationOptions = useMemo(() => {
+    const linked =
+      selectedCategoryObj?.specializations?.map((s) => s.specialization) ?? [];
+    const pool = linked.length > 0 ? linked : specializations;
+    return pool.map((s) => ({ value: s.code, label: s.display }));
+  }, [selectedCategoryObj, specializations]);
 
   const onSubmit = async (data: FormData) => {
     setMessage(null);
     setError(null);
+    setErrorRef(null);
+    setDuplicateField(null);
+    setServerFieldErrors({});
+
     try {
       const response = await authService.registerPractitioner({
         fullName: data.fullName,
         email: data.email,
-        phone: data.phone || undefined,
+        phone: data.phone,
+        nationalId: data.nationalId || undefined,
+        nationalIdType: data.nationalId ? "cnic" : undefined,
+        dateOfBirth: data.dateOfBirth || undefined,
         password: data.password,
         registrationNumber: data.registrationNumber,
         category: data.category as PractitionerCategory,
-        qualification: data.qualification || undefined,
+        categoryReferenceCode: data.category,
+        qualificationCodes: data.qualificationCodes?.length
+          ? data.qualificationCodes
+          : undefined,
+        specializationCodes: data.specializationCodes?.length
+          ? data.specializationCodes
+          : undefined,
+        qualificationYear: data.qualificationYear
+          ? Number(data.qualificationYear)
+          : undefined,
+        otherQualificationText: data.otherQualificationText || undefined,
+        qualification:
+          data.qualificationCodes?.join(", ") || data.otherQualificationText || undefined,
         bio: data.bio || undefined,
         acceptedTerms: data.acceptedTerms,
         nationality_code: "PK",
         registrationCountry: "PK",
         registrationAuthority: "PMDC",
       });
+
+      const channels = response.unverifiedChannels?.length
+        ? response.unverifiedChannels
+        : [];
+
       rememberRegistration(
         response.challengeId,
-        data.email,
-        response.retryAfterSeconds ?? 0
+        {
+          identifier: data.email,
+          email: response.email ?? data.email,
+          phone: response.phone ?? data.phone,
+          unverifiedChannels:
+            channels.length > 0 ? (channels as ("phone" | "email")[]) : undefined,
+        },
+        response.retryAfterSeconds ?? 60
       );
-      setCreatedUserId(response.challengeId);
+      setCreatedChallenge({ id: response.challengeId, channels });
       setMessage(copy("signupSent"));
     } catch (requestError) {
-      setError(getUserFacingErrorMessage(requestError, copy("registerFailed")));
+      const msg = getUserFacingErrorMessage(requestError, copy("registerFailed"));
+      setErrorRef(getErrorReferenceLabel(requestError, locale));
+      const fieldMap = extractApiFieldErrors(requestError, locale);
+      if (Object.keys(fieldMap).length > 0) {
+        setServerFieldErrors(fieldMap);
+      }
+      if (
+        requestError instanceof ApiError &&
+        DUPLICATE_ERROR_CODES.has(requestError.errorCode)
+      ) {
+        const mappedField =
+          requestError.errorCode === "EMAIL_ALREADY_REGISTERED"
+            ? "email"
+            : requestError.errorCode === "PHONE_ALREADY_REGISTERED"
+              ? "phone"
+              : requestError.errorCode === "NATIONAL_ID_ALREADY_REGISTERED"
+                ? "nationalId"
+                : requestError.errorCode === "DUPLICATE_REGISTRATION_NUMBER"
+                  ? "registrationNumber"
+                  : "general";
+        setDuplicateField({ field: mappedField, message: msg });
+        if (mappedField === "general") setError(msg);
+        return;
+      }
+      setError(msg);
     }
   };
 
@@ -126,9 +294,13 @@ export function SignupForm() {
             <CheckCircle2 className="text-hd-secondary h-4 w-4 shrink-0" />
             <AlertDescription className="space-y-2">
               <p className="font-medium">{message}</p>
-              {createdUserId && (
+              {createdChallenge && (
                 <Link
-                  href={`/verify-otp?challengeId=${encodeURIComponent(createdUserId)}&purpose=verify_account`}
+                  href={
+                    createdChallenge.channels.length > 0
+                      ? `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account&channels=${encodeURIComponent(createdChallenge.channels.join(","))}`
+                      : `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account`
+                  }
                   className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
                 >
                   {copy("verifyNow")}{" "}
@@ -141,8 +313,15 @@ export function SignupForm() {
 
         {error && (
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription className="space-y-1">
+              <p>{error}</p>
+              {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+            </AlertDescription>
           </Alert>
+        )}
+
+        {duplicateField?.field === "general" && (
+          <DuplicateAccountNotice message={duplicateField.message} />
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -151,7 +330,7 @@ export function SignupForm() {
               id="signup-fullName"
               label={copy("fullName")}
               required
-              error={errors.fullName ? copy("validateName") : undefined}
+              error={errors.fullName ? copy("validateName") : serverFieldErrors.fullName}
             >
               <Input
                 id="signup-fullName"
@@ -166,7 +345,9 @@ export function SignupForm() {
               id="signup-email"
               label={copy("professionalEmail")}
               required
-              error={errors.email ? copy("validateProfessionalEmail") : undefined}
+              error={
+                errors.email ? copy("validateProfessionalEmail") : serverFieldErrors.email
+              }
             >
               <Input
                 id="signup-email"
@@ -176,17 +357,34 @@ export function SignupForm() {
                 {...register("email")}
               />
             </FormField>
+            {duplicateField?.field === "email" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
           </div>
 
           <div className="space-y-1.5">
             <FormField
               id="signup-phone"
-              label={copy("phoneOptional")}
+              label={copy("phoneRequired")}
+              required
               hint={copy("phoneExample")}
-              error={errors.phone ? copy("validateMobile") : undefined}
+              error={errors.phone ? copy("validateMobilePk") : serverFieldErrors.phone}
             >
-              <Input id="signup-phone" dir="ltr" type="tel" {...register("phone")} />
+              <Input
+                id="signup-phone"
+                dir="ltr"
+                type="tel"
+                placeholder="0300-1234567"
+                {...register("phone", {
+                  onChange: (e) => {
+                    e.target.value = formatPkPhoneInputMask(e.target.value);
+                  },
+                })}
+              />
             </FormField>
+            {duplicateField?.field === "phone" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -194,15 +392,27 @@ export function SignupForm() {
               id="signup-regNum"
               label={copy("license")}
               required
-              error={errors.registrationNumber ? copy("validateLicense") : undefined}
+              hint={copy("pmdcHint")}
+              error={
+                errors.registrationNumber
+                  ? copy("validateLicensePmdc")
+                  : serverFieldErrors.registrationNumber
+              }
             >
               <Input
                 id="signup-regNum"
                 dir="ltr"
                 placeholder="12345-P"
-                {...register("registrationNumber")}
+                {...register("registrationNumber", {
+                  onChange: (e) => {
+                    e.target.value = formatPmdcInputMask(e.target.value);
+                  },
+                })}
               />
             </FormField>
+            {duplicateField?.field === "registrationNumber" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -210,38 +420,156 @@ export function SignupForm() {
               id="signup-category"
               label={copy("specialty")}
               required
-              error={errors.category ? copy("validateCategory") : undefined}
+              error={
+                errors.category ? copy("validateCategory") : serverFieldErrors.category
+              }
             >
-              <Select
-                id="signup-category"
-                className="rounded-hd-field border-hd-border text-hd-small text-hd-text-primary dark:bg-hd-surface h-10 w-full border bg-transparent px-3"
-                {...register("category")}
+              <Controller
+                control={control}
+                name="category"
+                render={({ field }) => (
+                  <SearchableSingleSelect
+                    id="signup-category"
+                    options={categoryOptions}
+                    value={field.value}
+                    onChange={(nextCat) => {
+                      field.onChange(nextCat);
+                      setSelectedCategoryCode(nextCat);
+                      setValue("specializationCodes", []);
+                    }}
+                    searchPlaceholder={copy("categorySearchPlaceholder")}
+                    error={Boolean(errors.category)}
+                  />
+                )}
+              />
+            </FormField>
+          </div>
+
+          {qualificationOptions.length > 0 && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <FormField
+                id="signup-qualifications-ref"
+                label={copy("qualifications")}
+                error={serverFieldErrors.qualificationCodes}
               >
-                {practitionerCategories.map((c) => (
-                  <option
-                    key={c.value}
-                    value={c.value}
-                    className="bg-hd-surface dark:text-hd-text-primary text-black"
-                  >
-                    {copy(c.value)}
-                  </option>
-                ))}
-              </Select>
+                <Controller
+                  control={control}
+                  name="qualificationCodes"
+                  render={({ field }) => (
+                    <SearchableMultiSelect
+                      id="signup-qualifications-ref"
+                      options={qualificationOptions}
+                      values={field.value ?? []}
+                      onChange={field.onChange}
+                      placeholder={copy("qualifications")}
+                      searchPlaceholder={copy("qualificationsSearchPlaceholder")}
+                    />
+                  )}
+                />
+              </FormField>
+            </div>
+          )}
+
+          {specializationOptions.length > 0 && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <FormField
+                id="signup-specializations-ref"
+                label={copy("specializationsLabel")}
+                error={serverFieldErrors.specializationCodes}
+              >
+                <Controller
+                  control={control}
+                  name="specializationCodes"
+                  render={({ field }) => (
+                    <SearchableMultiSelect
+                      id="signup-specializations-ref"
+                      options={specializationOptions}
+                      values={field.value ?? []}
+                      onChange={field.onChange}
+                      placeholder={copy("specializationsLabel")}
+                      searchPlaceholder={copy("specializationsSearchPlaceholder")}
+                    />
+                  )}
+                />
+              </FormField>
+            </div>
+          )}
+
+          <div className="space-y-1.5 sm:col-span-2">
+            <FormField
+              id="signup-qualification"
+              label={copy("otherQualificationLabel")}
+              error={
+                errors.otherQualificationText
+                  ? copy("validateField")
+                  : serverFieldErrors.otherQualificationText
+              }
+            >
+              <Input
+                id="signup-qualification"
+                placeholder="MBBS, FCPS (Psychiatry), MRCP"
+                {...register("otherQualificationText")}
+              />
+            </FormField>
+          </div>
+
+          <div className="space-y-1.5">
+            <FormField
+              id="signup-dob"
+              label={copy("dobLabel")}
+              error={
+                errors.dateOfBirth ? copy("validateDob") : serverFieldErrors.dateOfBirth
+              }
+            >
+              <Input id="signup-dob" dir="ltr" type="date" {...register("dateOfBirth")} />
+            </FormField>
+          </div>
+
+          <div className="space-y-1.5">
+            <FormField
+              id="signup-qualYear"
+              label={copy("qualificationYearLabel")}
+              error={
+                errors.qualificationYear
+                  ? copy("validateQualificationYear")
+                  : serverFieldErrors.qualificationYear
+              }
+            >
+              <Input
+                id="signup-qualYear"
+                dir="ltr"
+                inputMode="numeric"
+                maxLength={4}
+                placeholder="2018"
+                {...register("qualificationYear")}
+              />
             </FormField>
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
             <FormField
-              id="signup-qualification"
-              label={copy("qualifications")}
-              error={errors.qualification ? copy("validateField") : undefined}
+              id="signup-cnic"
+              label={copy("cnicOptional")}
+              hint={copy("cnicHint")}
+              error={
+                errors.nationalId ? copy("validateCnic") : serverFieldErrors.nationalId
+              }
             >
               <Input
-                id="signup-qualification"
-                placeholder="MBBS, FCPS (Psychiatry), MRCP"
-                {...register("qualification")}
+                id="signup-cnic"
+                dir="ltr"
+                inputMode="numeric"
+                placeholder="12345-1234567-1"
+                {...register("nationalId", {
+                  onChange: (e) => {
+                    e.target.value = formatCnicInputMask(e.target.value);
+                  },
+                })}
               />
             </FormField>
+            {duplicateField?.field === "nationalId" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
           </div>
 
           <div className="space-y-1.5 sm:col-span-2">
@@ -250,7 +578,9 @@ export function SignupForm() {
               label={copy("accountPassword")}
               required
               hint={copy("passwordFullHint")}
-              error={errors.password ? copy("validatePassword") : undefined}
+              error={
+                errors.password ? copy("validatePassword") : serverFieldErrors.password
+              }
             >
               <PasswordField
                 id="signup-password"
@@ -292,7 +622,7 @@ export function SignupForm() {
           {isSubmitting ? copy("submittingSignup") : copy("registerButton")}
         </Button>
 
-        <div className="text-hd-caption text-hd-text-disabled flex flex-col gap-2 pt-1 text-center">
+        <div className="text-hd-caption text-hd-text-secondary flex flex-col gap-2 pt-1 text-center">
           <p>
             {copy("insteadFacility")}{" "}
             <Link

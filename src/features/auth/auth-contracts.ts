@@ -44,6 +44,13 @@ export interface PractitionerSummaryDto {
   category?: string;
 }
 
+export interface ProfileStatusDto {
+  status: "complete" | "incomplete" | "pending_review";
+  missingFields: string[];
+}
+
+export type OtpChannel = "phone" | "email";
+
 export interface AuthUserDto {
   id: string;
   roles: string[];
@@ -52,9 +59,15 @@ export interface AuthUserDto {
   email?: string;
   phone?: string;
   fullName?: string;
+  givenName?: string;
+  familyName?: string;
+  identityNumberMasked?: string;
   status: UserStatus | string;
   practitioner?: PractitionerSummaryDto | null;
   organizations?: UserOrganizationMembership[];
+  profile?: ProfileStatusDto;
+  profilesByRole?: Record<string, ProfileStatusDto>;
+  unverifiedChannels?: OtpChannel[];
 }
 
 export interface LoginRequestDto {
@@ -80,11 +93,19 @@ export interface PractitionerRegisterRequestDto {
   email?: string;
   phone?: string;
   password: string;
+  dateOfBirth?: string;
+  nationalId?: string;
+  nationalIdType?: "cnic" | "passport" | "foreign_national_id";
   gender?: "male" | "female" | "other" | "unknown";
   registrationNumber: string;
   registrationAuthority?: string;
   category: PractitionerCategory;
+  categoryReferenceCode?: string;
   qualification?: string;
+  qualificationCodes?: string[];
+  specializationCodes?: string[];
+  qualificationYear?: number;
+  otherQualificationText?: string;
   bio?: string;
   acceptedTerms: boolean;
 }
@@ -97,6 +118,7 @@ export interface PractitionerRegisterResponseDto {
   message: string;
   email?: string;
   phone?: string;
+  unverifiedChannels?: OtpChannel[];
 }
 
 export interface OrganizationRegisterRequestDto {
@@ -116,17 +138,55 @@ export interface OrganizationRegisterRequestDto {
 export interface OrganizationRegisterResponseDto {
   challengeId: string;
   retryAfterSeconds: number;
+  unverifiedChannels?: OtpChannel[];
 }
 
 export interface VerifyOtpRequestDto {
   challengeId: string;
   code: string;
   purpose: "verify_account" | "reset_password";
+  channel?: OtpChannel;
 }
 
 export interface VerifyOtpResponseDto {
   application: boolean;
   organization: boolean;
+  verified?: boolean;
+  unverifiedChannels?: OtpChannel[];
+  userId?: string;
+}
+
+export interface StartContactVerificationDto {
+  channel: OtpChannel;
+  newValue?: string;
+}
+
+export interface ConfirmContactVerificationDto {
+  channel: OtpChannel;
+  code: string;
+}
+
+export interface ContactVerificationResponseDto {
+  message: string;
+  unverifiedChannels: OtpChannel[];
+}
+
+export interface SessionStatusDto {
+  remainingSeconds: number;
+  idleRemainingSeconds: number | null;
+  maxAgeRemainingSeconds: number | null;
+}
+
+export interface ActiveSessionInfoDto {
+  id: string;
+  device: string | null;
+  createdAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+export interface SessionRevocationDto {
+  revokedCount: number;
 }
 
 export interface ForgotPasswordRequestDto {

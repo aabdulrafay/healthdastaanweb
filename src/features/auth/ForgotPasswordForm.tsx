@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { loginIdentifier, otpCode, strongPassword } from "./field-rules";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -21,7 +21,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { useAlert } from "@/components/ui/alert-system";
 import { authService } from "./auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  ApiError,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from "@/lib/api-client";
+
+const currentEpochMs = () => Date.now();
 
 const requestSchema = z.object({ identifier: loginIdentifier });
 
@@ -84,6 +90,14 @@ export function ForgotPasswordForm({
   });
 
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [resendUntil, setResendUntil] = useState<number>(0);
+  const [now, setNow] = useState<number>(0);
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Form 1: Request Code
   const requestForm = useForm<RequestFormData>({
@@ -108,12 +122,14 @@ export function ForgotPasswordForm({
   // Action: Step 1 Submit (Dispatch Code)
   const onRequestSubmit = async (data: RequestFormData) => {
     setError(null);
+    setErrorRef(null);
     try {
       const response = await authService.forgotPassword(data.identifier);
       setIdentifier(data.identifier);
       if (response.userId) {
         setUserId(response.userId);
       }
+      setResendUntil(currentEpochMs() + 60_000);
 
       if (typeof window !== "undefined") {
         window.sessionStorage.setItem("hd_password_reset_identifier", data.identifier);
@@ -132,6 +148,7 @@ export function ForgotPasswordForm({
         copy("recoveryFailedDetail")
       );
       setError(errorMsg);
+      setErrorRef(getErrorReferenceLabel(requestError));
       alert.error(copy("recoveryFailed"), errorMsg);
     }
   };
@@ -142,18 +159,25 @@ export function ForgotPasswordForm({
       setStep("request");
       return;
     }
+    if (resendUntil > Date.now()) return;
 
     startResendTransition(async () => {
       setError(null);
+      setErrorRef(null);
       try {
         const response = await authService.forgotPassword(identifier);
         if (response.userId) {
           setUserId(response.userId);
         }
+        setResendUntil(Date.now() + 60_000);
         alert.info(copy("resent"), copy("resentDetail"));
       } catch (err) {
+        if (err instanceof ApiError && err.retryAfterSeconds) {
+          setResendUntil(Date.now() + err.retryAfterSeconds * 1000);
+        }
         const msg = getUserFacingErrorMessage(err, copy("resendFailedDetail"));
         setError(msg);
+        setErrorRef(getErrorReferenceLabel(err));
         alert.error(copy("resendFailed"), msg);
       }
     });
@@ -210,7 +234,10 @@ export function ForgotPasswordForm({
 
           {error && (
             <Alert variant="destructive">
-              <AlertDescription className="text-hd-caption">{error}</AlertDescription>
+              <AlertDescription className="text-hd-caption space-y-1">
+                <p>{error}</p>
+                {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+              </AlertDescription>
             </Alert>
           )}
 
@@ -305,7 +332,10 @@ export function ForgotPasswordForm({
 
           {error && (
             <Alert variant="destructive">
-              <AlertDescription className="text-hd-caption">{error}</AlertDescription>
+              <AlertDescription className="text-hd-caption space-y-1">
+                <p>{error}</p>
+                {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+              </AlertDescription>
             </Alert>
           )}
 
@@ -396,12 +426,18 @@ export function ForgotPasswordForm({
             <Button
               type="button"
               variant="ghost"
-              disabled={isResending}
+              disabled={isResending || resendUntil > now}
               onClick={handleResendCode}
               className="inline-flex items-center gap-1 hover:underline disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isResending ? "animate-spin" : ""}`} />
-              {isResending ? copy("resending") : copy("resend")}
+              {resendUntil > now
+                ? copy("cooldownResend", {
+                    seconds: String(Math.ceil((resendUntil - now) / 1000)),
+                  })
+                : isResending
+                  ? copy("resending")
+                  : copy("resend")}
             </Button>
           </div>
         </form>
@@ -422,7 +458,6 @@ export function ForgotPasswordForm({
 
           <Button
             type="button"
-            variant="ghost"
             onClick={() => router.push("/login")}
             className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
           >

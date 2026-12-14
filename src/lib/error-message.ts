@@ -7,3 +7,10 @@ export function errorMessage(code: unknown, locale = "en"): string {
     ? messages[code]
     : messages.fallback;
 }
+
+export function formatErrorReference(requestId: unknown, locale = "en"): string | null {
+  if (typeof requestId !== "string" || !requestId.trim()) return null;
+  return locale === "ur"
+    ? `خرابی کا حوالہ: ${requestId.trim()}`
+    : `Error reference: ${requestId.trim()}`;
+}

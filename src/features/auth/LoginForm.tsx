@@ -26,12 +26,14 @@ import { ApiError, getUserFacingErrorMessage } from "@/lib/api-client";
 export function LoginForm() {
   const workspace = useTranslations("workspace");
   const copy = useTranslations("authCopy");
+  const refinement = useTranslations("refinement");
   const hydrated = useHydrated();
   const t = useTranslations("login");
   const router = useRouter();
   const alert = useAlert();
   const searchParams = useSearchParams();
   const isSwitching = searchParams?.get("switch") === "true";
+  const isIdleSignOut = searchParams?.get("reason") === "idle";
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -170,7 +172,7 @@ export function LoginForm() {
 
           <div className="rounded-hd-xlarge border-hd-border bg-hd-surface-muted/60 text-hd-caption border p-4">
             <div className="flex items-center justify-between">
-              <span className="text-hd-text-disabled dark:text-hd-text-secondary font-medium">
+              <span className="text-hd-text-secondary font-medium">
                 {copy("account")}
               </span>
               <span className="text-hd-primary dark:text-hd-text-primary font-bold">
@@ -178,7 +180,7 @@ export function LoginForm() {
               </span>
             </div>
             <div className="border-hd-border mt-2 flex items-center justify-between border-t pt-2">
-              <span className="text-hd-text-disabled dark:text-hd-text-secondary font-medium">
+              <span className="text-hd-text-secondary font-medium">
                 {copy("portalWorkspace")}
               </span>
               <span className="text-hd-secondary font-bold">{roleLabel}</span>
@@ -229,6 +231,16 @@ export function LoginForm() {
             {copy("signInContext")}
           </p>
         </div>
+
+        {isIdleSignOut && !serverError && (
+          <div
+            role="status"
+            className="rounded-hd-field border-hd-border bg-hd-surface-muted text-hd-caption text-hd-text-primary flex items-center gap-2 border p-3.5 font-medium"
+          >
+            <Clock className="text-hd-secondary h-4 w-4 shrink-0" />
+            <span>{refinement("signedOutIdle")}</span>
+          </div>
+        )}
 
         {patientNotice && (
           <div className="rounded-hd-xlarge border-hd-secondary/40 bg-hd-success-background text-hd-caption text-hd-secondary dark:bg-hd-primary/40 space-y-3 border-2 p-4">

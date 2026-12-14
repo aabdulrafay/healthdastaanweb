@@ -14,6 +14,8 @@ export interface CookieReader {
  * against live backend session state (`/v1/auth/me`) so pending, rejected, or
  * suspended users cannot enter clinical or organization workspaces.
  */
+export { getProfileCompletionRedirect } from "./profile-guard";
+
 export async function assertPortalRole(
   requiredRole: UserRole,
   cookieStoreOverride?: CookieReader

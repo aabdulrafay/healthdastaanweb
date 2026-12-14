@@ -15,8 +15,22 @@ export interface AllowlistRule {
  * Every route and HTTP method must match an explicit contract entry from API_CATALOGUE.md.
  */
 export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
-  // Auth & Role Switching
+  // Auth, Contact Verification, Sessions & Role Switching
   { methods: ["GET"], pattern: /^\/v1\/auth\/me$/, requiresAuth: true },
+  { methods: ["POST"], pattern: /^\/v1\/auth\/me\/verify\/start$/, requiresAuth: true },
+  { methods: ["POST"], pattern: /^\/v1\/auth\/me\/verify\/confirm$/, requiresAuth: true },
+  { methods: ["GET"], pattern: /^\/v1\/auth\/session$/, requiresAuth: true },
+  { methods: ["GET"], pattern: /^\/v1\/auth\/sessions$/, requiresAuth: true },
+  {
+    methods: ["POST"],
+    pattern: /^\/v1\/auth\/sessions\/sign-out-others$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["DELETE"],
+    pattern: new RegExp(`^\\/v1\\/auth\\/sessions\\/${UUID_PATTERN}$`, "i"),
+    requiresAuth: true,
+  },
   { methods: ["POST"], pattern: /^\/v1\/auth\/switch-role$/, requiresAuth: true },
   {
     methods: ["POST"],
@@ -27,6 +41,31 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   { methods: ["POST"], pattern: /^\/v1\/auth\/resend-otp$/, requiresAuth: false },
   { methods: ["POST"], pattern: /^\/v1\/auth\/forgot-password$/, requiresAuth: false },
   { methods: ["POST"], pattern: /^\/v1\/auth\/reset-password$/, requiresAuth: false },
+
+  // Identity Reveal & Locked-Field Change Requests (CR-02-11, CR-02-13)
+  { methods: ["POST"], pattern: /^\/v1\/me\/identity\/reveal$/, requiresAuth: true },
+  {
+    methods: ["GET", "POST"],
+    pattern: /^\/v1\/me\/profile-change-requests$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["PATCH"],
+    pattern: new RegExp(
+      `^\\/v1\\/me\\/profile-change-requests\\/${UUID_PATTERN}\\/cancel$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+
+  // Reference Data & Public Features (CR-02-06, CR-02-10)
+  {
+    methods: ["GET"],
+    pattern:
+      /^\/v1\/reference\/(?:practitioner-categories|qualifications|specializations)$/,
+    requiresAuth: false,
+  },
+  { methods: ["GET"], pattern: /^\/v1\/features$/, requiresAuth: false },
 
   // Practitioner profile (UC-03)
   { methods: ["GET", "PATCH"], pattern: /^\/v1\/practitioners\/me$/, requiresAuth: true },
@@ -133,6 +172,60 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   {
     methods: ["GET"],
     pattern: new RegExp(`^\\/v1\\/fhir\\/${FHIR_RESOURCE_TYPES}\\/${UUID_PATTERN}$`, "i"),
+    requiresAuth: true,
+  },
+
+  // Appointment Payments (CR-02-07)
+  {
+    methods: ["GET"],
+    pattern: new RegExp(
+      `^\\/v1\\/payments\\/appointments\\/${UUID_PATTERN}\\/status$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/payments\\/appointments\\/${UUID_PATTERN}\\/paid-at-clinic$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+
+  // Clinician-Authored Encounters, Prescriptions, History & Corrections (CR-02-10, CR-02-12)
+  {
+    methods: ["POST"],
+    pattern: /^\/v1\/phr\/(?:encounters|medication-requests)$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["PATCH"],
+    pattern: new RegExp(
+      `^\\/v1\\/phr\\/(?:encounters|medication-requests)\\/${UUID_PATTERN}$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET"],
+    pattern: new RegExp(
+      `^\\/v1\\/phr\\/records\\/(?:observation|condition|allergy|medication_statement|document_reference)\\/${UUID_PATTERN}\\/history$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET"],
+    pattern: /^\/v1\/phr\/record-correction-requests$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["PATCH"],
+    pattern: new RegExp(
+      `^\\/v1\\/phr\\/record-correction-requests\\/${UUID_PATTERN}$`,
+      "i"
+    ),
     requiresAuth: true,
   },
 

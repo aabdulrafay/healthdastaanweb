@@ -1,6 +1,16 @@
-> Status: Current | Last updated: 2026-12-13
+> Status: Current | Last updated: 2026-12-14
 
 # Web changelog
+
+## 2026-12-14
+
+- Implemented dual-channel (phone and email) registration OTP steps, resend countdowns (including recovery flow), and inline 409 duplicate-account guidance with Sign in and Forgot password links.
+- Added Zod schemas and input masks aligned with backend validation rules, searchable reference selects from `/v1/reference/*`, and field-level server error forwarding in the BFF proxy.
+- Added `/doctor/profile/complete` and `/org/profile/complete`, middleware/layout profile-completion guards, completion/pending-review banners, and `PROFILE_INCOMPLETE` redirection.
+- Added masked CNIC display with password-reconfirmed 30-second reveal (`POST /v1/me/identity/reveal`), authenticated phone/email verify & change OTP, and locked-field change requests with cancel and review-reset notices.
+- Added clinician encounter/prescription amend modals, record version history and Edited markers, patient correction request inbox, and practitioner category capability gating.
+- Added 30-minute idle timeout warning modal with BroadcastChannel multi-tab logout, `X-Background-Request: 1` polling, Active Sessions page (`/sessions`), `/v1/features` banner and nav disabling, Error reference labels, and clinic payment status / Mark paid at clinic on `/doctor/schedule`.
+- Added strict CSP (`frame-ancestors 'none'`), HSTS, SSR `Cache-Control: no-store`, production console stripping, `.dockerignore` `.env`/`env/` exclusions (`CI-04`), UI contrast fixes (including enabling Axe on `/org/audits`), and documented the security headers decision in `docs/DECISIONS.md`.
 
 ## 2026-12-13
 

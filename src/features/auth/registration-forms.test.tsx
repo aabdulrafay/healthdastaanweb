@@ -56,11 +56,14 @@ describe("Frontend Forms Data Ingress Tests", () => {
       fireEvent.change(screen.getByLabelText(/Professional Email/i), {
         target: { value: "ayesha.malik@hospital.org" },
       });
+      fireEvent.change(screen.getByLabelText(/Mobile Number/i), {
+        target: { value: "03001234567" },
+      });
       fireEvent.change(screen.getByLabelText(/Account Password/i), {
         target: { value: "SecurePass123!" },
       });
       fireEvent.change(screen.getByLabelText(/PMDC \/ License Number/i), {
-        target: { value: "PMDC-90142-P" },
+        target: { value: "90142-P" },
       });
       fireEvent.click(screen.getByRole("checkbox"));
 
@@ -74,8 +77,9 @@ describe("Frontend Forms Data Ingress Tests", () => {
           expect.objectContaining({
             fullName: "Dr. Ayesha Malik",
             email: "ayesha.malik@hospital.org",
+            phone: "+923001234567",
             password: "SecurePass123!",
-            registrationNumber: "PMDC-90142-P",
+            registrationNumber: "90142-P",
             registrationAuthority: "PMDC",
             nationality_code: "PK",
           })
@@ -116,6 +120,9 @@ describe("Frontend Forms Data Ingress Tests", () => {
       fireEvent.change(screen.getByLabelText(/Administrator Email/i), {
         target: { value: "superadmin@nationalhospital.org" },
       });
+      fireEvent.change(screen.getByLabelText(/Administrator Mobile Number/i), {
+        target: { value: "03121234567" },
+      });
       fireEvent.change(screen.getByLabelText(/Administrator Password/i), {
         target: { value: "ComplexAdminPass123!" },
       });
@@ -133,6 +140,7 @@ describe("Frontend Forms Data Ingress Tests", () => {
             phone: "+924235889000",
             admin_full_name: "Tariq Admin",
             admin_email: "superadmin@nationalhospital.org",
+            admin_phone: "+923121234567",
             admin_password: "ComplexAdminPass123!",
             nationality_code: "PK",
           })
@@ -171,7 +179,8 @@ describe("Frontend Forms Data Ingress Tests", () => {
         expect(verifyOtpSpy).toHaveBeenCalledWith(
           "usr-8891-uuid",
           "789012",
-          "verify_account"
+          "verify_account",
+          undefined
         );
       });
 

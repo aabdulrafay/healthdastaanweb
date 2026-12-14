@@ -94,10 +94,14 @@ export function isValidSameOrigin(request: NextRequest): boolean {
   return true;
 }
 
+export type RefreshBackendResult =
+  | { ok: true; accessToken: string; refreshToken: string }
+  | { ok: false; errorCode?: string };
+
 export async function refreshTokensWithBackend(
   refreshToken: string,
   requestId: string
-): Promise<{ accessToken: string; refreshToken: string } | null> {
+): Promise<RefreshBackendResult> {
   const baseUrl = getBackendBaseUrl();
   try {
     const res = await fetch(`${baseUrl}/v1/auth/refresh`, {
@@ -106,16 +110,34 @@ export async function refreshTokensWithBackend(
         "Content-Type": "application/json",
         Accept: "application/json",
         "X-Request-Id": requestId,
+        "X-Background-Request": "1",
       },
       body: JSON.stringify({ refreshToken }),
       cache: "no-store",
+      redirect: "error",
     });
 
-    if (!res.ok) return null;
-    const data = (await res.json()) as { accessToken?: string; refreshToken?: string };
-    if (!data.accessToken || !data.refreshToken) return null;
-    return { accessToken: data.accessToken, refreshToken: data.refreshToken };
+    const data = (await res.json().catch(() => null)) as {
+      accessToken?: string;
+      refreshToken?: string;
+      errorCode?: string;
+    } | null;
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        errorCode: typeof data?.errorCode === "string" ? data.errorCode : undefined,
+      };
+    }
+    if (!data?.accessToken || !data?.refreshToken) {
+      return { ok: false, errorCode: "REFRESH_FAILED" };
+    }
+    return {
+      ok: true,
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    };
   } catch {
-    return null;
+    return { ok: false };
   }
 }

@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-13
+> Status: Current | Last updated: 2026-12-14
 
 # Web documentation
 
@@ -9,11 +9,11 @@
 | [Gemini pointer](../GEMINI.md)                             | Current    | 2026-12-13   |
 | [Copilot instructions](../.github/copilot-instructions.md) | Current    | 2026-12-13   |
 | [Git authorship governance](GIT_GOVERNANCE.md)             | Current    | 2026-12-13   |
-| [Architecture](ARCHITECTURE.md)                            | Current    | 2026-12-07   |
-| [Design implementation](DESIGN_IMPLEMENTATION.md)          | Current    | 2026-12-08   |
-| [Decisions](DECISIONS.md)                                  | Current    | 2026-12-13   |
+| [Architecture](ARCHITECTURE.md)                            | Current    | 2026-12-14   |
+| [Design implementation](DESIGN_IMPLEMENTATION.md)          | Current    | 2026-12-14   |
+| [Decisions](DECISIONS.md)                                  | Current    | 2026-12-14   |
 | [Deployment](DEPLOYMENT.md)                                | Current    | 2026-12-05   |
-| [Changelog](../CHANGELOG.md)                               | Current    | 2026-12-13   |
+| [Changelog](../CHANGELOG.md)                               | Current    | 2026-12-14   |
 | [Local verification](LOCAL_DEVELOPMENT.md)                 | Current    | 2026-12-13   |
 | [Archive](archive)                                         | Historical | 2026-12-05   |
 

@@ -1,6 +1,24 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { verifyServerAccessToken } from "@/lib/jwt-auth";
+import { verifyServerAccessToken, type TokenVerificationResult } from "@/lib/jwt-auth";
+import { getProfileCompletionRedirect } from "@/lib/profile-guard";
+import { applyNoStoreHeaders } from "@/lib/bff-cookies";
+
+function withNoStore(pathname: string, response: NextResponse): NextResponse {
+  if (
+    pathname === "/doctor" ||
+    pathname.startsWith("/doctor/") ||
+    pathname === "/org" ||
+    pathname.startsWith("/org/") ||
+    pathname === "/sessions" ||
+    pathname.startsWith("/sessions/") ||
+    pathname === "/application" ||
+    pathname.startsWith("/application/")
+  ) {
+    return applyNoStoreHeaders(response);
+  }
+  return response;
+}
 
 /**
  * Middleware enforcing Zero-Client-Trust across all routes.
@@ -18,6 +36,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/doctor/") ||
     pathname === "/org" ||
     pathname.startsWith("/org/") ||
+    pathname === "/sessions" ||
+    pathname.startsWith("/sessions/") ||
     pathname === "/admin" ||
     pathname.startsWith("/admin/");
 
@@ -31,25 +51,27 @@ export async function middleware(request: NextRequest) {
     pathname === "/reset-password";
 
   const isSwitchingAccount = request.nextUrl.searchParams.get("switch") === "true";
+  const isIdleSignOut = request.nextUrl.searchParams.get("reason") === "idle";
 
   // Keep onboarding URLs aligned with the workspace that owns each account type
-  if (isGuestAuthRoute && isSwitchingAccount) {
+  if (isGuestAuthRoute && (isSwitchingAccount || isIdleSignOut)) {
     const response = NextResponse.next();
     response.cookies.delete("portal_role");
     response.cookies.delete("hd_access_token");
+    response.cookies.delete("hd_refresh_token");
     response.cookies.delete("hd_user_roles");
     return response;
   }
 
   // Verify token only on protected or guest-redirect routes to avoid needless auth calls
-  const auth =
+  const auth: TokenVerificationResult =
     (isProtectedPortal || isGuestAuthRoute) && token
       ? await verifyServerAccessToken(token)
       : {
           isValid: false,
           isExpired: false,
-          verifiedRoles: [] as string[],
-          practitionerStatus: undefined as string | undefined,
+          verifiedRoles: [],
+          practitionerStatus: undefined,
         };
 
   // Block platform-administration portal on web client (managed via dedicated admin app)
@@ -63,7 +85,13 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(unauthorizedUrl);
   }
 
-  if (isGuestAuthRoute && !isSwitchingAccount && auth.isValid && !auth.isExpired) {
+  if (
+    isGuestAuthRoute &&
+    !isSwitchingAccount &&
+    !isIdleSignOut &&
+    auth.isValid &&
+    !auth.isExpired
+  ) {
     if (auth.verifiedRoles.includes("doctor")) {
       return NextResponse.redirect(new URL("/doctor", request.url));
     }
@@ -105,7 +133,19 @@ export async function middleware(request: NextRequest) {
         "current",
         auth.verifiedRoles[0] || "unauthorized"
       );
-      return NextResponse.redirect(unauthorizedUrl);
+      return withNoStore(pathname, NextResponse.redirect(unauthorizedUrl));
+    }
+
+    const profileRedirect = getProfileCompletionRedirect(
+      pathname,
+      auth.doctorProfileStatus,
+      auth.orgProfileStatus
+    );
+    if (profileRedirect) {
+      return withNoStore(
+        pathname,
+        NextResponse.redirect(new URL(profileRedirect, request.url))
+      );
     }
   }
 
@@ -128,11 +168,29 @@ export async function middleware(request: NextRequest) {
         "current",
         auth.verifiedRoles[0] || "unauthorized"
       );
-      return NextResponse.redirect(unauthorizedUrl);
+      return withNoStore(pathname, NextResponse.redirect(unauthorizedUrl));
+    }
+
+    const profileRedirect = getProfileCompletionRedirect(
+      pathname,
+      auth.doctorProfileStatus,
+      auth.orgProfileStatus
+    );
+    if (profileRedirect) {
+      return withNoStore(
+        pathname,
+        NextResponse.redirect(new URL(profileRedirect, request.url))
+      );
     }
   }
 
-  return NextResponse.next();
+  if (pathname === "/sessions" || pathname.startsWith("/sessions/")) {
+    if (!auth.isValid || auth.isExpired || auth.verifiedRoles.length === 0) {
+      return withNoStore(pathname, NextResponse.redirect(new URL("/login", request.url)));
+    }
+  }
+
+  return withNoStore(pathname, NextResponse.next());
 }
 
 export const config = {
@@ -141,6 +199,10 @@ export const config = {
     "/doctor/:path*",
     "/org",
     "/org/:path*",
+    "/sessions",
+    "/sessions/:path*",
+    "/application",
+    "/application/:path*",
     "/admin",
     "/admin/:path*",
     "/login",

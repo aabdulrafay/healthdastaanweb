@@ -297,8 +297,7 @@ export default function OrganizationSharedPatientsPage() {
                   p.patientReference;
                 const active = p.patientId === selectedId;
                 return (
-                  <Button
-                    variant="ghost"
+                  <button
                     aria-pressed={p.patientId === selectedId}
                     key={p.patientId}
                     type="button"
@@ -306,7 +305,7 @@ export default function OrganizationSharedPatientsPage() {
                       setSelectedId(p.patientId);
                       reloadSummary();
                     }}
-                    className={`rounded-hd-large w-full border p-3 text-left transition-colors ${
+                    className={`rounded-hd-large min-h-hd-target flex w-full flex-col items-stretch border p-3 text-start transition-colors ${
                       active
                         ? "border-hd-secondary bg-hd-secondary/5"
                         : "border-hd-border hover:bg-hd-surface-muted"
@@ -322,7 +321,7 @@ export default function OrganizationSharedPatientsPage() {
                         ))}
                       </div>
                     </div>
-                    <div className="text-hd-caption text-hd-text-disabled mt-1 flex flex-wrap gap-1">
+                    <div className="text-hd-caption text-hd-text-secondary mt-1 flex flex-wrap gap-1">
                       {p.gender && <span className="capitalize">{p.gender}</span>}
                       {typeof p.age === "number" && (
                         <span>{t("age", { age: String(p.age) })}</span>
@@ -338,7 +337,7 @@ export default function OrganizationSharedPatientsPage() {
                         </Badge>
                       ))}
                     </div>
-                  </Button>
+                  </button>
                 );
               })
             )}
@@ -349,7 +348,7 @@ export default function OrganizationSharedPatientsPage() {
         <div className="space-y-6 lg:col-span-2">
           {!selectedPatient ? (
             <Card>
-              <CardContent className="text-hd-small text-hd-text-disabled py-12 text-center">
+              <CardContent className="text-hd-small text-hd-text-secondary py-12 text-center">
                 {t("selectPatient")}
               </CardContent>
             </Card>

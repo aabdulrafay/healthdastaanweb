@@ -36,9 +36,15 @@ export async function POST(request: NextRequest) {
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
   const rotated = await refreshTokensWithBackend(refreshToken, requestId);
 
-  if (!rotated) {
+  if (!rotated.ok) {
+    const code = rotated.errorCode || "REFRESH_FAILED";
     const res = NextResponse.json(
-      { statusCode: 401, errorCode: "REFRESH_FAILED", message: "Session expired." },
+      {
+        statusCode: 401,
+        errorCode: code,
+        message: "Session expired.",
+        requestId,
+      },
       { status: 401 }
     );
     clearAuthCookies(res);
