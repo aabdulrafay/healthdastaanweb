@@ -11,8 +11,18 @@ import { useHydrated } from "@/lib/use-hydrated";
 
 import { rememberRegistration } from "@/features/auth/registration-challenge";
 
-import { optionalMobilePhone, strongPassword } from "@/features/auth/field-rules";
-
+import {
+  emailAddress,
+  facilityPhone,
+  formatPkPhoneInputMask,
+  personName,
+  pkMobilePhone,
+  strongPassword,
+} from "@/features/auth/field-rules";
+import {
+  DUPLICATE_ERROR_CODES,
+  DuplicateAccountNotice,
+} from "@/components/auth/DuplicateAccountNotice";
 import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -21,36 +31,24 @@ import { z } from "zod";
 import { ArrowRight, Building2, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { authService } from "@/features/auth/auth-service";
-import { getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  ApiError,
+  extractApiFieldErrors,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from "@/lib/api-client";
 import type { FacilityType } from "@/features/auth/auth-contracts";
 
 const schema = z.object({
   name: z.string().trim().min(2, "Enter your facility name").max(255),
   type_code: z.enum(["hospital", "clinic", "laboratory", "other"]),
-  official_email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(255)
-    .email("Enter a valid official facility email"),
-  phone: z
-    .string()
-    .trim()
-    .transform((value) => value.replace(/[\s().-]/g, ""))
-    .refine(
-      (value) => /^(?:\+?[1-9][0-9]{7,14}|03[0-9]{9})$/.test(value),
-      "Enter a valid facility phone number"
-    ),
+  official_email: emailAddress,
+  phone: facilityPhone,
   address: z.string().trim().max(500).optional(),
   registration_number: z.string().trim().max(100).optional(),
-  admin_full_name: z.string().trim().min(2, "Enter administrator full name").max(100),
-  admin_email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(255)
-    .email("Enter administrator email"),
-  admin_phone: optionalMobilePhone,
+  admin_full_name: personName,
+  admin_email: emailAddress,
+  admin_phone: pkMobilePhone,
   admin_password: strongPassword,
 });
 
@@ -59,9 +57,18 @@ type FormData = z.infer<typeof schema>;
 export function OrganizationRegistrationForm() {
   const copy = useTranslations("authCopy");
   const hydrated = useHydrated();
-  const [createdAdminId, setCreatedAdminId] = useState<string | null>(null);
+  const [createdChallenge, setCreatedChallenge] = useState<{
+    id: string;
+    channels: string[];
+  } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorRef, setErrorRef] = useState<string | null>(null);
+  const [duplicateField, setDuplicateField] = useState<{
+    field: "official_email" | "admin_email" | "admin_phone" | "general";
+    message: string;
+  } | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
   const {
     register,
     handleSubmit,
@@ -75,6 +82,9 @@ export function OrganizationRegistrationForm() {
   const onSubmit = async (data: FormData) => {
     setMessage(null);
     setError(null);
+    setErrorRef(null);
+    setDuplicateField(null);
+    setServerFieldErrors({});
     try {
       const response = await authService.registerOrganization({
         name: data.name,
@@ -85,25 +95,51 @@ export function OrganizationRegistrationForm() {
         registration_number: data.registration_number || undefined,
         admin_full_name: data.admin_full_name,
         admin_email: data.admin_email,
-        admin_phone: data.admin_phone || undefined,
+        admin_phone: data.admin_phone,
         admin_password: data.admin_password,
         nationality_code: "PK",
       });
 
+      const channels = response.unverifiedChannels?.length
+        ? response.unverifiedChannels
+        : [];
+
       rememberRegistration(
         response.challengeId,
-        data.admin_email,
-        response.retryAfterSeconds ?? 0
+        {
+          identifier: data.admin_email,
+          email: data.admin_email,
+          phone: data.admin_phone,
+          unverifiedChannels:
+            channels.length > 0 ? (channels as ("phone" | "email")[]) : undefined,
+        },
+        response.retryAfterSeconds ?? 60
       );
-      setCreatedAdminId(response.challengeId);
+      setCreatedChallenge({ id: response.challengeId, channels });
       setMessage(copy("orgSent"));
     } catch (requestError) {
-      setError(
-        getUserFacingErrorMessage(
-          requestError,
-          "Facility registration could not be completed."
-        )
+      const msg = getUserFacingErrorMessage(
+        requestError,
+        "Facility registration could not be completed."
       );
+      setErrorRef(getErrorReferenceLabel(requestError));
+      const fieldMap = extractApiFieldErrors(requestError);
+      if (Object.keys(fieldMap).length > 0) setServerFieldErrors(fieldMap);
+      if (
+        requestError instanceof ApiError &&
+        DUPLICATE_ERROR_CODES.has(requestError.errorCode)
+      ) {
+        const mappedField =
+          requestError.errorCode === "EMAIL_ALREADY_REGISTERED"
+            ? "admin_email"
+            : requestError.errorCode === "PHONE_ALREADY_REGISTERED"
+              ? "admin_phone"
+              : "general";
+        setDuplicateField({ field: mappedField, message: msg });
+        if (mappedField === "general") setError(msg);
+        return;
+      }
+      setError(msg);
     }
   };
 
@@ -128,9 +164,13 @@ export function OrganizationRegistrationForm() {
           <CheckCircle2 className="text-hd-secondary h-4 w-4 shrink-0" />
           <AlertDescription className="space-y-2">
             <p className="font-medium">{message}</p>
-            {createdAdminId && (
+            {createdChallenge && (
               <Link
-                href={`/verify-otp?challengeId=${encodeURIComponent(createdAdminId)}&purpose=verify_account`}
+                href={
+                  createdChallenge.channels.length > 0
+                    ? `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account&channels=${encodeURIComponent(createdChallenge.channels.join(","))}`
+                    : `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account`
+                }
                 className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
                 {copy("adminVerify")}{" "}
@@ -143,8 +183,15 @@ export function OrganizationRegistrationForm() {
 
       {error && (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="space-y-1">
+            <p>{error}</p>
+            {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+          </AlertDescription>
         </Alert>
+      )}
+
+      {duplicateField?.field === "general" && (
+        <DuplicateAccountNotice message={duplicateField.message} />
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -265,9 +312,7 @@ export function OrganizationRegistrationForm() {
           <h3 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
             {copy("adminAccount")}
           </h3>
-          <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary">
-            {copy("adminInfo")}
-          </p>
+          <p className="text-hd-caption text-hd-text-secondary">{copy("adminInfo")}</p>
         </div>
 
         <div className="space-y-1.5">
@@ -275,7 +320,11 @@ export function OrganizationRegistrationForm() {
             id="org-admin-name"
             label={copy("adminName")}
             required
-            error={errors.admin_full_name ? copy("validateAdminName") : undefined}
+            error={
+              errors.admin_full_name
+                ? copy("validateAdminName")
+                : serverFieldErrors.admin_full_name
+            }
           >
             <Input
               id="org-admin-name"
@@ -290,7 +339,11 @@ export function OrganizationRegistrationForm() {
             id="org-admin-email"
             label={copy("adminEmail")}
             required
-            error={errors.admin_email ? copy("validateAdminEmail") : undefined}
+            error={
+              errors.admin_email
+                ? copy("validateAdminEmail")
+                : serverFieldErrors.admin_email
+            }
           >
             <Input
               id="org-admin-email"
@@ -300,22 +353,38 @@ export function OrganizationRegistrationForm() {
               {...register("admin_email")}
             />
           </FormField>
+          {duplicateField?.field === "admin_email" && (
+            <DuplicateAccountNotice message={duplicateField.message} />
+          )}
         </div>
 
         <div className="space-y-1.5">
           <FormField
             id="org-admin-phone"
-            label={copy("adminPhone")}
+            label={copy("adminPhoneRequired")}
+            required
             hint={copy("phoneExample")}
-            error={errors.admin_phone ? copy("validateMobile") : undefined}
+            error={
+              errors.admin_phone
+                ? copy("validateMobilePk")
+                : serverFieldErrors.admin_phone
+            }
           >
             <Input
               id="org-admin-phone"
               dir="ltr"
               type="tel"
-              {...register("admin_phone")}
+              placeholder="0300-1234567"
+              {...register("admin_phone", {
+                onChange: (e) => {
+                  e.target.value = formatPkPhoneInputMask(e.target.value);
+                },
+              })}
             />
           </FormField>
+          {duplicateField?.field === "admin_phone" && (
+            <DuplicateAccountNotice message={duplicateField.message} />
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -345,7 +414,7 @@ export function OrganizationRegistrationForm() {
         {isSubmitting ? copy("submittingFacility") : "Submit Facility Registration"}
       </Button>
 
-      <div className="text-hd-caption text-hd-text-disabled flex flex-col gap-2 pt-1 text-center">
+      <div className="text-hd-caption text-hd-text-secondary flex flex-col gap-2 pt-1 text-center">
         <p>
           {copy("registerIndividual")}{" "}
           <Link

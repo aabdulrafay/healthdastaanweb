@@ -109,6 +109,81 @@ describe("BFF Proxy Route Allowlist", () => {
     );
     expect(matchAllowlistedRoute(["v1", "appointments"], "POST").allowed).toBe(false);
   });
+
+  it("allows CR-02 verification, sessions, CNIC reveal, change-requests, records amend, and payments routes cleanly", () => {
+    const sampleUuid = "550e8400-e29b-41d4-a716-446655440000";
+
+    expect(
+      matchAllowlistedRoute(["v1", "auth", "me", "verify", "start"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "auth", "me", "verify", "confirm"], "POST").allowed
+    ).toBe(true);
+    expect(matchAllowlistedRoute(["v1", "auth", "session"], "GET").allowed).toBe(true);
+    expect(matchAllowlistedRoute(["v1", "auth", "sessions"], "GET").allowed).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "auth", "sessions", "sign-out-others"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "auth", "sessions", sampleUuid], "DELETE").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "auth", "sessions", "bad-id"], "DELETE").allowed
+    ).toBe(false);
+    expect(
+      matchAllowlistedRoute(["v1", "me", "identity", "reveal"], "POST").allowed
+    ).toBe(true);
+    expect(matchAllowlistedRoute(["v1", "me", "identity", "reveal"], "GET").allowed).toBe(
+      false
+    );
+    expect(
+      matchAllowlistedRoute(["v1", "me", "profile-change-requests"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "me", "profile-change-requests", sampleUuid, "cancel"],
+        "PATCH"
+      ).allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "reference", "practitioner-categories"], "GET").allowed
+    ).toBe(true);
+    expect(matchAllowlistedRoute(["v1", "features"], "GET").allowed).toBe(true);
+    expect(matchAllowlistedRoute(["v1", "phr", "encounters"], "POST").allowed).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "phr", "encounters", sampleUuid], "PATCH").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "phr", "medication-requests"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "phr", "records", "observation", sampleUuid, "history"],
+        "GET"
+      ).allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "phr", "records", "invalid_type", sampleUuid, "history"],
+        "GET"
+      ).allowed
+    ).toBe(false);
+    expect(
+      matchAllowlistedRoute(["v1", "phr", "record-correction-requests"], "GET").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "phr", "record-correction-requests", sampleUuid],
+        "PATCH"
+      ).allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "payments", "appointments", sampleUuid, "paid-at-clinic"],
+        "POST"
+      ).allowed
+    ).toBe(true);
+  });
 });
 
 describe("Role Resolution Contract Alignment", () => {

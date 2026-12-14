@@ -1,5 +1,10 @@
 import { UserRole } from "@/types";
 
+export interface ProfileStatusSummary {
+  status: "complete" | "incomplete" | "pending_review";
+  missingFields: string[];
+}
+
 export interface DecodedTokenPayload {
   sub?: string;
   email?: string;
@@ -11,6 +16,9 @@ export interface DecodedTokenPayload {
     verificationStatus?: string;
   } | null;
   organizations?: Array<{ id?: string; role?: string; status?: string }>;
+  profile?: ProfileStatusSummary;
+  profilesByRole?: Record<string, ProfileStatusSummary>;
+  unverifiedChannels?: string[];
   exp?: number;
   iat?: number;
   [key: string]: unknown;
@@ -23,6 +31,10 @@ export interface TokenVerificationResult {
   email?: string;
   verifiedRoles: UserRole[];
   practitionerStatus?: string;
+  doctorProfileStatus?: ProfileStatusSummary["status"];
+  orgProfileStatus?: ProfileStatusSummary["status"];
+  missingFields?: string[];
+  unverifiedChannels?: string[];
 }
 
 function decodeBase64Url(base64Url: string): string {
@@ -274,6 +286,12 @@ export async function verifyServerAccessToken(
 
     const me = (await res.json()) as DecodedTokenPayload;
     const verifiedRoles = resolveRolesFromPayload(me);
+    const doctorProfile =
+      me.profilesByRole?.practitioner ??
+      (me.role === "practitioner" ? me.profile : undefined);
+    const orgProfile =
+      me.profilesByRole?.org_staff ?? (me.role === "org_staff" ? me.profile : undefined);
+    const activeProfile = me.profile ?? doctorProfile ?? orgProfile;
 
     return {
       isValid: true,
@@ -282,6 +300,12 @@ export async function verifyServerAccessToken(
       email: me.email || structural.email,
       verifiedRoles,
       practitionerStatus: me.practitioner?.verificationStatus,
+      doctorProfileStatus: doctorProfile?.status,
+      orgProfileStatus: orgProfile?.status,
+      missingFields: activeProfile?.missingFields,
+      unverifiedChannels: Array.isArray(me.unverifiedChannels)
+        ? me.unverifiedChannels
+        : undefined,
     };
   } catch {
     return {

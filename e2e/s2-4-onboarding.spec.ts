@@ -24,7 +24,8 @@ test("practitioner stages signup and reaches the scoped application after OTP", 
   await page.goto("/signup");
   await page.locator("#signup-fullName").fill("Synthetic Practitioner");
   await page.locator("#signup-email").fill("practice@example.test");
-  await page.locator("#signup-regNum").fill("PMDC-12345");
+  await page.locator("#signup-phone").fill("03001234567");
+  await page.locator("#signup-regNum").fill("12345-P");
   await page.locator("#signup-password").fill("SyntheticPass123!");
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Request Practitioner Access" }).click();
@@ -58,6 +59,7 @@ test("organization OTP leads to pending approval", async ({ page }) => {
     "org-email": "clinic@example.test",
     "org-admin-name": "Synthetic Owner",
     "org-admin-email": "owner@example.test",
+    "org-admin-phone": "03121234567",
     "org-password": "SyntheticPass123!",
   })) {
     await page.locator("#" + id).fill(value);

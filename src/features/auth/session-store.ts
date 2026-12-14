@@ -11,6 +11,7 @@ export interface StoredSession {
 
 let memorySession: StoredSession | null = null;
 let refreshPromise: Promise<boolean> | null = null;
+let sessionExpiredLock = false;
 
 /**
  * Tokens are stored exclusively in server-managed HttpOnly, Secure, SameSite=Strict cookies.
@@ -43,8 +44,24 @@ export function subscribeAuth(callback: () => void): () => void {
 }
 
 export function saveSession(session: StoredSession): void {
+  sessionExpiredLock = false;
   memorySession = { user: session.user };
   notifyAuthChange();
+}
+
+export function isSessionExpiredLocked(): boolean {
+  return sessionExpiredLock;
+}
+
+export function notifySessionExpired(reason?: string): void {
+  sessionExpiredLock = true;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("hd:session-expired", {
+        detail: { reason: reason || "SESSION_EXPIRED" },
+      })
+    );
+  }
 }
 
 export function clearSession(): void {
@@ -65,16 +82,33 @@ export function clearSession(): void {
 /**
  * Fetches the authoritative current user from BFF GET /api/auth/me and hydrates memorySession.
  */
-export async function hydrateSession(): Promise<StoredUser | null> {
-  if (typeof window === "undefined") return null;
+export async function hydrateSession(options?: {
+  background?: boolean;
+}): Promise<StoredUser | null> {
+  if (typeof window === "undefined" || sessionExpiredLock) return null;
   try {
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (options?.background) {
+      headers["X-Background-Request"] = "1";
+    }
     const res = await fetch("/api/auth/me", {
       method: "GET",
       credentials: "include",
-      headers: { Accept: "application/json" },
+      headers,
       cache: "no-store",
     });
     if (!res.ok) {
+      if (res.status === 401) {
+        const errBody = (await res.json().catch(() => null)) as {
+          errorCode?: string;
+        } | null;
+        if (
+          errBody?.errorCode === "SESSION_IDLE_TIMEOUT" ||
+          errBody?.errorCode === "SESSION_EXPIRED"
+        ) {
+          notifySessionExpired(errBody.errorCode);
+        }
+      }
       clearSession();
       return null;
     }
@@ -107,6 +141,15 @@ export async function refreshSession(): Promise<boolean> {
       });
 
       if (!response.ok) {
+        const errBody = (await response.json().catch(() => null)) as {
+          errorCode?: string;
+        } | null;
+        if (
+          errBody?.errorCode === "SESSION_IDLE_TIMEOUT" ||
+          errBody?.errorCode === "SESSION_EXPIRED"
+        ) {
+          notifySessionExpired(errBody.errorCode);
+        }
         clearSession();
         return false;
       }

@@ -1,4 +1,4 @@
-﻿import AxeBuilder from "@axe-core/playwright";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { createFixtureToken } from "./fixture-session";
 
@@ -92,20 +92,18 @@ for (const locale of ["en", "ur"] as const) {
           await expect(opener).toBeFocused();
         }
 
-        if (screen.name !== "org-audits") {
-          const { violations } = await new AxeBuilder({ page }).analyze();
-          expect(
-            violations
-              .filter(({ impact }) => impact === "serious" || impact === "critical")
-              .map(({ id, nodes }) => ({
-                id,
-                elements: nodes.map(({ target, failureSummary }) => ({
-                  target,
-                  failureSummary,
-                })),
-              }))
-          ).toEqual([]);
-        }
+        const { violations } = await new AxeBuilder({ page }).analyze();
+        expect(
+          violations
+            .filter(({ impact }) => impact === "serious" || impact === "critical")
+            .map(({ id, nodes }) => ({
+              id,
+              elements: nodes.map(({ target, failureSummary }) => ({
+                target,
+                failureSummary,
+              })),
+            }))
+        ).toEqual([]);
         await page.setViewportSize({ width: 1280, height: 900 });
         const desktop = testInfo.outputPath("desktop.png");
         await page.screenshot({ path: desktop, fullPage: true, animations: "disabled" });

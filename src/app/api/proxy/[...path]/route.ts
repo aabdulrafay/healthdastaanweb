@@ -55,24 +55,37 @@ async function handleProxy(
     ? undefined
     : request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
+  const backgroundRequest = request.headers.get("x-background-request") === "1";
   let rotated: { accessToken: string; refreshToken: string } | null = null;
+  let refreshFailureCode: string | undefined;
 
   if (match.requiresAuth && !accessToken && refreshToken) {
-    rotated = await refreshTokensWithBackend(refreshToken, requestId);
-    accessToken = rotated?.accessToken;
+    const refreshed = await refreshTokensWithBackend(refreshToken, requestId);
+    if (refreshed.ok) {
+      rotated = {
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken,
+      };
+      accessToken = rotated.accessToken;
+    } else {
+      refreshFailureCode = refreshed.errorCode;
+    }
   }
 
   if (match.requiresAuth && !accessToken) {
-    return applyNoStoreHeaders(
-      NextResponse.json(
-        {
-          statusCode: 401,
-          errorCode: "UNAUTHORIZED",
-          message: "Authentication required.",
-        },
-        { status: 401 }
-      )
+    const errRes = NextResponse.json(
+      {
+        statusCode: 401,
+        errorCode: refreshFailureCode || "UNAUTHORIZED",
+        message: "Authentication required.",
+        requestId,
+      },
+      { status: 401 }
     );
+    if (refreshFailureCode) {
+      clearAuthCookies(errRes);
+    }
+    return applyNoStoreHeaders(errRes);
   }
 
   const baseUrl = getBackendBaseUrl();
@@ -89,6 +102,9 @@ async function handleProxy(
       Accept: request.headers.get("accept") || "application/json",
       "X-Request-Id": requestId,
     };
+    if (backgroundRequest) {
+      h["X-Background-Request"] = "1";
+    }
     if (rawBody?.byteLength) {
       h["Content-Type"] = request.headers.get("content-type") || "application/json";
     }
@@ -108,8 +124,12 @@ async function handleProxy(
     });
 
     if (match.requiresAuth && backendRes.status === 401 && refreshToken && !rotated) {
-      rotated = await refreshTokensWithBackend(refreshToken, requestId);
-      if (rotated) {
+      const refreshed = await refreshTokensWithBackend(refreshToken, requestId);
+      if (refreshed.ok) {
+        rotated = {
+          accessToken: refreshed.accessToken,
+          refreshToken: refreshed.refreshToken,
+        };
         backendRes = await fetch(targetUrl.toString(), {
           method: request.method,
           headers: buildHeaders(rotated.accessToken),
@@ -117,6 +137,8 @@ async function handleProxy(
           cache: "no-store",
           redirect: "error",
         });
+      } else if (refreshed.errorCode) {
+        refreshFailureCode = refreshed.errorCode;
       }
     }
 
@@ -148,10 +170,33 @@ async function handleProxy(
         let text = await backendRes.text();
         const data = JSON.parse(text);
         if (!backendRes.ok) {
+          const safeErrors = Array.isArray(data.errors)
+            ? data.errors
+                .filter(
+                  (entry: unknown): entry is { field?: string; errorCode?: string } =>
+                    typeof entry === "object" && entry !== null
+                )
+                .map((entry: { field?: string; errorCode?: string }) => ({
+                  ...(typeof entry.field === "string" ? { field: entry.field } : {}),
+                  ...(typeof entry.errorCode === "string"
+                    ? { errorCode: entry.errorCode }
+                    : {}),
+                }))
+            : undefined;
+          const missingFields = Array.isArray(data.missingFields)
+            ? data.missingFields.filter((f: unknown) => typeof f === "string")
+            : undefined;
           text = JSON.stringify({
-            errorCode: data.errorCode,
-            requestId,
+            errorCode:
+              backendRes.status === 401 && refreshFailureCode
+                ? refreshFailureCode
+                : data.errorCode,
+            requestId: typeof data.requestId === "string" ? data.requestId : requestId,
             retryAfterSeconds: data.retryAfterSeconds,
+            ...(typeof data.field === "string" ? { field: data.field } : {}),
+            ...(typeof data.feature === "string" ? { feature: data.feature } : {}),
+            ...(missingFields ? { missingFields } : {}),
+            ...(safeErrors?.length ? { errors: safeErrors } : {}),
           });
         } else if (match.normalizedPath === "/v1/auth/verify-otp") {
           if (
@@ -161,9 +206,15 @@ async function handleProxy(
           ) {
             newApplicationToken = data.applicationToken;
           }
+          const remaining = Array.isArray(data.unverifiedChannels)
+            ? data.unverifiedChannels.filter((c: unknown) => typeof c === "string")
+            : undefined;
           text = JSON.stringify({
             organization: typeof data.organizationId === "string",
             application: Boolean(newApplicationToken),
+            verified: !remaining || remaining.length === 0,
+            ...(remaining ? { unverifiedChannels: remaining } : {}),
+            ...(typeof data.userId === "string" ? { userId: data.userId } : {}),
           });
         }
         responseBody = text;
@@ -196,6 +247,7 @@ async function handleProxy(
           statusCode: 502,
           errorCode: "BACKEND_UNREACHABLE",
           message: "Upstream service unavailable.",
+          requestId,
         },
         { status: 502 }
       )

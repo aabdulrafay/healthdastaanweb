@@ -23,6 +23,13 @@ import type {
   ResetPasswordRequestDto,
   ResetPasswordResponseDto,
   LogoutResponseDto,
+  OtpChannel,
+  StartContactVerificationDto,
+  ConfirmContactVerificationDto,
+  ContactVerificationResponseDto,
+  SessionStatusDto,
+  ActiveSessionInfoDto,
+  SessionRevocationDto,
 } from "./auth-contracts";
 import { LoginFormData } from "./login-schema";
 
@@ -221,16 +228,76 @@ export const authService = {
   async verifyOtp(
     userId: string,
     code: string,
-    purpose: "verify_account" | "reset_password"
+    purpose: "verify_account" | "reset_password",
+    channel?: OtpChannel
   ) {
     const payload: VerifyOtpRequestDto = {
       challengeId: userId.trim(),
       code: code.trim(),
       purpose,
+      ...(channel ? { channel } : {}),
     };
     return apiClient<VerifyOtpResponseDto>("/v1/auth/verify-otp", {
       method: "POST",
       body: payload,
+    });
+  },
+
+  async resendOtp(
+    identifier: string,
+    channel: OtpChannel,
+    purpose: "verify_account" | "reset_password" = "verify_account"
+  ) {
+    return apiClient<{
+      message?: string;
+      retryAfterSeconds?: number;
+      unverifiedChannels?: OtpChannel[];
+    }>("/v1/auth/resend-otp", {
+      method: "POST",
+      body: { identifier: identifier.trim(), channel, purpose },
+    });
+  },
+
+  async startContactVerification(payload: StartContactVerificationDto) {
+    return apiClient<ContactVerificationResponseDto>("/v1/auth/me/verify/start", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  async confirmContactVerification(payload: ConfirmContactVerificationDto) {
+    return apiClient<ContactVerificationResponseDto>("/v1/auth/me/verify/confirm", {
+      method: "POST",
+      body: payload,
+    });
+  },
+
+  async getSessionStatus(background = true) {
+    return apiClient<SessionStatusDto>("/v1/auth/session", {
+      method: "GET",
+      background,
+      timeoutMs: 10_000,
+    });
+  },
+
+  async listSessions() {
+    return apiClient<ActiveSessionInfoDto[]>("/v1/auth/sessions", {
+      method: "GET",
+    });
+  },
+
+  async revokeSession(id: string) {
+    return apiClient<SessionRevocationDto>(
+      `/v1/auth/sessions/${encodeURIComponent(id)}`,
+      {
+        method: "DELETE",
+      }
+    );
+  },
+
+  async signOutOtherSessions() {
+    return apiClient<SessionRevocationDto>("/v1/auth/sessions/sign-out-others", {
+      method: "POST",
     });
   },
 
@@ -282,9 +349,7 @@ export const authService = {
   async logout(): Promise<void> {
     await apiClient<LogoutResponseDto>("/api/auth/logout", {
       method: "POST",
-    }).catch((error) => {
-      console.warn("Backend token revocation notice:", error);
-    });
+    }).catch(() => undefined);
     clearSession();
   },
 

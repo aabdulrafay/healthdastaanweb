@@ -28,6 +28,7 @@ export interface PractitionerDetails {
   verificationStatus?: string;
   bio?: string | null;
   qualification?: string | null;
+  practiceAddress?: string | null;
   languages?: string[];
   serviceMode?: "online" | "in_person" | "both" | string | null;
   feeAmount?: number | string | null;
@@ -40,12 +41,19 @@ export interface PractitionerDetails {
     feeAmount?: number | string | null;
     feeNightAmount?: number | string | null;
     feeCurrency?: string | null;
+    organization?: {
+      id?: string;
+      name?: string;
+      address?: string | null;
+      status?: string;
+    } | null;
   }>;
 }
 
 export interface UpdatePractitionerPayload {
   bio?: string;
   qualification?: string;
+  practiceAddress?: string;
   languages?: string[];
   serviceMode?: "online" | "in_person" | "both";
   feeAmount?: number;
@@ -101,6 +109,17 @@ export interface DoctorAppointmentItem {
   feeAmount?: number | null;
   feeCurrency?: string | null;
   feeBand?: "day" | "night" | string | null;
+  paymentMethod?: "online_test" | "pay_at_clinic" | string | null;
+  paymentStatus?:
+    | "pending"
+    | "paid"
+    | "failed"
+    | "cancelled"
+    | "refund_pending"
+    | "refunded"
+    | string
+    | null;
+  paymentHoldUntil?: string | null;
   cancelledByUserId?: string | null;
   cancelReason?: string | null;
   cancelledAt?: string | null;

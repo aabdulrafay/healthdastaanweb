@@ -202,7 +202,7 @@ export function PublicFooter() {
 
             {/* Social Icon Buttons */}
             <div className="pt-2">
-              <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mb-2.5 font-bold tracking-wider uppercase">
+              <p className="text-hd-caption text-hd-text-secondary mb-2.5 font-bold tracking-wider uppercase">
                 {t("marketing.channels")}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -225,7 +225,7 @@ export function PublicFooter() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-hd-border text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mt-14 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="border-hd-border text-hd-caption text-hd-text-secondary mt-14 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <span>{t("marketing.copyright")}</span>
             <span className="text-hd-text-secondary hidden sm:inline">•</span>
