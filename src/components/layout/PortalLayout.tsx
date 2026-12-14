@@ -27,12 +27,24 @@ import {
   FileText,
   LucideIcon,
   Loader2,
+  AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { BrandEmblem } from "@/components/ui/brand-emblem";
 import { ThemeToggle } from "./ThemeToggle";
 import { LocaleToggle } from "./LocaleToggle";
 import { authService, subscribeAuth } from "@/features/auth/auth-service";
+import { isSessionExpiredLocked } from "@/features/auth/session-store";
+import { getProfileCompletionRedirect } from "@/lib/profile-guard";
+import {
+  referenceService,
+  type PublicFeatureFlag,
+} from "@/features/reference/reference-service";
+import {
+  IdleSessionGuard,
+  broadcastSessionEvent,
+} from "@/components/portal/IdleSessionGuard";
 import { UserRole } from "@/types";
 
 const iconMap: Record<string, LucideIcon> = {
@@ -58,6 +70,7 @@ export interface PortalNavItem {
   title: string;
   href: string;
   iconName: string;
+  featureKey?: string;
 }
 
 interface PortalLayoutProps {
@@ -70,20 +83,31 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
   const [hydrating, setHydrating] = useState(() => authService.getPortalRole() === null);
+  const [features, setFeatures] = useState<PublicFeatureFlag[]>([]);
+  const [liveDisabledFeature, setLiveDisabledFeature] = useState<string | null>(null);
   const t = useTranslations("workspace");
+  const tr = useTranslations("refinement");
   const sidebar = useRef<HTMLDialogElement>(null);
+  const idleRedirectingRef = useRef(false);
   const pathname = usePathname();
   const router = useRouter();
 
-  // Zero-Client-Trust: verify active session role from server /api/auth/me
   const verifiedRole = useSyncExternalStore(
     subscribeAuth,
     () => authService.getPortalRole(),
     () => role
   );
+  const storedUser = useSyncExternalStore(
+    subscribeAuth,
+    () => authService.getStoredUser(),
+    () => undefined
+  );
 
   useEffect(() => {
     let cancelled = false;
+    if (idleRedirectingRef.current || isSessionExpiredLocked()) {
+      return;
+    }
     if (verifiedRole === null) {
       void authService.hydrate().finally(() => {
         if (!cancelled) setHydrating(false);
@@ -99,7 +123,44 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   }, [verifiedRole]);
 
   useEffect(() => {
+    let active = true;
+    void referenceService
+      .getFeatures()
+      .then((list) => {
+        if (active) setFeatures(list);
+      })
+      .catch(() => {
+        // Ignore unauthenticated/unavailable feature catalog cleanly
+      });
+
+    const onFeatureDisabled = (event: Event) => {
+      const detail = (event as CustomEvent<{ feature?: string }>).detail;
+      if (detail?.feature) {
+        setLiveDisabledFeature(detail.feature);
+      }
+    };
+    const onProfileIncomplete = () => {
+      router.push(role === "org" ? "/org/profile/complete" : "/doctor/profile/complete");
+    };
+    const onIdleRedirect = () => {
+      idleRedirectingRef.current = true;
+    };
+    window.addEventListener("hd:feature-disabled", onFeatureDisabled);
+    window.addEventListener("hd:profile-incomplete", onProfileIncomplete);
+    window.addEventListener("hd:session-expired", onIdleRedirect);
+    window.addEventListener("hd:idle-signout", onIdleRedirect);
+    return () => {
+      active = false;
+      window.removeEventListener("hd:feature-disabled", onFeatureDisabled);
+      window.removeEventListener("hd:profile-incomplete", onProfileIncomplete);
+      window.removeEventListener("hd:session-expired", onIdleRedirect);
+      window.removeEventListener("hd:idle-signout", onIdleRedirect);
+    };
+  }, [role, router]);
+
+  useEffect(() => {
     if (typeof window !== "undefined" && !hydrating && verifiedRole !== role) {
+      if (idleRedirectingRef.current || isSessionExpiredLocked()) return;
       if (!verifiedRole) {
         router.replace("/login");
       } else {
@@ -107,6 +168,34 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
       }
     }
   }, [verifiedRole, hydrating, role, router]);
+
+  const doctorProfileStatus =
+    storedUser?.profilesByRole?.practitioner?.status ??
+    (storedUser?.role === "practitioner" ? storedUser?.profile?.status : undefined);
+  const orgProfileStatus =
+    storedUser?.profilesByRole?.org_staff?.status ??
+    (storedUser?.role === "org_staff" ? storedUser?.profile?.status : undefined);
+  const activeProfileStatus = role === "org" ? orgProfileStatus : doctorProfileStatus;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || hydrating || verifiedRole !== role) return;
+    const redirectTarget = getProfileCompletionRedirect(
+      pathname,
+      doctorProfileStatus,
+      orgProfileStatus
+    );
+    if (redirectTarget && pathname !== redirectTarget) {
+      router.replace(redirectTarget);
+    }
+  }, [
+    pathname,
+    hydrating,
+    verifiedRole,
+    role,
+    doctorProfileStatus,
+    orgProfileStatus,
+    router,
+  ]);
 
   useEffect(() => {
     if (sidebarOpen) sidebar.current?.showModal();
@@ -132,8 +221,17 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
 
   const handleLogoutConfirm = async () => {
     await authService.logout();
+    broadcastSessionEvent("logout");
     router.push("/login");
   };
+
+  const disabledFeatureKeys = new Set(
+    features.filter((f) => f.enabled === false).map((f) => f.key)
+  );
+  if (liveDisabledFeature) {
+    disabledFeatureKeys.add(liveDisabledFeature);
+  }
+  const disabledFeaturesList = Array.from(disabledFeatureKeys);
 
   const title = t(role === "doctor" ? "doctor" : "org");
 
@@ -142,6 +240,26 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
       {navItems.map((item) => {
         const Icon = iconMap[item.iconName] || Activity;
         const active = pathname === item.href;
+        const isFeatureOff = Boolean(
+          item.featureKey && disabledFeatureKeys.has(item.featureKey)
+        );
+        if (isFeatureOff) {
+          return (
+            <div
+              key={item.href}
+              aria-disabled="true"
+              className="min-h-hd-target rounded-hd-field text-hd-small text-hd-text-secondary flex cursor-not-allowed items-center justify-between gap-2 border-s-4 border-transparent px-3 opacity-60"
+            >
+              <span className="flex items-center gap-3">
+                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                {t(item.title)}
+              </span>
+              <Badge variant="outline" className="text-[11px]">
+                {tr("featureDisabledNav")}
+              </Badge>
+            </div>
+          );
+        }
         return (
           <NextLink
             key={item.href}
@@ -162,8 +280,14 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
     </nav>
   );
 
+  const completionHref =
+    role === "org" ? "/org/profile/complete" : "/doctor/profile/complete";
+  const showProfileBanner =
+    activeProfileStatus === "incomplete" || activeProfileStatus === "pending_review";
+
   return (
     <div className="bg-hd-background text-hd-text-primary flex min-h-screen">
+      <IdleSessionGuard />
       <a
         href="#workspace-content"
         className="focus:bg-hd-surface sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:p-3"
@@ -171,7 +295,9 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
         {t("skip")}
       </a>
       <aside className="border-hd-border bg-hd-surface hidden w-60 shrink-0 border-e md:block">
-        <div className="text-hd-primary px-4 pt-4 font-bold">{title}</div>
+        <div className="text-hd-primary dark:text-hd-text-primary px-4 pt-4 font-bold">
+          {title}
+        </div>
         {navigation}
       </aside>
 
@@ -182,7 +308,9 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
         className="border-hd-border bg-hd-surface text-hd-text-primary backdrop:bg-hd-text-primary/40 fixed inset-y-0 start-0 m-0 h-dvh max-h-dvh w-72 max-w-full border-e md:hidden"
       >
         <div className="flex items-center justify-between gap-2 px-4 pt-4">
-          <span className="text-hd-primary font-bold">{title}</span>
+          <span className="text-hd-primary dark:text-hd-text-primary font-bold">
+            {title}
+          </span>
           <Button
             variant="ghost"
             size="icon"
@@ -210,7 +338,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
             </Button>
             <NextLink
               href="/"
-              className="min-h-hd-target text-hd-primary flex items-center gap-2 font-semibold"
+              className="min-h-hd-target text-hd-primary dark:text-hd-text-primary flex items-center gap-2 font-semibold"
             >
               <BrandEmblem size={28} />
               <span className="hidden sm:inline">HealthDastaan</span>
@@ -232,7 +360,44 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
           </div>
         </header>
         <main id="workspace-content" tabIndex={-1} className="p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <div className="mx-auto w-full max-w-7xl space-y-4">
+            {disabledFeaturesList.length > 0 && (
+              <div
+                role="status"
+                className="rounded-hd-field border-hd-border bg-hd-surface-muted text-hd-small flex flex-wrap items-center gap-2 border p-3"
+              >
+                <AlertTriangle className="text-hd-secondary h-4 w-4 shrink-0" />
+                <span>
+                  {tr("featureDisabledBanner", {
+                    features: disabledFeaturesList.join(", "),
+                  })}
+                </span>
+              </div>
+            )}
+
+            {showProfileBanner && (
+              <div
+                role="status"
+                className="rounded-hd-field border-hd-secondary/40 bg-hd-accent text-hd-small flex flex-wrap items-center justify-between gap-3 border p-3"
+              >
+                <span className="font-medium">
+                  {activeProfileStatus === "incomplete"
+                    ? tr("incompleteProfileBanner")
+                    : tr("pendingReviewBanner")}
+                </span>
+                {activeProfileStatus === "incomplete" && pathname !== completionHref && (
+                  <NextLink
+                    href={completionHref}
+                    className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground min-h-hd-target inline-flex items-center px-3 font-bold"
+                  >
+                    {tr("openProfileCompletion")}
+                  </NextLink>
+                )}
+              </div>
+            )}
+
+            {children}
+          </div>
         </main>
       </div>
 

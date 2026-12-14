@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-13
+> Status: Current | Last updated: 2026-12-14
 
 # Web decisions
 
@@ -19,3 +19,7 @@ See [architecture](ARCHITECTURE.md) for the session and route decisions in effec
 ## 2026-12-13: Human-only commit authorship
 
 Commits are authored by the human developers listed in `.githooks/allowed-identities.txt`. Coding tools do not commit, push or add co-author trailers on their own. Local hooks and the Commit Policy workflow enforce this for new commits only; existing history is left as it is. Details: [Git authorship governance](GIT_GOVERNANCE.md).
+
+## 2026-12-14: Browser security controls instead of blocking DevTools or right-click
+
+We enforce real HTTP/browser boundaries (`Content-Security-Policy` restricted to our own origins with `frame-ancestors 'none'`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `productionBrowserSourceMaps: false`, stripping `console.*` in production bundles, HttpOnly + Secure + `SameSite=Strict` BFF session cookies, `Cache-Control: no-store` on clinical SSR routes, zero CNIC/token persistence in browser storage, and 30-minute idle timeout synchronization) rather than blocking context menus (`contextmenu`), F12, or browser Developer Tools. Disabling right-click or keyboard shortcuts provides no security boundary against automated HTTP clients or proxies while breaking assistive technologies and standard accessibility workflows.

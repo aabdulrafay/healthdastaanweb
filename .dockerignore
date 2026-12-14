@@ -12,9 +12,12 @@ docs
 npm-debug.log*
 yarn-debug.log*
 .pnpm-debug.log*
+.env
+env/
 .env*.local
 .env.development
 .env.test
+!.env.example
 coverage
 test-results
 playwright-report

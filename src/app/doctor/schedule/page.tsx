@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Banknote,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
@@ -38,6 +39,7 @@ import {
   type DoctorAppointmentItem,
   type DoctorSlotItem,
 } from "@/features/doctor/doctor-service";
+import { profileService } from "@/features/profile/profile-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 import {
   addDaysToPktDayKey,
@@ -58,6 +60,7 @@ export default function DoctorSchedulePage() {
   const { success: announceSuccess, error: announceError } = useAlert();
   const locale = useLocale();
   const t = useTranslations("doctorSchedule");
+  const tr = useTranslations("refinement");
   const notesFieldId = useId();
 
   const initialWeekStart = useMemo(
@@ -99,6 +102,7 @@ export default function DoctorSchedulePage() {
   const [completeNotes, setCompleteNotes] = useState("");
   const [completing, setCompleting] = useState(false);
   const [completeError, setCompleteError] = useState<string | null>(null);
+  const [markingPaidId, setMarkingPaidId] = useState<string | null>(null);
 
   const weekDays = useMemo(() => getPakistanWeekDays(weekStartKey), [weekStartKey]);
   const requestKey = `${weekStartKey}|${statusFilter}|${revision}`;
@@ -250,6 +254,46 @@ export default function DoctorSchedulePage() {
       setCompleting(false);
     }
   };
+
+  const handleMarkPaidAtClinic = async (appt: DoctorAppointmentItem) => {
+    setMarkingPaidId(appt.id);
+    try {
+      const res = await profileService.markAppointmentPaidAtClinic(appt.id);
+      announceSuccess(tr("markedPaidAtClinic"));
+      if (detailsTarget?.id === appt.id) {
+        setDetailsTarget({ ...detailsTarget, paymentStatus: res.status ?? "paid" });
+      }
+      setRevision((prev) => prev + 1);
+    } catch (err) {
+      announceError(getUserFacingErrorMessage(err));
+    } finally {
+      setMarkingPaidId(null);
+    }
+  };
+
+  const paymentStatusLabel = (status?: string | null) => {
+    switch (status) {
+      case "paid":
+        return tr("paymentStatusPaid");
+      case "pending":
+        return tr("paymentStatusPending");
+      case "failed":
+        return tr("paymentStatusFailed");
+      case "cancelled":
+        return tr("paymentStatusCancelled");
+      case "refunded":
+        return tr("paymentStatusRefunded");
+      case "refund_pending":
+        return tr("paymentStatusRefundPending");
+      default:
+        return tr("paymentStatusUntracked");
+    }
+  };
+
+  const canMarkClinicPaid = (appt: DoctorAppointmentItem) =>
+    ["booked", "arrived", "fulfilled"].includes(appt.status) &&
+    appt.paymentStatus !== "paid" &&
+    appt.paymentMethod !== "online_test";
 
   const weekFromFormatted = formatDate(weekDays[0], locale);
   const weekToFormatted = formatDate(weekDays[6], locale);
@@ -466,7 +510,7 @@ export default function DoctorSchedulePage() {
       )}
 
       {!loading && !loadError && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
           {weekDays.map((dayKey) => {
             const daySlots = slots
               .filter((s) => getPakistanDayKey(s.startTime) === dayKey)
@@ -548,6 +592,17 @@ export default function DoctorSchedulePage() {
                             {appt.feeBand === "night" ? t("bandNight") : t("bandDay")} •{" "}
                             {feeDisplay}
                           </Badge>
+                          <Badge
+                            variant={
+                              appt.paymentStatus === "paid" ? "secondary" : "outline"
+                            }
+                          >
+                            {appt.paymentMethod === "online_test"
+                              ? tr("paymentMethodOnline")
+                              : tr("paymentMethodClinic")}
+                            {" • "}
+                            {paymentStatusLabel(appt.paymentStatus)}
+                          </Badge>
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           <Button
@@ -557,6 +612,18 @@ export default function DoctorSchedulePage() {
                           >
                             {t("viewDetails")}
                           </Button>
+                          {canMarkClinicPaid(appt) && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={markingPaidId === appt.id}
+                              onClick={() => void handleMarkPaidAtClinic(appt)}
+                              className="gap-1"
+                            >
+                              <Banknote className="h-3.5 w-3.5" />
+                              {tr("markPaidAtClinic")}
+                            </Button>
+                          )}
                           {canComplete && (
                             <Button
                               type="button"
@@ -775,6 +842,18 @@ export default function DoctorSchedulePage() {
                     : t("feeTbd")}
                 </dd>
               </div>
+              <div>
+                <dt className="text-hd-text-secondary font-medium">
+                  {tr("paymentMethodLabel")}
+                </dt>
+                <dd>
+                  {detailsTarget.paymentMethod === "online_test"
+                    ? tr("paymentMethodOnline")
+                    : tr("paymentMethodClinic")}
+                  {" • "}
+                  {paymentStatusLabel(detailsTarget.paymentStatus)}
+                </dd>
+              </div>
               {detailsTarget.reason && (
                 <div>
                   <dt className="text-hd-text-secondary font-medium">
@@ -824,6 +903,18 @@ export default function DoctorSchedulePage() {
               >
                 {t("close")}
               </Button>
+              {canMarkClinicPaid(detailsTarget) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={markingPaidId === detailsTarget.id}
+                  onClick={() => void handleMarkPaidAtClinic(detailsTarget)}
+                  className="gap-1.5"
+                >
+                  <Banknote className="h-4 w-4" />
+                  {tr("markPaidAtClinic")}
+                </Button>
+              )}
               {COMPLETABLE_STATUSES.has(detailsTarget.status) &&
                 nowMs >= new Date(detailsTarget.startTime).getTime() && (
                   <Button

@@ -14,13 +14,45 @@ export async function GET(request: NextRequest) {
   let accessToken = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
   const refreshToken = request.cookies.get(REFRESH_TOKEN_COOKIE)?.value;
   const requestId = request.headers.get("x-request-id") || crypto.randomUUID();
+  const isBackgroundRequest = request.headers.get("x-background-request") === "1";
+  const buildMeHeaders = (token: string): Record<string, string> => {
+    const h: Record<string, string> = {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "X-Request-Id": requestId,
+    };
+    if (isBackgroundRequest) {
+      h["X-Background-Request"] = "1";
+    }
+    return h;
+  };
   const baseUrl = getBackendBaseUrl();
 
-  let rotated: { accessToken: string; refreshToken: string } | null = null;
+  let rotatedAccessToken: string | undefined;
+  let rotatedTokens: { accessToken: string; refreshToken: string } | null = null;
 
   if (!accessToken && refreshToken) {
-    rotated = await refreshTokensWithBackend(refreshToken, requestId);
-    accessToken = rotated?.accessToken;
+    const res = await refreshTokensWithBackend(refreshToken, requestId);
+    if (res.ok) {
+      rotatedTokens = { accessToken: res.accessToken, refreshToken: res.refreshToken };
+      rotatedAccessToken = res.accessToken;
+      accessToken = rotatedAccessToken;
+    } else if (
+      res.errorCode === "SESSION_IDLE_TIMEOUT" ||
+      res.errorCode === "SESSION_EXPIRED"
+    ) {
+      const errRes = NextResponse.json(
+        {
+          statusCode: 401,
+          errorCode: res.errorCode,
+          message: "Session expired.",
+          requestId,
+        },
+        { status: 401 }
+      );
+      clearAuthCookies(errRes);
+      return applyNoStoreHeaders(errRes);
+    }
   }
 
   if (!accessToken) {
@@ -35,24 +67,17 @@ export async function GET(request: NextRequest) {
   try {
     let backendRes = await fetch(`${baseUrl}/v1/auth/me`, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: "application/json",
-        "X-Request-Id": requestId,
-      },
+      headers: buildMeHeaders(accessToken),
       cache: "no-store",
     });
 
-    if (backendRes.status === 401 && refreshToken && !rotated) {
-      rotated = await refreshTokensWithBackend(refreshToken, requestId);
-      if (rotated) {
+    if (backendRes.status === 401 && refreshToken && !rotatedTokens) {
+      const res = await refreshTokensWithBackend(refreshToken, requestId);
+      if (res.ok) {
+        rotatedTokens = { accessToken: res.accessToken, refreshToken: res.refreshToken };
         backendRes = await fetch(`${baseUrl}/v1/auth/me`, {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${rotated.accessToken}`,
-            Accept: "application/json",
-            "X-Request-Id": requestId,
-          },
+          headers: buildMeHeaders(res.accessToken),
           cache: "no-store",
         });
       }
@@ -75,8 +100,8 @@ export async function GET(request: NextRequest) {
     }
 
     const response = NextResponse.json(data, { status: 200 });
-    if (rotated) {
-      setAuthCookies(response, rotated.accessToken, rotated.refreshToken);
+    if (rotatedTokens) {
+      setAuthCookies(response, rotatedTokens.accessToken, rotatedTokens.refreshToken);
     }
     return applyNoStoreHeaders(response);
   } catch {

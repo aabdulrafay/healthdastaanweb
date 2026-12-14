@@ -132,7 +132,7 @@ export default async function UnauthorizedPage({
               </ButtonLink>
             </div>
 
-            <p className="text-hd-caption text-hd-border text-center leading-relaxed">
+            <p className="text-hd-caption text-hd-text-secondary text-center leading-relaxed">
               {t("accessHelp")}
             </p>
           </CardContent>

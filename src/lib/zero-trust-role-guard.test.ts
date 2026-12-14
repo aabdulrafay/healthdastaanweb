@@ -1,6 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import crypto from "node:crypto";
-import { assertPortalRole, CookieReader } from "./role-guard";
+import {
+  assertPortalRole,
+  CookieReader,
+  getProfileCompletionRedirect,
+} from "./role-guard";
 
 const TEST_JWT_SECRET = "vitest_zero_trust_guard_secret_32_chars_long";
 
@@ -176,5 +180,26 @@ describe("Zero-Client-Trust Role Guard Verification", () => {
     } catch (err) {
       expect(getRedirectUrl(err)).toBe("/login");
     }
+  });
+
+  it("enforces profile completion redirects for incomplete portals without looping on allowed routes", () => {
+    expect(
+      getProfileCompletionRedirect("/doctor/schedule", "incomplete", "complete")
+    ).toBe("/doctor/profile/complete");
+    expect(
+      getProfileCompletionRedirect("/doctor/profile/complete", "incomplete", "complete")
+    ).toBeNull();
+    expect(
+      getProfileCompletionRedirect("/doctor/settings", "incomplete", "complete")
+    ).toBeNull();
+    expect(
+      getProfileCompletionRedirect("/doctor/schedule", "pending_review", "complete")
+    ).toBeNull();
+    expect(getProfileCompletionRedirect("/org/staff", "complete", "incomplete")).toBe(
+      "/org/profile/complete"
+    );
+    expect(
+      getProfileCompletionRedirect("/org/profile/complete", "complete", "incomplete")
+    ).toBeNull();
   });
 });
