@@ -24,6 +24,7 @@ test.describe("CR-02 refinement verification suite", () => {
     expect(headers["x-content-type-options"]).toBe("nosniff");
     expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
     expect(headers["permissions-policy"]).toContain("camera=()");
+    expect(headers["x-powered-by"]).toBeUndefined();
 
     const token = createFixtureToken("practitioner");
     await page.context().addCookies([
