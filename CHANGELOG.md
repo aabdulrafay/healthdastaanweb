@@ -4,6 +4,7 @@
 
 ## 2026-12-15
 
+- Updated `vercel.json` `X-Frame-Options` from `SAMEORIGIN` to `DENY`, disabled `X-Powered-By` via `poweredByHeader: false` in `next.config.ts`, and added `x-powered-by` header absence assertions in `e2e/cr02-refinement.spec.ts`.
 - Fixed Blood Pressure (`120/80 mmHg`) display in `/doctor/records` and `/org/audits` via `formatVitalValue()` supporting systolic/diastolic `components`, added localized vital category and `Asia/Karachi` `effectiveTime` display, write-only consent empty handling, explicit record history error states, Dashboard Shared Patients navigation link, and patient search placeholder.
 - Added `"cancelled"` tone to `StatusChip`, direct `"Request PMDC change"` trigger pre-selecting `registration_number`, PMDC format & reason-length validation, localized change-request field labels/modals, toast surfacing on save failures, and guidance removing broken credential upload for approved doctors.
 
