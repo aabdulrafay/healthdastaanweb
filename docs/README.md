@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-15
 
 # Web documentation
 
@@ -13,7 +13,7 @@
 | [Design implementation](DESIGN_IMPLEMENTATION.md)          | Current    | 2026-12-14   |
 | [Decisions](DECISIONS.md)                                  | Current    | 2026-12-14   |
 | [Deployment](DEPLOYMENT.md)                                | Current    | 2026-12-05   |
-| [Changelog](../CHANGELOG.md)                               | Current    | 2026-12-14   |
+| [Changelog](../CHANGELOG.md)                               | Current    | 2026-12-15   |
 | [Local verification](LOCAL_DEVELOPMENT.md)                 | Current    | 2026-12-13   |
 | [Archive](archive)                                         | Historical | 2026-12-05   |
 

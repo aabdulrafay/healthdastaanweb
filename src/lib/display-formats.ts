@@ -173,3 +173,65 @@ export function maskContactNumber(value: string): string {
   const mobile = /^\+92 (3)\d{2} \d{7}$/.exec(formatPakistanPhone(value));
   return (mobile ? "+92 3XX XXXXX" : "••••••") + digits.slice(-2);
 }
+
+export function formatPakistanDateTime(
+  value: string | undefined,
+  locale: string
+): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.valueOf())) return "—";
+  return `${formatDate(value, locale)}, ${formatPakistanTime(date, locale)}`;
+}
+
+export interface VitalComponentInput {
+  code?: string;
+  codeDisplay?: string;
+  valueNumeric?: number | null;
+  valueString?: string | null;
+  unit?: string | null;
+}
+
+export function formatVitalValue(vital: {
+  code?: string;
+  valueNumeric?: number | null;
+  valueString?: string | null;
+  unit?: string | null;
+  components?: VitalComponentInput[] | null;
+}): string {
+  if (vital.valueNumeric !== null && vital.valueNumeric !== undefined) {
+    return vital.unit
+      ? `${vital.valueNumeric} ${vital.unit}`
+      : String(vital.valueNumeric);
+  }
+  if (vital.valueString && vital.valueString.trim()) {
+    const trimmed = vital.valueString.trim();
+    return vital.unit && !trimmed.includes(vital.unit)
+      ? `${trimmed} ${vital.unit}`
+      : trimmed;
+  }
+  if (vital.components && vital.components.length > 0) {
+    const systolic = vital.components.find((c) => c.code === "8480-6");
+    const diastolic = vital.components.find((c) => c.code === "8462-4");
+    const sysVal = systolic?.valueNumeric ?? systolic?.valueString;
+    const diaVal = diastolic?.valueNumeric ?? diastolic?.valueString;
+    if (
+      sysVal !== null &&
+      sysVal !== undefined &&
+      diaVal !== null &&
+      diaVal !== undefined
+    ) {
+      const unit = systolic?.unit || diastolic?.unit || vital.unit || "mmHg";
+      return `${sysVal}/${diaVal} ${unit}`.trim();
+    }
+    const parts = vital.components
+      .map((c) => {
+        const val = c.valueNumeric ?? c.valueString;
+        if (val === null || val === undefined || val === "") return null;
+        return c.unit ? `${val} ${c.unit}` : String(val);
+      })
+      .filter((part): part is string => Boolean(part));
+    if (parts.length > 0) return parts.join(" / ");
+  }
+  return "—";
+}
