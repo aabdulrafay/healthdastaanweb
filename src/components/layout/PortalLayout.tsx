@@ -15,6 +15,8 @@ import {
   FileHeart,
   BrainCircuit,
   Calendar,
+  CalendarDays,
+  House,
   Settings,
   Building2,
   Users2,
@@ -48,11 +50,13 @@ import {
 import { UserRole } from "@/types";
 
 const iconMap: Record<string, LucideIcon> = {
+  house: House,
   stethoscope: Stethoscope,
   users: Users,
   fileHeart: FileHeart,
   brainCircuit: BrainCircuit,
   calendar: Calendar,
+  calendarDays: CalendarDays,
   settings: Settings,
   building: Building2,
   users2: Users2,
@@ -340,7 +344,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
               href="/"
               className="min-h-hd-target text-hd-primary dark:text-hd-text-primary flex items-center gap-2 font-semibold"
             >
-              <BrandEmblem size={28} />
+              <BrandEmblem size={28} decorative />
               <span className="hidden sm:inline">HealthDastaan</span>
               <span className="sr-only sm:hidden">HealthDastaan</span>
             </NextLink>
@@ -388,7 +392,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
                 {activeProfileStatus === "incomplete" && pathname !== completionHref && (
                   <NextLink
                     href={completionHref}
-                    className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground min-h-hd-target inline-flex items-center px-3 font-bold"
+                    className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-secondary-foreground min-h-hd-target inline-flex items-center px-3 font-bold"
                   >
                     {tr("openProfileCompletion")}
                   </NextLink>

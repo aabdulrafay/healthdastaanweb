@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useAlert } from "@/components/ui/alert-system";
 import {
   clinicalRecordsService,
@@ -191,7 +192,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
           <ErrorState retry={() => void loadInbox()}>
             <div className="space-y-1">
               <p>{error}</p>
-              {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+              {errorRef && <p className="text-hd-caption opacity-90">{errorRef}</p>}
             </div>
           </ErrorState>
         )}
@@ -208,13 +209,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline">{item.recordType}</Badge>
-                  <Badge variant={item.status === "approved" ? "secondary" : "outline"}>
-                    {item.status === "approved"
-                      ? t("statusApproved")
-                      : item.status === "rejected"
-                        ? t("statusRejected")
-                        : t("statusPending")}
-                  </Badge>
+                  <StatusChip domain="doctor-verification" value={item.status} />
                 </div>
                 <p className="text-hd-small font-medium">{item.reason}</p>
                 <p className="text-hd-caption text-hd-text-secondary">

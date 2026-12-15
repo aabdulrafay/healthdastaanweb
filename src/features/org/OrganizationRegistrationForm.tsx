@@ -219,31 +219,19 @@ export function OrganizationRegistrationForm() {
           >
             <Select
               id="org-type"
-              className="rounded-hd-field border-hd-border text-hd-small text-hd-text-primary dark:bg-hd-surface h-10 w-full border bg-transparent px-3"
+              className="min-h-hd-target rounded-hd-field border-hd-border text-hd-small text-hd-text-primary bg-hd-surface w-full border px-3"
               {...register("type_code")}
             >
-              <option
-                value="hospital"
-                className="bg-hd-surface dark:text-hd-text-primary text-black"
-              >
+              <option value="hospital" className="bg-hd-surface text-hd-text-primary">
                 {copy("hospital")}
               </option>
-              <option
-                value="clinic"
-                className="bg-hd-surface dark:text-hd-text-primary text-black"
-              >
+              <option value="clinic" className="bg-hd-surface text-hd-text-primary">
                 {copy("clinic")}
               </option>
-              <option
-                value="laboratory"
-                className="bg-hd-surface dark:text-hd-text-primary text-black"
-              >
+              <option value="laboratory" className="bg-hd-surface text-hd-text-primary">
                 {copy("lab")}
               </option>
-              <option
-                value="other"
-                className="bg-hd-surface dark:text-hd-text-primary text-black"
-              >
+              <option value="other" className="bg-hd-surface text-hd-text-primary">
                 {copy("allied")}
               </option>
             </Select>

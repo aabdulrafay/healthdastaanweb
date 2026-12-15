@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -15,7 +16,7 @@ import {
   PageHeader,
 } from "@/components/ui/states";
 import { doctorService, type SharedPatientItem } from "@/features/doctor/doctor-service";
-import { ApiError } from "@/lib/api-client";
+import { ApiError, getErrorReferenceLabel } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { formatDate } from "@/lib/display-formats";
 
@@ -28,6 +29,7 @@ export default function DoctorPatientsPage() {
   const locale = useLocale();
   const dataType = useTranslations("consentDataTypes");
   const t = useTranslations("sharedPatients");
+  const ws = useTranslations("workspace");
   const [roster, setRoster] = useState<Roster>({ status: "loading" });
   const [search, setSearch] = useState("");
   const [request, setRequest] = useState(0);
@@ -82,11 +84,20 @@ export default function DoctorPatientsPage() {
       {roster.status === "loading" && <LoadingSkeleton />}
       {roster.status === "error" && (
         <ErrorState retry={refresh}>
-          {roster.error instanceof ApiError
-            ? roster.error.statusCode === 403
-              ? t("accessDenied")
-              : errorMessage(roster.error.errorCode, locale)
-            : t("loadError")}
+          <div className="space-y-1">
+            <p>
+              {roster.error instanceof ApiError
+                ? roster.error.statusCode === 403
+                  ? t("accessDenied")
+                  : errorMessage(roster.error.errorCode, locale)
+                : t("loadError")}
+            </p>
+            {getErrorReferenceLabel(roster.error, locale) && (
+              <p className="text-hd-caption opacity-90">
+                {getErrorReferenceLabel(roster.error, locale)}
+              </p>
+            )}
+          </div>
         </ErrorState>
       )}
       {roster.status === "ready" && (
@@ -104,7 +115,18 @@ export default function DoctorPatientsPage() {
           </CardHeader>
           <CardContent>
             {filtered.length === 0 ? (
-              <EmptyState>{query ? t("noMatches") : t("empty")}</EmptyState>
+              <EmptyState
+                icon={<Users className="h-6 w-6" />}
+                action={
+                  query ? (
+                    <Button variant="outline" onClick={() => setSearch("")}>
+                      {ws("clearFilters")}
+                    </Button>
+                  ) : undefined
+                }
+              >
+                {query ? t("noMatches") : t("empty")}
+              </EmptyState>
             ) : (
               <ul className="divide-hd-border divide-y">
                 {filtered.map((patient) => {

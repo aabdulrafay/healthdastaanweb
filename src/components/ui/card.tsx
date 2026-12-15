@@ -21,7 +21,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={cn(
-          "rounded-hd-field border-hd-border bg-hd-surface text-hd-text-primary border shadow-[var(--hd-shadow-raised)]",
+          "rounded-hd-xlarge border-hd-border bg-hd-surface text-hd-text-primary border shadow-[var(--hd-shadow-raised)]",
           accentBorder[effectiveAccent],
           className
         )}

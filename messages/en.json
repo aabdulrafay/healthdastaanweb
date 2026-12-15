@@ -275,8 +275,8 @@
     "dark": "Switch to dark mode",
     "english": "Switch language to English",
     "urdu": "Switch language to Urdu",
-    "doctor": "Practitioner portal",
-    "org": "Organization portal",
+    "doctor": "Doctor portal",
+    "org": "Clinic/Hospital portal",
     "doctorHome": "Dashboard",
     "doctorPatients": "Shared patients",
     "doctorSchedule": "Appointments",
@@ -309,7 +309,8 @@
     "dismiss": "Dismiss alert",
     "mobileUpDetail": "Get gentle reminders and important updates in one place.",
     "mobilePrivacyDetail": "Your privacy remains at the heart of every HealthDastaan experience.",
-    "notifications": "Alerts and notifications"
+    "notifications": "Alerts and notifications",
+    "clearFilters": "Clear filters"
   },
   "sharedPatients": {
     "refresh": "Refresh",
@@ -696,8 +697,8 @@
     "both": "Both (Online & In-person)",
     "online": "Online Only",
     "inPerson": "In-Person Only",
-    "fee": "Day Consultation Fee (06:00–22:00 PKT)",
-    "feeNight": "Night Consultation Fee (22:00–06:00 PKT)",
+    "fee": "Day Consultation Fee (6:00 AM–10:00 PM PKT)",
+    "feeNight": "Night Consultation Fee (10:00 PM–6:00 AM PKT)",
     "currency": "Currency",
     "affiliation": "Primary Affiliation:",
     "apiClients": "Organization API Integration Clients",
@@ -997,6 +998,7 @@
     "paymentStatusRefundPending": "Refund pending",
     "paymentStatusUntracked": "Not recorded",
     "markPaidAtClinic": "Mark paid at clinic",
-    "markedPaidAtClinic": "Appointment payment marked as paid at clinic."
+    "markedPaidAtClinic": "Appointment payment marked as paid at clinic.",
+    "changeRequestsEmpty": "No profile change requests submitted yet."
   }
 }

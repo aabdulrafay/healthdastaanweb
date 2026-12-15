@@ -61,7 +61,7 @@ export function PublicFooter() {
           {/* Brand & Mission Column */}
           <div className="space-y-5 lg:col-span-4">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <BrandEmblem size={34} />
+              <BrandEmblem size={34} decorative />
               <div className="flex flex-col">
                 <span className="text-hd-h3 text-hd-primary dark:text-hd-text-primary font-extrabold tracking-tight">
                   HealthDastaan
@@ -75,14 +75,6 @@ export function PublicFooter() {
             <p className="text-hd-caption text-hd-text-secondary max-w-sm leading-relaxed">
               {t("marketing.footerDetail")}
             </p>
-
-            {/* Operational Status Pill */}
-            <div className="rounded-hd-pill border-hd-border bg-hd-success-background text-hd-caption text-hd-success inline-flex items-center gap-2 border px-3 py-1 font-bold shadow-2xs">
-              <span className="relative flex h-2 w-2">
-                <span className="rounded-hd-pill bg-hd-success-background absolute inline-flex h-full w-full animate-ping opacity-75" />
-                <span className="rounded-hd-pill bg-hd-success-background relative inline-flex h-2 w-2" />
-              </span>
-            </div>
           </div>
 
           {/* Nav Links Column 1: Platform */}

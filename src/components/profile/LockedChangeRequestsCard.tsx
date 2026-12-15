@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { FileUp, Lock, RefreshCw, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
 import { Select } from "@/components/ui/auth-fields";
+import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { StatusChip } from "@/components/ui/status-chip";
 import { useAlert } from "@/components/ui/alert-system";
 import {
   profileService,
@@ -51,6 +52,8 @@ export function LockedChangeRequestsCard({
 
   const [requests, setRequests] = useState<ProfileChangeRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadErrorRef, setLoadErrorRef] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedField, setSelectedField] = useState<string>(fieldOptions[0].value);
   const [newValueText, setNewValueText] = useState("");
@@ -62,15 +65,18 @@ export function LockedChangeRequestsCard({
 
   const loadRequests = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
+    setLoadErrorRef(null);
     try {
       const items = await profileService.listChangeRequests();
       setRequests(items);
-    } catch {
-      setRequests([]);
+    } catch (err) {
+      setLoadError(getUserFacingErrorMessage(err));
+      setLoadErrorRef(getErrorReferenceLabel(err, locale));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -182,9 +188,18 @@ export function LockedChangeRequestsCard({
       </CardHeader>
       <CardContent className="space-y-3">
         {loading ? (
-          <p className="text-hd-caption text-hd-text-secondary">...</p>
+          <LoadingSkeleton rows={2} />
+        ) : loadError ? (
+          <ErrorState retry={() => void loadRequests()}>
+            <div className="space-y-1">
+              <p>{loadError}</p>
+              {loadErrorRef && (
+                <p className="text-hd-caption opacity-90">{loadErrorRef}</p>
+              )}
+            </div>
+          </ErrorState>
         ) : requests.length === 0 ? (
-          <p className="text-hd-caption text-hd-text-secondary">—</p>
+          <EmptyState>{t("changeRequestsEmpty")}</EmptyState>
         ) : (
           <div className="space-y-2">
             {requests.map((req) => (
@@ -195,15 +210,7 @@ export function LockedChangeRequestsCard({
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-hd-small font-semibold">{req.field}</span>
-                    <Badge variant={req.status === "approved" ? "secondary" : "outline"}>
-                      {req.status === "approved"
-                        ? t("statusApproved")
-                        : req.status === "rejected"
-                          ? t("statusRejected")
-                          : req.status === "cancelled"
-                            ? t("statusCancelled")
-                            : t("statusPending")}
-                    </Badge>
+                    <StatusChip domain="doctor-verification" value={req.status} />
                   </div>
                   <p className="text-hd-caption text-hd-text-secondary">{req.reason}</p>
                   <p className="text-hd-caption text-hd-text-secondary">

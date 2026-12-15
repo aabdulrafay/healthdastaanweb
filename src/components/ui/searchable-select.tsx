@@ -82,7 +82,7 @@ export function SearchableSingleSelect({
           setQuery("");
         }}
         className={cn(
-          "min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface text-hd-small text-hd-text-primary focus-visible:ring-hd-ring flex w-full items-center justify-between gap-2 border px-3 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+          "min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface text-hd-small text-hd-text-primary focus-visible:outline-hd-focus-ring flex w-full items-center justify-between gap-2 border px-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           error && "border-hd-danger"
         )}
       >
@@ -225,7 +225,7 @@ export function SearchableMultiSelect({
             setQuery("");
           }}
           className={cn(
-            "min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface text-hd-small text-hd-text-primary focus-visible:ring-hd-ring flex w-full items-center justify-between gap-2 border px-3 text-start transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "min-h-hd-target rounded-hd-field border-hd-border bg-hd-surface text-hd-small text-hd-text-primary focus-visible:outline-hd-focus-ring flex w-full items-center justify-between gap-2 border px-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
             error && "border-hd-danger"
           )}
         >

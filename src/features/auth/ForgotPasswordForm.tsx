@@ -6,7 +6,7 @@ import { maskContactNumber } from "@/lib/display-formats";
 import { PageHeader } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { loginIdentifier, otpCode, strongPassword } from "./field-rules";
 
@@ -18,7 +18,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, Mail, RefreshCw } from "lucide-react";
 import { z } from "zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BrandEmblem } from "@/components/ui/brand-emblem";
+import { BrandLogo } from "@/components/ui/brand-emblem";
 import { useAlert } from "@/components/ui/alert-system";
 import { authService } from "./auth-service";
 import {
@@ -57,6 +57,7 @@ export function ForgotPasswordForm({
   initialUserId = "",
 }: ForgotPasswordFormProps) {
   const copy = useTranslations("authCopy");
+  const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const alert = useAlert();
@@ -211,6 +212,7 @@ export function ForgotPasswordForm({
         copy("passwordUpdateFailed")
       );
       setError(errorMsg);
+      setErrorRef(getErrorReferenceLabel(resetError, locale));
       alert.error(copy("resetFailed"), errorMsg);
     }
   };
@@ -225,7 +227,7 @@ export function ForgotPasswordForm({
           noValidate
         >
           <div className="text-center">
-            <BrandEmblem size={52} className="mx-auto mb-2" />
+            <BrandLogo height={40} className="mx-auto mb-2" />
             <PageHeader title={copy("forgotTitle")} size="compact" />
             <p className="text-hd-caption text-hd-text-secondary mt-1">
               {copy("forgotDescription")}
@@ -236,7 +238,7 @@ export function ForgotPasswordForm({
             <Alert variant="destructive">
               <AlertDescription className="text-hd-caption space-y-1">
                 <p>{error}</p>
-                {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+                {errorRef && <p className="text-hd-caption opacity-90">{errorRef}</p>}
               </AlertDescription>
             </Alert>
           )}
@@ -301,7 +303,7 @@ export function ForgotPasswordForm({
           noValidate
         >
           <div className="text-center">
-            <BrandEmblem size={52} className="mx-auto mb-2" />
+            <BrandLogo height={40} className="mx-auto mb-2" />
             <PageHeader title={copy("resetTitle")} size="compact" />
             <p className="text-hd-caption text-hd-text-secondary mt-1">
               {copy("resetDescription")}
@@ -334,7 +336,7 @@ export function ForgotPasswordForm({
             <Alert variant="destructive">
               <AlertDescription className="text-hd-caption space-y-1">
                 <p>{error}</p>
-                {errorRef && <p className="text-xs opacity-90">{errorRef}</p>}
+                {errorRef && <p className="text-hd-caption opacity-90">{errorRef}</p>}
               </AlertDescription>
             </Alert>
           )}
