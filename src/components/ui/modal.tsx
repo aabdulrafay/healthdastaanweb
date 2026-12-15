@@ -34,7 +34,7 @@ export function Modal({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="rounded-hd-field border-hd-border bg-hd-surface text-hd-text-primary backdrop:bg-hd-text-primary/40 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto border p-4 sm:p-6"
+      className="rounded-hd-xlarge border-hd-border bg-hd-surface text-hd-text-primary backdrop:bg-hd-text-primary/40 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-auto border p-4 sm:p-6"
     >
       {children}
     </dialog>

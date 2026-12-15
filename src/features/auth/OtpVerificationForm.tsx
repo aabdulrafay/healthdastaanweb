@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BrandEmblem } from "@/components/ui/brand-emblem";
+import { BrandLogo } from "@/components/ui/brand-emblem";
 import { otpCode } from "./field-rules";
 import { useHydrated } from "@/lib/use-hydrated";
 import { authService } from "./auth-service";
@@ -255,7 +255,7 @@ export function OtpVerificationForm() {
       noValidate
     >
       <div className="text-center">
-        <BrandEmblem size={52} className="mx-auto mb-2" />
+        <BrandLogo height={40} className="mx-auto mb-2" />
         <PageHeader title={copy("securityCode")} size="compact" />
         <p className="text-hd-caption text-hd-text-secondary mt-1">
           {isDualMode && activeChannel
@@ -295,7 +295,7 @@ export function OtpVerificationForm() {
             {verifiedData && verifiedData.purpose === "verify_account" && (
               <Link
                 href="/login"
-                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-secondary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
                 {copy("workspaceSignIn")}{" "}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -304,7 +304,7 @@ export function OtpVerificationForm() {
             {verifiedData && verifiedData.purpose === "reset_password" && (
               <Link
                 href={`/reset-password?userId=${encodeURIComponent(verifiedData.userId)}`}
-                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-secondary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
               >
                 {copy("setPassword")}{" "}
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />

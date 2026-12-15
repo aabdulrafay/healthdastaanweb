@@ -2,15 +2,15 @@ import { assertPortalRole } from "@/lib/role-guard";
 import { PortalLayout, PortalNavItem } from "@/components/layout/PortalLayout";
 
 const doctorNavItems: PortalNavItem[] = [
-  { title: "doctorHome", href: "/doctor", iconName: "stethoscope" },
+  { title: "doctorHome", href: "/doctor", iconName: "house" },
   { title: "doctorPatients", href: "/doctor/patients", iconName: "users" },
   {
     title: "doctorSchedule",
     href: "/doctor/schedule",
-    iconName: "calendar",
+    iconName: "calendarDays",
     featureKey: "appointments",
   },
-  { title: "doctorRecords", href: "/doctor/records", iconName: "fileHeart" },
+  { title: "doctorRecords", href: "/doctor/records", iconName: "fileText" },
   {
     title: "doctorMental",
     href: "/doctor/mental-health",

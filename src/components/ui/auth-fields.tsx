@@ -109,21 +109,22 @@ OtpInput.displayName = "OtpInput";
 export const PasswordField = forwardRef<
   HTMLInputElement,
   InputProps & { showLabel?: string; hideLabel?: string }
->(({ showLabel, hideLabel, ...props }, ref) => {
+>(({ showLabel, hideLabel, className, ...props }, ref) => {
   const t = useTranslations("workspace");
   const [visible, setVisible] = useState(false);
   return (
-    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div className="relative">
       <Input
         {...props}
         ref={ref}
-        className="min-w-0"
+        className={["min-w-0 pe-28", className].filter(Boolean).join(" ")}
         type={visible ? "text" : "password"}
       />
       <Button
         type="button"
         variant="ghost"
-        className="shrink-0"
+        size="sm"
+        className="text-hd-caption text-hd-info dark:text-hd-primary absolute inset-y-1 end-1 h-auto min-h-0 px-2.5"
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
       >

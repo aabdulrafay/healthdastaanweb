@@ -55,6 +55,11 @@
   --hd-shadow-raised: 0px 1px 4px 0px #0b3c7814;
   --hd-shadow-floating: 0px 4px 16px 0px #0b3c7824;
   --hd-shadow-overlay: 0px 12px 32px 0px #0b3c7833;
+  --hd-motion-fast: 120ms;
+  --hd-motion-standard: 200ms;
+  --hd-motion-emphasis: 300ms;
+  --hd-motion-reduced: 0ms;
+  --hd-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --hd-target: 44px;
 }
 .dark {

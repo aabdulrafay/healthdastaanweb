@@ -30,6 +30,13 @@ The FHIR preview is keyboard focusable and the API-client provision and confirma
 - **S2-6** covers deployed authentication and OTP delivery, with authorized test accounts. Live profile reads, clinical writeback and API-client actions require an approved isolated test environment.
 - **U4** covers manual assistive-technology checks, keyboard traversal, both languages and themes, real-device touch targets, and text resizing and reflow.
 
+## U1 cross-client contrast and heuristic pass (2026-12-14)
+
+- Updated `src/styles/tokens.css`, `src/app/globals.css`, and `src/app/layout.tsx` with `120ms/200ms/300ms/0ms` motion tokens (`cubic-bezier(0.2, 0, 0, 1)`), `12px` (`--radius-hd-field`) control radii, `Noto Nastaliq Urdu` weight `400` / `36px` line-height, and a pre-hydration OS-default theme script (`U-03`).
+- Fixed contrast on the landing dark navy CTA card (`text-hd-info` -> `text-hd-primary-foreground/90`) and auth links/alerts, fixed `SearchableSelect` focus outlines (`focus-visible:outline-2`), aligned `ErrorState` onto a `<div>` wrapper (fixing `<p>` nesting warnings), added loading/error/retry and `StatusChip` states on `LockedChangeRequestsCard` and `CorrectionInboxPanel`, and aligned `PasswordField` toggle inside `relative`.
+- Implemented U-20 branding (`BrandEmblem decorative` in compact header/drawers beside localized wordmark; full `BrandLogo` on Auth/Login cards with automatic dark-mode `logo-white.png` swap) and unified `"ہیلتھ داستان"` / `"مشترکہ مریض"` terminology.
+- Automated `e2e/u1-contrast-axe.spec.ts` (`npm run test:e2e:axe`, wired into `.github/workflows/e2e-tests.yml`) runs Axe WCAG 2.2 AA scans across 14 public/authenticated routes × `en/ur` × `light/dark` (`56` cases).
+
 ## Browser verification
 
 The [U3 suite](../e2e/u3-visual.spec.ts) captures login, practitioner patients and organization audits in both locales and themes. It checks 360 px document width, portal navigation by keyboard, and serious or critical axe violations on login and practitioner patients. Screenshots are recorded in the ignored Playwright test-results directory. Portal authentication uses a signed synthetic session and an isolated local upstream so the production role guards remain in use. The browser intercepts shared-patient and summary requests with synthetic data.

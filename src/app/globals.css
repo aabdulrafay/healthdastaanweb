@@ -38,7 +38,11 @@
   --radius-hd-xlarge: var(--hd-radius-xlarge);
   --radius-hd-pill: var(--hd-radius-pill);
   --spacing-hd-target: var(--hd-target);
-  --radius-hd-field: var(--hd-radius-medium);
+  --spacing-hd-2: var(--hd-space-2);
+  --spacing-hd-4: var(--hd-space-4);
+  --spacing-hd-6: var(--hd-space-6);
+  --spacing-hd-8: var(--hd-space-8);
+  --radius-hd-field: var(--hd-radius-large);
   --text-hd-body: var(--hd-type-body);
   --text-hd-small: var(--hd-type-body-small);
 }
@@ -46,8 +50,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-apple-spring: cubic-bezier(0.175, 0.885, 0.32, 1.15);
+  --ease-apple: var(--hd-ease-standard);
+  --ease-apple-spring: var(--hd-ease-standard);
   --brand-gradient: linear-gradient(
     90deg,
     var(--hd-primary),
@@ -101,9 +105,9 @@ html {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: var(--hd-motion-reduced) !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: var(--hd-motion-reduced) !important;
   }
 }
 
@@ -155,23 +159,23 @@ html {
 
 .text-headline-md {
   font-size: var(--hd-type-h2);
-  font-weight: 600;
-  line-height: 30px;
+  font-weight: 700;
+  line-height: 32px;
   letter-spacing: -0.01em;
 }
 
 .text-label-md {
   font-size: var(--hd-type-label);
   font-weight: 600;
-  line-height: 16px;
-  letter-spacing: 0.04em;
+  line-height: 20px;
+  letter-spacing: 0.02em;
 }
 
 .text-label-sm {
   font-size: var(--hd-type-caption);
-  font-weight: 700;
-  line-height: 14px;
-  letter-spacing: 0.08em;
+  font-weight: 400;
+  line-height: 16px;
+  letter-spacing: 0.04em;
 }
 
 @layer base {
@@ -183,6 +187,8 @@ html {
   }
   html[dir="rtl"] body {
     font-family: var(--font-nastaliq), var(--font-plus-jakarta), sans-serif;
+    font-weight: 400;
+    line-height: 36px;
     letter-spacing: normal;
   }
 }

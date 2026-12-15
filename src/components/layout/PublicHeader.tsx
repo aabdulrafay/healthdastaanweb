@@ -59,7 +59,7 @@ export function PublicHeader() {
           className="group min-h-hd-target flex items-center gap-2.5"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <BrandEmblem size={34} />
+          <BrandEmblem size={34} decorative />
           <div className="flex flex-col">
             <span className="text-hd-body text-hd-primary group-hover:text-hd-secondary dark:text-hd-text-primary font-extrabold tracking-tight transition-colors">
               HealthDastaan
@@ -119,7 +119,7 @@ export function PublicHeader() {
               <ButtonLink
                 href={`/${activeRole}`}
                 size="sm"
-                className="rounded-hd-pill text-hd-caption shadow-hd-secondary/15 h-9 gap-1.5 px-4 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+                className="min-h-hd-target rounded-hd-pill text-hd-caption shadow-hd-secondary/15 gap-1.5 px-4 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
                 <span>{dashboardLabel}</span>
@@ -127,7 +127,7 @@ export function PublicHeader() {
               <button
                 type="button"
                 onClick={() => setLogoutModalOpen(true)}
-                className="rounded-hd-pill border-hd-border bg-hd-danger-background text-hd-caption text-hd-danger hover:border-hd-border hover:bg-hd-danger-background flex h-9 items-center gap-1.5 border px-3 font-bold transition-all"
+                className="min-h-hd-target rounded-hd-pill border-hd-border bg-hd-danger-background text-hd-caption text-hd-danger hover:border-hd-border hover:bg-hd-danger-background flex items-center gap-1.5 border px-3 font-bold transition-all"
                 title="Sign Out"
                 aria-label={t("workspace.signOut")}
               >
@@ -140,7 +140,7 @@ export function PublicHeader() {
               <Button
                 size="sm"
                 variant={isActive("/login") ? "secondary" : "default"}
-                className="rounded-hd-pill text-hd-caption shadow-hd-secondary/15 h-9 gap-1.5 px-5 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
+                className="min-h-hd-target rounded-hd-pill text-hd-caption shadow-hd-secondary/15 gap-1.5 px-5 font-bold shadow-sm transition-transform duration-200 hover:-translate-y-0.5"
               >
                 <span>{t("marketing.signIn")}</span>
                 <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -153,7 +153,7 @@ export function PublicHeader() {
             aria-label={t(mobileMenuOpen ? "workspace.close" : "workspace.open")}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="rounded-hd-pill border-hd-border bg-hd-surface/90 text-hd-primary hover:bg-hd-surface-muted dark:bg-hd-surface-muted dark:text-hd-text-primary flex h-9 w-9 items-center justify-center border shadow-xs transition-all lg:hidden"
+            className="min-h-hd-target min-w-hd-target rounded-hd-pill border-hd-border bg-hd-surface/90 text-hd-primary hover:bg-hd-surface-muted dark:bg-hd-surface-muted dark:text-hd-text-primary flex items-center justify-center border shadow-xs transition-all lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
