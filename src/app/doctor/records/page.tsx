@@ -32,7 +32,11 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAlert } from "@/components/ui/alert-system";
 import { CorrectionInboxPanel } from "@/components/clinical/CorrectionInboxPanel";
-import { formatDate } from "@/lib/display-formats";
+import {
+  formatDate,
+  formatPakistanDateTime,
+  formatVitalValue,
+} from "@/lib/display-formats";
 import {
   doctorService,
   FhirBundleEntry,
@@ -103,6 +107,7 @@ export default function DoctorRecordsPage() {
   } | null>(null);
   const [historyItems, setHistoryItems] = useState<RecordVersionHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   // Clinician-authored clinical note / encounter & prescription modals
   const [encounterModal, setEncounterModal] = useState<"create" | "amend" | null>(null);
@@ -183,6 +188,8 @@ export default function DoctorRecordsPage() {
     selectedPatient?.dataTypes.includes("all")
   );
   const hasWriteAccess = Boolean(selectedPatient?.accessTypes.includes("write"));
+  const hasReadAccess = Boolean(selectedPatient?.accessTypes.includes("read"));
+  const isWriteOnlyPatient = Boolean(selectedPatient && hasWriteAccess && !hasReadAccess);
 
   useEffect(() => {
     return () => {
@@ -191,7 +198,7 @@ export default function DoctorRecordsPage() {
   }, [previewUrl]);
 
   useEffect(() => {
-    if (!selectedPatientId) return;
+    if (!selectedPatientId || isWriteOnlyPatient) return;
     let active = true;
     doctorService
       .getSharedPatientSummary(selectedPatientId)
@@ -210,7 +217,7 @@ export default function DoctorRecordsPage() {
     return () => {
       active = false;
     };
-  }, [selectedPatientId, summaryRevision, locale]);
+  }, [selectedPatientId, summaryRevision, locale, isWriteOnlyPatient]);
 
   useEffect(() => {
     if (!selectedPatientId || !hasDocumentConsent) return;
@@ -346,11 +353,13 @@ export default function DoctorRecordsPage() {
   const openRecordHistory = async (recordType: SupportedRecordType, recordId: string) => {
     setHistoryTarget({ recordType, recordId });
     setHistoryLoading(true);
+    setHistoryError(null);
     try {
       const list = await clinicalRecordsService.getRecordHistory(recordType, recordId);
       setHistoryItems(list);
-    } catch {
+    } catch (cause) {
       setHistoryItems([]);
+      setHistoryError(getUserFacingErrorMessage(cause, tr("historyLoadFailed")));
     } finally {
       setHistoryLoading(false);
     }
@@ -567,7 +576,9 @@ export default function DoctorRecordsPage() {
         </CardHeader>
 
         <CardContent>
-          {loading ? (
+          {isWriteOnlyPatient ? (
+            <EmptyState>{shared("writeOnlyDescription")}</EmptyState>
+          ) : loading ? (
             <LoadingSkeleton />
           ) : !summary ? (
             error ? null : (
@@ -594,7 +605,9 @@ export default function DoctorRecordsPage() {
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-hd-primary dark:text-hd-text-primary font-semibold">
-                              {a.substanceDisplay || a.substanceCode || "Allergy"}
+                              {a.substanceDisplay ||
+                                a.substanceCode ||
+                                t("allergyFallback")}
                             </span>
                             {isEditedRecord(a) && (
                               <Badge variant="outline">{tr("editedBadge")}</Badge>
@@ -692,11 +705,26 @@ export default function DoctorRecordsPage() {
                                 )}
                               </div>
                               <div className="text-hd-caption text-hd-text-secondary">
-                                {v.category}
+                                {v.category === "vital_signs" ||
+                                v.category === "vital-signs"
+                                  ? shared("vitalSigns")
+                                  : v.category === "laboratory"
+                                    ? shared("laboratory")
+                                    : v.category}
                               </div>
+                              {v.effectiveTime && (
+                                <div className="text-hd-caption text-hd-text-secondary">
+                                  {t("recordedAt", {
+                                    time: formatPakistanDateTime(v.effectiveTime, locale),
+                                  })}
+                                </div>
+                              )}
                             </div>
-                            <span className="text-hd-secondary font-mono font-bold">
-                              {v.valueNumeric ?? v.valueString ?? "—"} {v.unit || ""}
+                            <span
+                              dir="ltr"
+                              className="text-hd-secondary font-mono font-bold"
+                            >
+                              {formatVitalValue(v)}
                             </span>
                           </div>
                           <Button
@@ -823,7 +851,7 @@ export default function DoctorRecordsPage() {
                           <span className="font-semibold">
                             {entry.resource?.type?.text ||
                               entry.resource?.status ||
-                              "Encounter"}
+                              t("encounterFallback")}
                           </span>
                           <p className="text-hd-caption text-hd-text-secondary font-mono">
                             {entry.resource?.id}
@@ -1007,6 +1035,14 @@ export default function DoctorRecordsPage() {
             <h2 className="text-hd-h2 font-bold">{tr("historyTitle")}</h2>
             {historyLoading ? (
               <LoadingSkeleton />
+            ) : historyError ? (
+              <ErrorState
+                retry={() =>
+                  void openRecordHistory(historyTarget.recordType, historyTarget.recordId)
+                }
+              >
+                {historyError}
+              </ErrorState>
             ) : historyItems.length === 0 ? (
               <EmptyState>{tr("historyEmpty")}</EmptyState>
             ) : (
@@ -1034,7 +1070,7 @@ export default function DoctorRecordsPage() {
               data-initial-focus
               onClick={() => setHistoryTarget(null)}
             >
-              Close
+              {t("closePreview")}
             </Button>
           </div>
         </Modal>
@@ -1079,7 +1115,7 @@ export default function DoctorRecordsPage() {
                 disabled={encounterBusy}
                 onClick={() => setEncounterModal(null)}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button type="submit" disabled={encounterBusy}>
                 {tr("amendConfirm")}
@@ -1104,7 +1140,7 @@ export default function DoctorRecordsPage() {
             {rxModal.mode === "create" && (
               <>
                 <div className="space-y-1.5">
-                  <Label htmlFor="rx-code-input">RxNorm / Code</Label>
+                  <Label htmlFor="rx-code-input">{t("rxCodeLabel")}</Label>
                   <Input
                     id="rx-code-input"
                     required
@@ -1113,7 +1149,7 @@ export default function DoctorRecordsPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="rx-display-input">Medication</Label>
+                  <Label htmlFor="rx-display-input">{t("rxMedicationLabel")}</Label>
                   <Input
                     id="rx-display-input"
                     required
@@ -1168,7 +1204,7 @@ export default function DoctorRecordsPage() {
                 disabled={rxBusy}
                 onClick={() => setRxModal(null)}
               >
-                Cancel
+                {t("cancel")}
               </Button>
               <Button type="submit" disabled={rxBusy}>
                 {tr("amendConfirm")}

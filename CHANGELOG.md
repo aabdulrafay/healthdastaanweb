@@ -1,6 +1,11 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-15
 
 # Web changelog
+
+## 2026-12-15
+
+- Fixed Blood Pressure (`120/80 mmHg`) display in `/doctor/records` and `/org/audits` via `formatVitalValue()` supporting systolic/diastolic `components`, added localized vital category and `Asia/Karachi` `effectiveTime` display, write-only consent empty handling, explicit record history error states, Dashboard Shared Patients navigation link, and patient search placeholder.
+- Added `"cancelled"` tone to `StatusChip`, direct `"Request PMDC change"` trigger pre-selecting `registration_number`, PMDC format & reason-length validation, localized change-request field labels/modals, toast surfacing on save failures, and guidance removing broken credential upload for approved doctors.
 
 ## 2026-12-14
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from "react";
 import { FileUp, Lock, RefreshCw, XCircle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -22,40 +22,58 @@ import {
   profileService,
   type ProfileChangeRequestItem,
 } from "@/features/profile/profile-service";
+import { normalizePmdcNumber, pmdcNumber } from "@/features/auth/field-rules";
 import { formatDate } from "@/lib/display-formats";
 import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-client";
 
 const PRACTITIONER_CHANGE_FIELDS = [
-  { value: "category", label: "Practitioner category" },
-  { value: "registration_authority", label: "Registration authority" },
-  { value: "registration_number", label: "Registration number" },
-  { value: "qualifications", label: "Qualifications" },
-  { value: "specializations", label: "Specializations" },
+  "category",
+  "registration_authority",
+  "registration_number",
+  "qualifications",
+  "specializations",
 ] as const;
 
-const ORG_CHANGE_FIELDS = [
-  { value: "type", label: "Facility type" },
-  { value: "registration_number", label: "Facility registration number" },
-] as const;
+const ORG_CHANGE_FIELDS = ["type", "registration_number"] as const;
+
+export interface LockedChangeRequestsCardHandle {
+  openForField: (field: string) => void;
+}
 
 export function LockedChangeRequestsCard({
   role,
+  isApprovedPractitioner = false,
+  actionRef,
 }: {
   role: "practitioner" | "org_staff";
+  isApprovedPractitioner?: boolean;
+  actionRef?: Ref<LockedChangeRequestsCardHandle>;
 }) {
   const t = useTranslations("refinement");
+  const clinical = useTranslations("clinical");
+  const authMsg = useTranslations("authCopy");
   const locale = useLocale();
   const { success: announceSuccess, error: announceError } = useAlert();
 
-  const fieldOptions =
+  const fieldKeys =
     role === "practitioner" ? PRACTITIONER_CHANGE_FIELDS : ORG_CHANGE_FIELDS;
+
+  const getFieldLabel = useCallback(
+    (fieldKey: string) => {
+      if (t.has(`changeFieldLabels.${fieldKey}`)) {
+        return t(`changeFieldLabels.${fieldKey}`);
+      }
+      return fieldKey;
+    },
+    [t]
+  );
 
   const [requests, setRequests] = useState<ProfileChangeRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadErrorRef, setLoadErrorRef] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [selectedField, setSelectedField] = useState<string>(fieldOptions[0].value);
+  const [selectedField, setSelectedField] = useState<string>(fieldKeys[0]);
   const [newValueText, setNewValueText] = useState("");
   const [reason, setReason] = useState("");
   const [docFile, setDocFile] = useState<File | null>(null);
@@ -85,6 +103,24 @@ export function LockedChangeRequestsCard({
     return () => clearTimeout(id);
   }, [loadRequests]);
 
+  const openModalForField = useCallback((field: string) => {
+    setSelectedField(field);
+    setNewValueText("");
+    setReason("");
+    setDocFile(null);
+    setFormError(null);
+    setFormErrorRef(null);
+    setModalOpen(true);
+  }, []);
+
+  useImperativeHandle(
+    actionRef,
+    () => ({
+      openForField: openModalForField,
+    }),
+    [openModalForField]
+  );
+
   const buildPayloadValue = (): unknown => {
     const trimmed = newValueText.trim();
     if (selectedField === "qualifications" || selectedField === "specializations") {
@@ -92,6 +128,9 @@ export function LockedChangeRequestsCard({
         .split(",")
         .map((s) => s.trim())
         .filter(Boolean);
+    }
+    if (selectedField === "registration_number" && role === "practitioner") {
+      return normalizePmdcNumber(trimmed);
     }
     return trimmed;
   };
@@ -101,15 +140,24 @@ export function LockedChangeRequestsCard({
     setFormError(null);
     setFormErrorRef(null);
 
+    if (
+      role === "practitioner" &&
+      selectedField === "registration_number" &&
+      !pmdcNumber.safeParse(newValueText).success
+    ) {
+      setFormError(authMsg("validateLicensePmdc"));
+      return;
+    }
+
     if (reason.trim().length < 3) {
-      setFormError(t("changeReasonLabel"));
+      setFormError(t("changeReasonTooShort"));
       return;
     }
 
     setSubmitting(true);
     try {
       let supportingDocumentId: string | undefined;
-      if (docFile && role === "practitioner") {
+      if (docFile && role === "practitioner" && !isApprovedPractitioner) {
         const uploaded = await profileService.uploadPractitionerCredential(
           docFile,
           "pmdc_license"
@@ -162,14 +210,14 @@ export function LockedChangeRequestsCard({
               type="button"
               variant="outline"
               onClick={() => void loadRequests()}
-              aria-label="Refresh change requests"
+              aria-label={t("refreshRequests")}
             >
               <RefreshCw className="h-4 w-4" />
             </Button>
             <Button
               type="button"
               onClick={() => {
-                setSelectedField(fieldOptions[0].value);
+                setSelectedField(fieldKeys[0]);
                 setNewValueText("");
                 setReason("");
                 setDocFile(null);
@@ -209,7 +257,9 @@ export function LockedChangeRequestsCard({
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-hd-small font-semibold">{req.field}</span>
+                    <span className="text-hd-small font-semibold">
+                      {getFieldLabel(req.field)}
+                    </span>
                     <StatusChip domain="doctor-verification" value={req.status} />
                   </div>
                   <p className="text-hd-caption text-hd-text-secondary">{req.reason}</p>
@@ -261,9 +311,9 @@ export function LockedChangeRequestsCard({
                 onChange={(e) => setSelectedField(e.target.value)}
                 className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted min-h-hd-target w-full border px-3"
               >
-                {fieldOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                {fieldKeys.map((key) => (
+                  <option key={key} value={key}>
+                    {getFieldLabel(key)}
                   </option>
                 ))}
               </Select>
@@ -300,20 +350,25 @@ export function LockedChangeRequestsCard({
               />
             </div>
 
-            {role === "practitioner" && (
-              <div className="space-y-1.5">
-                <Label htmlFor="change-req-doc" className="flex items-center gap-1.5">
-                  <FileUp className="h-4 w-4" />
-                  {t("changeDocumentLabel")}
-                </Label>
-                <Input
-                  id="change-req-doc"
-                  type="file"
-                  accept="application/pdf,image/jpeg,image/png"
-                  onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
-                />
-              </div>
-            )}
+            {role === "practitioner" &&
+              (isApprovedPractitioner ? (
+                <p className="rounded-hd-field border-hd-border bg-hd-surface-muted text-hd-caption text-hd-text-secondary border p-3">
+                  {t("changeDocApprovedNote")}
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  <Label htmlFor="change-req-doc" className="flex items-center gap-1.5">
+                    <FileUp className="h-4 w-4" />
+                    {t("changeDocumentLabel")}
+                  </Label>
+                  <Input
+                    id="change-req-doc"
+                    type="file"
+                    accept="application/pdf,image/jpeg,image/png"
+                    onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                  />
+                </div>
+              ))}
 
             {formError && (
               <div
@@ -333,7 +388,7 @@ export function LockedChangeRequestsCard({
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
               >
-                Cancel
+                {clinical("cancel")}
               </Button>
               <Button type="submit" disabled={submitting}>
                 {t("submitRequest")}

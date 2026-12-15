@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { apiClient, getUserFacingErrorMessage } from "@/lib/api-client";
@@ -23,7 +24,15 @@ function total(value: unknown): number {
   throw new Error("Invalid dashboard payload");
 }
 
-function DashboardCount({ label, path }: { label: string; path: string }) {
+function DashboardCount({
+  label,
+  path,
+  href,
+}: {
+  label: string;
+  path: string;
+  href?: string;
+}) {
   const t = useTranslations("workspace");
   const [state, setState] = useState<{ count?: number; error?: string }>({});
   const [attempt, setAttempt] = useState(0);
@@ -43,8 +52,18 @@ function DashboardCount({ label, path }: { label: string; path: string }) {
   }, [path, attempt]);
   return (
     <Card>
-      <CardContent>
-        <h2 className="font-semibold">{label}</h2>
+      <CardContent className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">{label}</h2>
+          {href && (
+            <Link
+              href={href}
+              className="text-hd-small text-hd-primary dark:text-hd-accent-dark font-medium underline-offset-4 hover:underline"
+            >
+              {t("viewList")}
+            </Link>
+          )}
+        </div>
         {state.error ? (
           <ErrorState
             retry={() => {
@@ -78,7 +97,11 @@ export function DashboardCounts({
     <section className="space-y-6">
       <PageHeader title={title} />
       <div className="grid gap-4 sm:grid-cols-2">
-        <DashboardCount label={t("doctorPatients")} path="/v1/shared/patients" />
+        <DashboardCount
+          label={t("doctorPatients")}
+          path="/v1/shared/patients"
+          href={organization ? "/org/audits" : "/doctor/patients"}
+        />
         <DashboardCount label={t("receivedConsents")} path="/v1/consents/received" />
         {organization && (
           <DashboardCount label={t("orgNodes")} path="/v1/organizations/me/api-clients" />

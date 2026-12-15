@@ -9,6 +9,7 @@ const tones: Record<string, string> = {
   "doctor-verification-pending": "warning",
   "doctor-verification-approved": "success",
   "doctor-verification-rejected": "danger",
+  "doctor-verification-cancelled": "danger",
   "clinic-hospital-status-pending": "warning",
   "clinic-hospital-status-verified": "success",
   "clinic-hospital-status-suspended": "danger",

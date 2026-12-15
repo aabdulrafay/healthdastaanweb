@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Building2, Lock, Save, ShieldCheck, Stethoscope } from "lucide-react";
@@ -21,7 +21,10 @@ import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states"
 import { StatusChip } from "@/components/ui/status-chip";
 import { ContactVerificationCard } from "@/components/profile/ContactVerificationCard";
 import { CnicRevealSection } from "@/components/profile/CnicRevealSection";
-import { LockedChangeRequestsCard } from "@/components/profile/LockedChangeRequestsCard";
+import {
+  LockedChangeRequestsCard,
+  type LockedChangeRequestsCardHandle,
+} from "@/components/profile/LockedChangeRequestsCard";
 import { doctorService, PractitionerDetails } from "@/features/doctor/doctor-service";
 import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { authService } from "@/features/auth/auth-service";
@@ -30,11 +33,13 @@ import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-cli
 import { formatCurrencyPkr, formatPakistanPhone } from "@/lib/display-formats";
 
 export default function DoctorSettingsPage() {
-  const { success: announceSuccess } = useAlert();
+  const { success: announceSuccess, error: announceError } = useAlert();
   const locale = useLocale();
   const t = useTranslations("clinical");
   const tr = useTranslations("refinement");
+  const statusCat = useTranslations("statusCatalogue");
   const [revision, setRevision] = useState(0);
+  const changeRequestsRef = useRef<LockedChangeRequestsCardHandle | null>(null);
   const [profile, setProfile] = useState<AuthUserDto | null>(
     () => authService.getStoredUser() ?? null
   );
@@ -143,14 +148,18 @@ export default function DoctorSettingsPage() {
         (parsedFee !== undefined && !pkrFeeAmount.safeParse(parsedFee).success) ||
         (parsedNightFee !== undefined && !pkrFeeAmount.safeParse(parsedNightFee).success)
       ) {
-        setError(t("badFee"));
+        const msg = t("badFee");
+        setError(msg);
+        announceError(msg);
         setSaving(false);
         return;
       }
 
       const normalizedCurrency = (feeCurrency.trim() || "PKR").toUpperCase();
       if (normalizedCurrency !== "PKR") {
-        setError(t("badFee"));
+        const msg = t("badFee");
+        setError(msg);
+        announceError(msg);
         setSaving(false);
         return;
       }
@@ -189,7 +198,9 @@ export default function DoctorSettingsPage() {
       });
       announceSuccess(t("saved"));
     } catch (err) {
-      setError(getUserFacingErrorMessage(err, t("profileUpdateFailed")));
+      const msg = getUserFacingErrorMessage(err, t("profileUpdateFailed"));
+      setError(msg);
+      announceError(msg);
       setErrorRef(getErrorReferenceLabel(err, locale));
     } finally {
       setSaving(false);
@@ -315,9 +326,20 @@ export default function DoctorSettingsPage() {
 
                 <CnicRevealSection maskedValue={profile.identityNumberMasked} />
 
-                <div className="rounded-hd-field border-hd-border text-hd-caption text-hd-text-secondary bg-hd-surface-muted flex items-start gap-2 border p-3">
-                  <Lock className="text-hd-primary mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{tr("professionalReviewNotice")}</span>
+                <div className="rounded-hd-field border-hd-border text-hd-caption text-hd-text-secondary bg-hd-surface-muted flex flex-wrap items-center justify-between gap-3 border p-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-2">
+                    <Lock className="text-hd-primary mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{tr("professionalReviewNotice")}</span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      changeRequestsRef.current?.openForField("registration_number")
+                    }
+                  >
+                    {tr("requestPmdcChange")}
+                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -491,7 +513,10 @@ export default function DoctorSettingsPage() {
                     <Building2 className="text-hd-secondary h-4 w-4" />
                     <span>
                       {t("affiliation")} <strong>{primaryOrg.name}</strong> (
-                      {primaryOrg.status})
+                      {statusCat.has(`clinic-hospital-status-${primaryOrg.status}`)
+                        ? statusCat(`clinic-hospital-status-${primaryOrg.status}`)
+                        : primaryOrg.status}
+                      )
                     </span>
                   </div>
                 )}
@@ -506,7 +531,11 @@ export default function DoctorSettingsPage() {
             }}
           />
 
-          <LockedChangeRequestsCard role="practitioner" />
+          <LockedChangeRequestsCard
+            role="practitioner"
+            isApprovedPractitioner={isApproved}
+            actionRef={changeRequestsRef}
+          />
         </div>
       )}
     </div>

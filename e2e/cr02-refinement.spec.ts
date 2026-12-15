@@ -312,7 +312,22 @@ test.describe("CR-02 refinement verification suite", () => {
             data: {
               allergies: [],
               activeConditions: [],
-              latestVitals: [],
+              latestVitals: [
+                {
+                  id: "vital-bp-1",
+                  category: "vital_signs",
+                  code: "85354-9",
+                  codeDisplay: "Blood pressure",
+                  valueNumeric: null,
+                  valueString: null,
+                  unit: "mmHg",
+                  effectiveTime: "2026-12-15T06:00:00.000Z",
+                  components: [
+                    { code: "8480-6", valueNumeric: 120, unit: "mmHg" },
+                    { code: "8462-4", valueNumeric: 80, unit: "mmHg" },
+                  ],
+                },
+              ],
               currentMedications: { statements: [], prescriptions: [] },
             },
           },
@@ -447,14 +462,25 @@ test.describe("CR-02 refinement verification suite", () => {
     expect(storageCheck.ls).not.toContain("12345-6789012-1");
     expect(storageCheck.ss).not.toContain("12345-6789012-1");
 
+    await page.getByRole("button", { name: "Request PMDC change" }).click();
+    await expect(page.locator("#change-req-field")).toHaveValue("registration_number");
+    await page.locator("#change-req-new-value").fill("BAD");
+    await page.locator("#change-req-reason").fill("Correcting typo");
+    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(
+      page.getByText("Enter a valid PMDC number (e.g. 12345-P).")
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
     await page.getByRole("button", { name: "Request change" }).click();
     await page.locator("#change-req-new-value").fill("psychiatrist");
     await page.locator("#change-req-reason").fill("Completed FCPS Psychiatry fellowship");
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(page.getByText("Completed FCPS Psychiatry fellowship")).toBeVisible();
 
-    // /doctor/records: capability hiding + correction inbox amend + Axe light/dark check
+    // /doctor/records: capability hiding + component vital BP 120/80 mmHg + correction inbox amend + Axe light/dark check
     await page.goto("/doctor/records");
+    await expect(page.getByText("120/80 mmHg")).toBeVisible();
     await expect(page.getByRole("button", { name: "New prescription" })).toHaveCount(0);
     await expect(page.getByText("Recorded reading was 120/80 not 140/90")).toBeVisible();
     await page.getByRole("button", { name: "Amend" }).first().click();
