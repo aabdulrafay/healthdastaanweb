@@ -16,7 +16,7 @@ import { PasswordField } from "@/components/ui/auth-fields";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BrandEmblem } from "@/components/ui/brand-emblem";
+import { BrandLogo } from "@/components/ui/brand-emblem";
 import { LogoutConfirmDialog } from "@/components/layout/LogoutConfirmDialog";
 import { useAlert } from "@/components/ui/alert-system";
 import { loginSchema, LoginFormData } from "./login-schema";
@@ -159,7 +159,7 @@ export function LoginForm() {
       <div className="w-full max-w-md">
         <div className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-6 border p-6 sm:p-8">
           <div className="flex flex-col items-center space-y-2 text-center">
-            <BrandEmblem size={52} className="mb-1" />
+            <BrandLogo height={40} className="mb-1" />
             <div className="rounded-hd-pill bg-hd-success-background text-hd-caption text-hd-secondary inline-flex items-center gap-1.5 px-3 py-1 font-bold">
               <span className="rounded-hd-pill bg-hd-secondary h-2 w-2 animate-pulse" />
               {copy("activeSession")}
@@ -225,7 +225,7 @@ export function LoginForm() {
         id="login-form"
       >
         <div className="flex flex-col items-center space-y-2 text-center">
-          <BrandEmblem size={52} className="mb-1" />
+          <BrandLogo height={40} className="mb-1" />
           <PageHeader title={t("title")} size="compact" />
           <p className="text-hd-caption text-hd-text-secondary">
             {copy("signInContext")}
@@ -256,7 +256,7 @@ export function LoginForm() {
             <div className="pt-1">
               <Link
                 href="/mobile-app"
-                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-4 py-2 font-bold shadow-xs transition-colors"
+                className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-secondary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-4 py-2 font-bold shadow-xs transition-colors"
               >
                 <Download className="h-4 w-4" />
                 {copy("mobileDownload")}
@@ -304,6 +304,7 @@ export function LoginForm() {
           {errors.email && (
             <p
               id="login-email-error"
+              role="alert"
               className="text-hd-caption text-hd-danger font-semibold"
             >
               {errors.email.message === "Please enter your email, phone number, or CNIC"
@@ -327,6 +328,7 @@ export function LoginForm() {
           {errors.password && (
             <p
               id="login-password-error"
+              role="alert"
               className="text-hd-caption text-hd-danger font-semibold"
             >
               {copy("passwordRequired")}

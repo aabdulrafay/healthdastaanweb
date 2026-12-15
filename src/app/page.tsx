@@ -83,7 +83,7 @@ export default async function HomePage() {
               key={title}
               className="rounded-hd-xlarge border-hd-border bg-hd-surface border p-7 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-md"
             >
-              <div className="rounded-hd-xlarge bg-hd-success-background text-hd-secondary flex h-12 w-12 items-center justify-center">
+              <div className="rounded-hd-xlarge bg-hd-success-background text-hd-success flex h-12 w-12 items-center justify-center">
                 <Icon className="h-6 w-6" />
               </div>
               <h2 className="text-hd-h3 text-hd-primary dark:text-hd-text-primary mt-6 font-bold">
@@ -98,7 +98,7 @@ export default async function HomePage() {
 
         <section className="rounded-hd-xlarge bg-hd-primary text-hd-primary-foreground mx-4 mb-20 px-6 py-12 text-center sm:mx-6 lg:mx-auto lg:max-w-6xl lg:px-12">
           <h2 className="text-hd-h1 font-bold">{t("marketing.homeClosing")}</h2>
-          <p className="text-hd-info mx-auto mt-3 max-w-xl leading-7">
+          <p className="text-hd-primary-foreground/90 mx-auto mt-3 max-w-xl leading-7">
             {t("marketing.homeClosingDetail")}
           </p>
           <Link href="/contact" className="mt-7 inline-block">

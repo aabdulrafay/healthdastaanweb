@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/states";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BrandEmblem } from "@/components/ui/brand-emblem";
+import { BrandLogo } from "@/components/ui/brand-emblem";
 import {
   SearchableMultiSelect,
   SearchableSingleSelect,
@@ -281,7 +281,7 @@ export function SignupForm() {
         noValidate
       >
         <div className="text-center">
-          <BrandEmblem size={52} className="mx-auto mb-2" />
+          <BrandLogo height={40} className="mx-auto mb-2" />
           <p className="text-hd-caption text-hd-secondary font-bold tracking-[0.2em] uppercase">
             {copy("doctorOnboarding")}
           </p>
@@ -301,7 +301,7 @@ export function SignupForm() {
                       ? `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account&channels=${encodeURIComponent(createdChallenge.channels.join(","))}`
                       : `/verify-otp?challengeId=${encodeURIComponent(createdChallenge.id)}&purpose=verify_account`
                   }
-                  className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-primary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
+                  className="rounded-hd-field bg-hd-secondary text-hd-caption text-hd-secondary-foreground hover:bg-hd-success min-h-hd-target inline-flex items-center gap-1.5 px-3.5 py-1.5 font-bold shadow-xs transition-colors"
                 >
                   {copy("verifyNow")}{" "}
                   <ArrowRight aria-hidden="true" className="h-3.5 w-3.5 rtl:rotate-180" />

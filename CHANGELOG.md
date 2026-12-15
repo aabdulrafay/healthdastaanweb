@@ -4,6 +4,9 @@
 
 ## 2026-12-14
 
+- Completed U1 cross-client contrast & UX heuristic polish: fixed light/dark WCAG contrast on landing CTA (`1.37:1` -> white/90 on `hd-primary`) and auth/status accents, fixed `SearchableSelect` focus ring, aligned `12px` control radii, 120/200/300/0ms motion tokens, `48px` primary button height, Urdu Nastaliq weight (`400`, `36px` line height), and `PasswordField` inline trailing toggle alignment.
+- Aligned nav icons (`House`, `CalendarDays`, `FileText`), Urdu `"ہیلتھ داستان"` & `"مشترکہ مریض"` terminology, U-20 compact `BrandEmblem` vs Auth/Login full `BrandLogo` with light/dark swap, pre-hydration system theme script (`U-03`), `ErrorState` container hydration fix (`<div>`), and `StatusChip`/loading/retry states on `LockedChangeRequestsCard` and `CorrectionInboxPanel`.
+- Expanded `e2e/u1-contrast-axe.spec.ts` to scan 56 route/locale/theme cases after session hydration and added the `Run Axe Contrast Checks` step to `.github/workflows/e2e-tests.yml`.
 - Implemented dual-channel (phone and email) registration OTP steps, resend countdowns (including recovery flow), and inline 409 duplicate-account guidance with Sign in and Forgot password links.
 - Added Zod schemas and input masks aligned with backend validation rules, searchable reference selects from `/v1/reference/*`, and field-level server error forwarding in the BFF proxy.
 - Added `/doctor/profile/complete` and `/org/profile/complete`, middleware/layout profile-completion guards, completion/pending-review banners, and `PROFILE_INCOMPLETE` redirection.

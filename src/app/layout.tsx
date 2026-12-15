@@ -43,8 +43,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={locale}
       dir={dir}
+      suppressHydrationWarning
       className={`h-full ${plusJakarta.variable} ${nastaliq.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('healthdastaan-theme');var d=document.documentElement;var dark=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);d.classList.toggle('dark',dark);d.style.colorScheme=dark?'dark':'light';}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="selection:bg-hd-accent selection:text-hd-accent-foreground bg-hd-background text-hd-text-primary min-h-full antialiased">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <ThemePreference />
