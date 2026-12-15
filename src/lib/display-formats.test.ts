@@ -4,8 +4,10 @@ import {
   buildBulkSlotPayloads,
   formatCurrencyPkr,
   formatDate,
+  formatPakistanDateTime,
   formatPakistanPhone,
   formatPakistanTimeRange,
+  formatVitalValue,
   getPakistanDayKey,
   getPakistanWeekDays,
   getPakistanWeekStart,
@@ -94,5 +96,24 @@ describe("display formats", () => {
         slotType: "in_person",
       })
     ).toEqual([]);
+  });
+
+  it("formats component vitals such as Blood Pressure 120/80 mmHg and PKT timestamps", () => {
+    expect(
+      formatVitalValue({
+        code: "85354-9",
+        unit: "mmHg",
+        valueNumeric: null,
+        valueString: null,
+        components: [
+          { code: "8480-6", valueNumeric: 120, unit: "mmHg" },
+          { code: "8462-4", valueNumeric: 80, unit: "mmHg" },
+        ],
+      })
+    ).toBe("120/80 mmHg");
+    expect(formatVitalValue({ valueNumeric: 98.6, unit: "F" })).toBe("98.6 F");
+    expect(formatVitalValue({ valueString: "Normal" })).toBe("Normal");
+    expect(formatVitalValue({})).toBe("—");
+    expect(formatPakistanDateTime("2026-12-15T06:00:00Z", "en")).toContain("PKT");
   });
 });

@@ -34,6 +34,8 @@ import {
 
 export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) {
   const t = useTranslations("refinement");
+  const clinical = useTranslations("clinical");
+  const dataType = useTranslations("consentDataTypes");
   const locale = useLocale();
   const { success: announceSuccess, error: announceError } = useAlert();
 
@@ -58,6 +60,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
   } | null>(null);
   const [historyItems, setHistoryItems] = useState<RecordVersionHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
 
   const loadInbox = useCallback(async () => {
     setLoading(true);
@@ -84,11 +87,13 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
   const openHistory = async (recordType: SupportedRecordType, recordId: string) => {
     setHistoryTarget({ recordType, recordId });
     setHistoryLoading(true);
+    setHistoryError(null);
     try {
       const rows = await clinicalRecordsService.getRecordHistory(recordType, recordId);
       setHistoryItems(rows);
-    } catch {
+    } catch (err) {
       setHistoryItems([]);
+      setHistoryError(getUserFacingErrorMessage(err, t("historyLoadFailed")));
     } finally {
       setHistoryLoading(false);
     }
@@ -180,7 +185,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
             type="button"
             variant="outline"
             onClick={() => void loadInbox()}
-            aria-label="Refresh correction requests"
+            aria-label={t("refreshCorrections")}
           >
             <RefreshCw className="h-4 w-4" />
           </Button>
@@ -208,7 +213,19 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{item.recordType}</Badge>
+                  <Badge variant="outline">
+                    {item.recordType === "observation"
+                      ? dataType("vitals")
+                      : item.recordType === "condition"
+                        ? dataType("conditions")
+                        : item.recordType === "allergy"
+                          ? dataType("allergies")
+                          : item.recordType === "medication_statement"
+                            ? dataType("medications")
+                            : item.recordType === "document_reference"
+                              ? dataType("documents")
+                              : item.recordType}
+                  </Badge>
                   <StatusChip domain="doctor-verification" value={item.status} />
                 </div>
                 <p className="text-hd-small font-medium">{item.reason}</p>
@@ -327,7 +344,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
                 disabled={amendBusy}
                 onClick={() => setAmendTarget(null)}
               >
-                Cancel
+                {clinical("cancel")}
               </Button>
               <Button type="submit" disabled={amendBusy}>
                 {t("amendConfirm")}
@@ -354,6 +371,14 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
             <h2 className="text-hd-h2 font-bold">{t("historyTitle")}</h2>
             {historyLoading ? (
               <LoadingSkeleton />
+            ) : historyError ? (
+              <ErrorState
+                retry={() =>
+                  void openHistory(historyTarget.recordType, historyTarget.recordId)
+                }
+              >
+                {historyError}
+              </ErrorState>
             ) : historyItems.length === 0 ? (
               <EmptyState>{t("historyEmpty")}</EmptyState>
             ) : (
@@ -381,7 +406,7 @@ export function CorrectionInboxPanel({ onAmended }: { onAmended?: () => void }) 
               data-initial-focus
               onClick={() => setHistoryTarget(null)}
             >
-              Close
+              {clinical("closePreview")}
             </Button>
           </div>
         </Modal>

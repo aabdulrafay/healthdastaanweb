@@ -27,5 +27,9 @@ it("shows a paginated total, an empty list, and an error without inventing count
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "We could not load dashboard data."
   );
+  expect(screen.getByRole("link", { name: "Open" })).toHaveAttribute(
+    "href",
+    "/org/audits"
+  );
   expect(screen.queryByText("100%")).not.toBeInTheDocument();
 });

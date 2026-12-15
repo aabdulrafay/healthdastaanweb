@@ -187,6 +187,13 @@ export interface SharedPatientSummary {
     valueString?: string | null;
     unit?: string | null;
     effectiveTime?: string;
+    components?: Array<{
+      code?: string;
+      codeDisplay?: string;
+      valueNumeric?: number | null;
+      valueString?: string | null;
+      unit?: string | null;
+    }>;
   }>;
 }
 

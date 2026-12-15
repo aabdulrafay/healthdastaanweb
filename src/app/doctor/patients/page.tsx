@@ -29,6 +29,7 @@ export default function DoctorPatientsPage() {
   const locale = useLocale();
   const dataType = useTranslations("consentDataTypes");
   const t = useTranslations("sharedPatients");
+  const clinical = useTranslations("clinical");
   const ws = useTranslations("workspace");
   const [roster, setRoster] = useState<Roster>({ status: "loading" });
   const [search, setSearch] = useState("");
@@ -109,6 +110,7 @@ export default function DoctorPatientsPage() {
             <Input
               id="patient-search"
               type="search"
+              placeholder={clinical("searchPatientsPlaceholder")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />

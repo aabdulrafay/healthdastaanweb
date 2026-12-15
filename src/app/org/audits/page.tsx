@@ -9,7 +9,7 @@ import {
   LoadingSkeleton,
   PageHeader,
 } from "@/components/ui/states";
-import { formatDate } from "@/lib/display-formats";
+import { formatDate, formatVitalValue } from "@/lib/display-formats";
 import { useAlert } from "@/components/ui/alert-system";
 import { useEffect, useState } from "react";
 import {
@@ -404,8 +404,8 @@ export default function OrganizationSharedPatientsPage() {
                               className="text-hd-text-secondary mt-1 flex justify-between"
                             >
                               <span>{v.codeDisplay || v.code}</span>
-                              <span className="font-mono font-semibold">
-                                {v.valueNumeric ?? v.valueString} {v.unit || ""}
+                              <span className="font-mono font-semibold" dir="ltr">
+                                {formatVitalValue(v)}
                               </span>
                             </div>
                           ))}
