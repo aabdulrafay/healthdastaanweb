@@ -2,6 +2,10 @@
 
 # Web changelog
 
+## 2026-12-22
+
+- Clarified `PRACTITIONER_REFERENCE_UNAVAILABLE` error copy in `messages/en.json` and updated `vite`, `parse5`, and `semver` to resolve high/critical `npm audit` advisories.
+
 ## 2026-12-15
 
 - Updated `vercel.json` `X-Frame-Options` from `SAMEORIGIN` to `DENY`, disabled `X-Powered-By` via `poweredByHeader: false` in `next.config.ts`, and added `x-powered-by` header absence assertions in `e2e/cr02-refinement.spec.ts`.
