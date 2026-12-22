@@ -136,7 +136,7 @@
     "PROFILE_CHANGE_ALREADY_REVIEWED": "This request has already been processed.",
     "PROFILE_CHANGE_REVIEW_NOTE_REQUIRED": "Enter a review note.",
     "PROFILE_CHANGE_TARGET_INVALID": "This profile is unavailable for the proposed change.",
-    "PRACTITIONER_REFERENCE_UNAVAILABLE": "Select an active practitioner category.",
+    "PRACTITIONER_REFERENCE_UNAVAILABLE": "Select a valid professional category.",
     "PRACTITIONER_QUALIFICATION_MISMATCH": "Review the qualification and specialization selections.",
     "PMDC_CHECK_REQUIRED": "Record the manual PMDC register check before approval.",
     "PMDC_CHECK_NOT_APPLICABLE": "Use the checklist for this registration authority.",
