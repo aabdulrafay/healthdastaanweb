@@ -39,6 +39,7 @@ RUN npm run build
 # Runs as non-root user 'nextjs'
 # -----------------------------------------------------------------------------
 FROM node:22-alpine AS runner
+RUN apk update && apk upgrade --no-cache
 WORKDIR /app
 
 ENV NODE_ENV=production
