@@ -4,6 +4,7 @@
 
 ## 2026-12-22
 
+- Upgraded Alpine packages in `Dockerfile` (`apk update && apk upgrade --no-cache`) to clear container base-image vulnerabilities.
 - Clarified `PRACTITIONER_REFERENCE_UNAVAILABLE` error copy in `messages/en.json` and updated `vite`, `parse5`, and `semver` to resolve high/critical `npm audit` advisories.
 
 ## 2026-12-15
