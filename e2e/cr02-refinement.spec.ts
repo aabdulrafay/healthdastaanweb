@@ -776,4 +776,82 @@ test.describe("CR-02 refinement verification suite", () => {
       )
     ).toBeVisible();
   });
+
+  test("doctor profile completion separates incomplete fields from waiting for approval", async ({
+    page,
+    baseURL,
+  }) => {
+    const token = createFixtureToken("practitioner");
+    await page.context().addCookies([
+      {
+        name: "hd_access_token",
+        value: token,
+        url: baseURL || "http://127.0.0.1:3001",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ]);
+    await page.route("**/api/**/auth/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "doc-1",
+          role: "practitioner",
+          roles: ["practitioner"],
+          email: "doc@example.com",
+          profile: { status: "pending_review", missingFields: [] },
+          profilesByRole: {
+            practitioner: { status: "pending_review", missingFields: [] },
+          },
+        }),
+      });
+    });
+    await page.route("**/api/proxy/practitioners/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ data: { qualification: "MBBS" } }),
+      });
+    });
+
+    await page.goto("/doctor/profile/complete");
+    await expect(page.getByTestId("doctor-waiting-approval")).toBeVisible();
+    await expect(page.locator("#complete-qualification")).toHaveCount(0);
+  });
+
+  test("org profile completion shows waiting for approval when pending_review", async ({
+    page,
+    baseURL,
+  }) => {
+    const token = createFixtureToken("org_owner");
+    await page.context().addCookies([
+      {
+        name: "hd_access_token",
+        value: token,
+        url: baseURL || "http://127.0.0.1:3001",
+        httpOnly: true,
+        sameSite: "Lax",
+      },
+    ]);
+    await page.route("**/api/**/auth/me", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id: "org-1",
+          role: "org_staff",
+          roles: ["org_staff"],
+          email: "org@example.com",
+          profile: { status: "pending_review", missingFields: [] },
+          profilesByRole: {
+            org_staff: { status: "pending_review", missingFields: [] },
+          },
+        }),
+      });
+    });
+
+    await page.goto("/org/profile/complete");
+    await expect(page.getByTestId("org-waiting-approval")).toBeVisible();
+  });
 });

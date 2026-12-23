@@ -90,36 +90,56 @@ export default function OrgProfileCompletePage() {
 
       {!loading && user && (
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-hd-body font-bold">
-                {t("missingItemsTitle")}
-              </CardTitle>
-              <CardDescription className="text-hd-caption">
-                {profileStatus.status === "pending_review"
-                  ? t("pendingReviewBanner")
-                  : t("completeProfileSubtitle")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {missingFields.length === 0 ? (
-                <div className="text-hd-secondary flex items-center gap-2 text-sm font-medium">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{t("verified")}</span>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {missingFields.map((code) => (
-                    <Badge key={code} variant="outline">
-                      {t.has(`missingFieldLabels.${code}` as never)
-                        ? t(`missingFieldLabels.${code}` as never)
-                        : code}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {profileStatus.status === "pending_review" && missingFields.length === 0 ? (
+            <Card data-testid="org-waiting-approval">
+              <CardHeader>
+                <CardTitle className="text-hd-body font-bold">
+                  {t("pendingReviewBanner")}
+                </CardTitle>
+                <CardDescription className="text-hd-caption">
+                  {t("completeProfileSubtitle")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push("/org")}
+                >
+                  {t("continueLater")}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-hd-body font-bold">
+                  {t("missingItemsTitle")}
+                </CardTitle>
+                <CardDescription className="text-hd-caption">
+                  {t("completeProfileSubtitle")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {missingFields.length === 0 ? (
+                  <div className="text-hd-secondary flex items-center gap-2 text-sm font-medium">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>{t("verified")}</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {missingFields.map((code) => (
+                      <Badge key={code} variant="outline">
+                        {t.has(`missingFieldLabels.${code}` as never)
+                          ? t(`missingFieldLabels.${code}` as never)
+                          : code}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           <ContactVerificationCard user={user} onUpdated={loadData} />
 
