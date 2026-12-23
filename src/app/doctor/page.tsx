@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Calendar, Settings, Users } from "lucide-react";
 import { DashboardCounts } from "@/components/ui/dashboard-counts";
+import { DoctorAvailabilityPanel } from "@/components/doctor/doctor-availability-panel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function Page() {
@@ -9,6 +10,7 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <DashboardCounts title={t("doctor")} />
+      <DoctorAvailabilityPanel />
       <section className="grid gap-4 sm:grid-cols-3" aria-label="Quick actions">
         <Link href="/doctor/schedule" className="block">
           <Card className="hover:border-hd-secondary transition-colors">
