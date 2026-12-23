@@ -4,6 +4,7 @@
 
 ## 2026-12-23
 
+- Separated `pending_review` ("Waiting for approval") from `incomplete` profile completion on `/doctor/profile/complete` and `/org/profile/complete`, added missing practitioner profile fields (`category`, `registration_authority`, `registration_number`, `specialization`), and added Playwright tests.
 - Restricted doctor signup fallback and UI to active practitioner categories (`Psychiatrist`, `Clinical Psychologist`, `Counselor`), updated category label to `"Select your professional category"`, cleared dependent selections on category change, and added `PRACTITIONER_CATEGORY_INACTIVE` copy in English and Urdu.
 
 ## 2026-12-22
