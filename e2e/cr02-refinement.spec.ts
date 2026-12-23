@@ -652,12 +652,18 @@ test.describe("CR-02 refinement verification suite", () => {
               canRecordDiagnoses: false,
               canWriteClinicalNotes: false,
               qualifications: [
-                { qualificationCode: "MBBS", qualification: { code: "MBBS", display: "MBBS" } },
+                {
+                  qualificationCode: "MBBS",
+                  qualification: { code: "MBBS", display: "MBBS" },
+                },
               ],
               specializations: [
                 {
                   specializationCode: "General Psychiatry",
-                  specialization: { code: "General Psychiatry", display: "General Psychiatry" },
+                  specialization: {
+                    code: "General Psychiatry",
+                    display: "General Psychiatry",
+                  },
                 },
               ],
             },
@@ -670,12 +676,18 @@ test.describe("CR-02 refinement verification suite", () => {
               canRecordDiagnoses: false,
               canWriteClinicalNotes: false,
               qualifications: [
-                { qualificationCode: "ADCP", qualification: { code: "ADCP", display: "ADCP" } },
+                {
+                  qualificationCode: "ADCP",
+                  qualification: { code: "ADCP", display: "ADCP" },
+                },
               ],
               specializations: [
                 {
                   specializationCode: "Adult Psychology",
-                  specialization: { code: "Adult Psychology", display: "Adult Psychology" },
+                  specialization: {
+                    code: "Adult Psychology",
+                    display: "Adult Psychology",
+                  },
                 },
               ],
             },
@@ -690,13 +702,19 @@ test.describe("CR-02 refinement verification suite", () => {
               qualifications: [
                 {
                   qualificationCode: "MS in Counseling",
-                  qualification: { code: "MS in Counseling", display: "MS in Counseling" },
+                  qualification: {
+                    code: "MS in Counseling",
+                    display: "MS in Counseling",
+                  },
                 },
               ],
               specializations: [
                 {
                   specializationCode: "Student Counseling",
-                  specialization: { code: "Student Counseling", display: "Student Counseling" },
+                  specialization: {
+                    code: "Student Counseling",
+                    display: "Student Counseling",
+                  },
                 },
               ],
             },
@@ -727,7 +745,9 @@ test.describe("CR-02 refinement verification suite", () => {
 
     await page.locator("#signup-category").click();
     await expect(page.getByRole("option", { name: "Psychiatrist" })).toBeVisible();
-    await expect(page.getByRole("option", { name: "Clinical Psychologist" })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Clinical Psychologist" })
+    ).toBeVisible();
     await expect(page.getByRole("option", { name: "Counselor" })).toBeVisible();
     await expect(page.getByRole("option", { name: "Medical doctor" })).toHaveCount(0);
 
@@ -751,7 +771,9 @@ test.describe("CR-02 refinement verification suite", () => {
     await page.getByRole("button", { name: "Request Practitioner Access" }).click();
 
     await expect(
-      page.getByText("This category is not available yet. Please choose another category.")
+      page.getByText(
+        "This category is not available yet. Please choose another category."
+      )
     ).toBeVisible();
   });
 });
