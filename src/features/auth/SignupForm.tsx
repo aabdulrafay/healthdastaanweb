@@ -69,6 +69,17 @@ const schema = z
     acceptedTerms: z.boolean().refine((value) => value, "Please accept the terms"),
   })
   .superRefine((data, ctx) => {
+    const needsPmdc = data.category === "psychiatrist";
+    if (
+      (needsPmdc || (data.registrationNumber ?? "").trim().length > 0) &&
+      !pmdcNumber.safeParse(data.registrationNumber ?? "").success
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["registrationNumber"],
+        message: "Enter a valid PMDC registration number (for example 12345-P)",
+      });
+    }
     if (data.qualificationYear) {
       const yr = Number(data.qualificationYear);
       if (
@@ -199,7 +210,10 @@ export function SignupForm() {
     setErrorRef(null);
     setDuplicateField(null);
     setServerFieldErrors({});
-    if (requiresRegistrationNumber && !pmdcNumber.safeParse(data.registrationNumber ?? "").success) {
+    if (
+      requiresRegistrationNumber &&
+      !pmdcNumber.safeParse(data.registrationNumber ?? "").success
+    ) {
       setServerFieldErrors({ registrationNumber: copy("validateLicensePmdc") });
       return;
     }

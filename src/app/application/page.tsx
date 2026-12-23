@@ -128,8 +128,14 @@ export default function ApplicationPage() {
             </p>
           )}
           {data.rejectionReason && <p>{data.rejectionReason}</p>}
-          {Array.isArray(data.credentialRequirements) && data.credentialRequirements.length > 0 ? (
-            <section className="space-y-3" aria-label={isUr ? "دستاویزات جو ہمیں درکار ہیں" : "Documents we need from you"}>
+          {Array.isArray(data.credentialRequirements) &&
+          data.credentialRequirements.length > 0 ? (
+            <section
+              className="space-y-3"
+              aria-label={
+                isUr ? "دستاویزات جو ہمیں درکار ہیں" : "Documents we need from you"
+              }
+            >
               <div className="space-y-1">
                 <h2 className="text-base font-semibold">
                   {isUr ? "دستاویزات جو ہمیں درکار ہیں" : "Documents we need from you"}
@@ -142,7 +148,9 @@ export default function ApplicationPage() {
               </div>
               <ul className="space-y-3">
                 {data.credentialRequirements.map((req) => {
-                  const uploaded = data.credentials.find((c) => c.docType === req.docType);
+                  const uploaded = data.credentials.find(
+                    (c) => c.docType === req.docType
+                  );
                   const label = isUr ? req.labelUr : req.labelEn;
                   const help = isUr ? req.helpTextUr : req.helpTextEn;
                   return (
@@ -154,16 +162,22 @@ export default function ApplicationPage() {
                         <span className="font-medium">{label}</span>
                         <Badge variant={req.required ? "default" : "outline"}>
                           {req.required
-                            ? isUr ? "لازمی" : "Required"
-                            : isUr ? "اختیاری" : "Optional"}
+                            ? isUr
+                              ? "لازمی"
+                              : "Required"
+                            : isUr
+                              ? "اختیاری"
+                              : "Optional"}
                         </Badge>
                       </div>
                       <p className="text-hd-small text-hd-text-secondary">{help}</p>
                       {uploaded ? (
                         <div className="space-y-2 pt-1">
-                          <p className="text-hd-small break-all font-medium">
+                          <p className="text-hd-small font-medium break-all">
                             <bdi>{uploaded.fileName}</bdi> ·{" "}
-                            <span className="text-hd-text-secondary">{uploaded.status}</span>
+                            <span className="text-hd-text-secondary">
+                              {uploaded.status}
+                            </span>
                           </p>
                           {editable && uploaded.status === "pending" && (
                             <div className="flex flex-wrap items-center gap-2">
@@ -200,7 +214,10 @@ export default function ApplicationPage() {
                 <>
                   <label>
                     {t("type")}{" "}
-                    <Select value={kind} onChange={(event) => setKind(event.target.value)}>
+                    <Select
+                      value={kind}
+                      onChange={(event) => setKind(event.target.value)}
+                    >
                       <option value="pmdc_license">{t("license")}</option>
                       <option value="degree">{t("degree")}</option>
                       <option value="national_id">{t("id")}</option>
@@ -215,7 +232,10 @@ export default function ApplicationPage() {
               )}
               <ul className="space-y-3">
                 {data.credentials.map((item) => (
-                  <li key={item.id} className="rounded-hd-field border-hd-border border p-4">
+                  <li
+                    key={item.id}
+                    className="rounded-hd-field border-hd-border border p-4"
+                  >
                     <p className="break-all">
                       <bdi>{item.fileName}</bdi>
                     </p>

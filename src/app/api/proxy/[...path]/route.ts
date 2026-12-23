@@ -175,7 +175,8 @@ async function handleProxy(
           return NextResponse.json(
             {
               statusCode: backendRes.status,
-              errorCode: backendRes.status === 413 ? "PAYLOAD_TOO_LARGE" : "REQUEST_FAILED",
+              errorCode:
+                backendRes.status === 413 ? "PAYLOAD_TOO_LARGE" : "REQUEST_FAILED",
               requestId,
             },
             { status: backendRes.status, headers: responseHeaders }

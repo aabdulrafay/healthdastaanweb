@@ -9,7 +9,8 @@ export function OfflineBanner() {
   const [isOffline, setIsOffline] = useState(false);
 
   useEffect(() => {
-    const sync = () => setIsOffline(typeof navigator !== "undefined" && navigator.onLine === false);
+    const sync = () =>
+      setIsOffline(typeof navigator !== "undefined" && navigator.onLine === false);
     sync();
     window.addEventListener("online", sync);
     window.addEventListener("offline", sync);
