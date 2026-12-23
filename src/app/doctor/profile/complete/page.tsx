@@ -39,6 +39,10 @@ export default function DoctorProfileCompletePage() {
   const [errorRef, setErrorRef] = useState<string | null>(null);
 
   const [qualification, setQualification] = useState("");
+  const [categoryReferenceCode, setCategoryReferenceCode] = useState("");
+  const [registrationAuthority, setRegistrationAuthority] = useState("PMDC");
+  const [registrationNumber, setRegistrationNumber] = useState("");
+  const [specialtyCode, setSpecialtyCode] = useState("");
   const [practiceAddress, setPracticeAddress] = useState("");
   const [feeAmount, setFeeAmount] = useState("");
   const [feeNightAmount, setFeeNightAmount] = useState("");
@@ -113,6 +117,16 @@ export default function DoctorProfileCompletePage() {
     setSaving(true);
     try {
       await doctorService.updatePractitionerProfile({
+        ...(categoryReferenceCode.trim()
+          ? { categoryReferenceCode: categoryReferenceCode.trim() }
+          : {}),
+        ...(registrationAuthority.trim()
+          ? { registrationAuthority: registrationAuthority.trim() }
+          : {}),
+        ...(registrationNumber.trim()
+          ? { registrationNumber: registrationNumber.trim().toUpperCase() }
+          : {}),
+        ...(specialtyCode.trim() ? { specialtyCode: specialtyCode.trim() } : {}),
         ...(qualification.trim() ? { qualification: qualification.trim() } : {}),
         ...(practiceAddress.trim() ? { practiceAddress: practiceAddress.trim() } : {}),
         serviceMode,
@@ -167,128 +181,217 @@ export default function DoctorProfileCompletePage() {
 
       {!loading && user && (
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-hd-body font-bold">
-                {t("missingItemsTitle")}
-              </CardTitle>
-              <CardDescription className="text-hd-caption">
-                {profileStatus.status === "pending_review"
-                  ? t("pendingReviewBanner")
-                  : t("completeProfileSubtitle")}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {missingFields.length === 0 ? (
-                <div className="text-hd-secondary flex items-center gap-2 text-sm font-medium">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{t("verified")}</span>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {missingFields.map((code) => (
-                    <Badge key={code} variant="outline">
-                      {t.has(`missingFieldLabels.${code}` as never)
-                        ? t(`missingFieldLabels.${code}` as never)
-                        : code}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-hd-body font-bold">{tc("directory")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={(e) => void handleCompleteSubmit(e)} className="space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="complete-qualification">{tc("qualification")}</Label>
-                    <Input
-                      id="complete-qualification"
-                      value={qualification}
-                      onChange={(e) => setQualification(e.target.value)}
-                      placeholder="MBBS, FCPS"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="complete-mode">{tc("serviceMode")}</Label>
-                    <Select
-                      id="complete-mode"
-                      value={serviceMode}
-                      onChange={(e) =>
-                        setServiceMode(e.target.value as "online" | "in_person" | "both")
-                      }
-                      className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted min-h-hd-target w-full border px-3"
-                    >
-                      <option value="both">{tc("both")}</option>
-                      <option value="online">{tc("online")}</option>
-                      <option value="in_person">{tc("inPerson")}</option>
-                    </Select>
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="complete-address">
-                      {t("missingFieldLabels.practice_address")}
-                    </Label>
-                    <Input
-                      id="complete-address"
-                      value={practiceAddress}
-                      onChange={(e) => setPracticeAddress(e.target.value)}
-                      placeholder="Sector F-8/3, Islamabad"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="complete-fee">{tc("fee")}</Label>
-                    <Input
-                      id="complete-fee"
-                      type="number"
-                      min="0"
-                      max="50000"
-                      step="1"
-                      value={feeAmount}
-                      onChange={(e) => setFeeAmount(e.target.value)}
-                      placeholder="1500"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="complete-fee-night">{tc("feeNight")}</Label>
-                    <Input
-                      id="complete-fee-night"
-                      type="number"
-                      min="0"
-                      max="50000"
-                      step="1"
-                      value={feeNightAmount}
-                      onChange={(e) => setFeeNightAmount(e.target.value)}
-                      placeholder="2500"
-                    />
-                  </div>
-                  <div className="space-y-1.5 sm:col-span-2">
-                    <Label htmlFor="complete-cred" className="flex items-center gap-1.5">
-                      <FileUp className="h-4 w-4" />
-                      {t("missingFieldLabels.credential_documents")}
-                    </Label>
-                    <Input
-                      id="complete-cred"
-                      type="file"
-                      accept="application/pdf,image/jpeg,image/png"
-                      onChange={(e) => setCredFile(e.target.files?.[0] ?? null)}
-                    />
-                  </div>
-                </div>
-
-                <Button type="submit" disabled={saving} className="gap-1.5">
-                  <Save className="h-4 w-4" />
-                  {tc(saving ? "profileSaving" : "profileSave")}
+          {profileStatus.status === "pending_review" && missingFields.length === 0 ? (
+            <Card data-testid="doctor-waiting-approval">
+              <CardHeader>
+                <CardTitle className="text-hd-body font-bold">
+                  {t("pendingReviewBanner")}
+                </CardTitle>
+                <CardDescription className="text-hd-caption">
+                  {t("completeProfileSubtitle")}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-3">
+                <Button type="button" onClick={() => void loadData()}>
+                  {t("verified")}
                 </Button>
-              </form>
-            </CardContent>
-          </Card>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push("/doctor")}
+                >
+                  {t("continueLater")}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-hd-body font-bold">
+                    {t("missingItemsTitle")}
+                  </CardTitle>
+                  <CardDescription className="text-hd-caption">
+                    {t("completeProfileSubtitle")}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {missingFields.length === 0 ? (
+                    <div className="text-hd-secondary flex items-center gap-2 text-sm font-medium">
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>{t("verified")}</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {missingFields.map((code) => (
+                        <Badge key={code} variant="outline">
+                          {t.has(`missingFieldLabels.${code}` as never)
+                            ? t(`missingFieldLabels.${code}` as never)
+                            : code}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
 
-          <ContactVerificationCard user={user} onUpdated={loadData} />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-hd-body font-bold">
+                    {tc("directory")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form
+                    onSubmit={(e) => void handleCompleteSubmit(e)}
+                    className="space-y-4"
+                  >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {missingFields.includes("category") && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="complete-category">
+                            {t("missingFieldLabels.category")}
+                          </Label>
+                          <Input
+                            id="complete-category"
+                            value={categoryReferenceCode}
+                            onChange={(e) => setCategoryReferenceCode(e.target.value)}
+                            placeholder="psychiatrist"
+                          />
+                        </div>
+                      )}
+                      {missingFields.includes("registration_authority") && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="complete-reg-authority">
+                            {t("missingFieldLabels.registration_authority")}
+                          </Label>
+                          <Input
+                            id="complete-reg-authority"
+                            value={registrationAuthority}
+                            onChange={(e) => setRegistrationAuthority(e.target.value)}
+                            placeholder="PMDC"
+                          />
+                        </div>
+                      )}
+                      {missingFields.includes("registration_number") && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="complete-reg-number">
+                            {t("missingFieldLabels.registration_number")}
+                          </Label>
+                          <Input
+                            id="complete-reg-number"
+                            value={registrationNumber}
+                            onChange={(e) => setRegistrationNumber(e.target.value)}
+                            placeholder="12345-P"
+                          />
+                        </div>
+                      )}
+                      {missingFields.includes("specialization") && (
+                        <div className="space-y-1.5">
+                          <Label htmlFor="complete-specialization">
+                            {t("missingFieldLabels.specialization")}
+                          </Label>
+                          <Input
+                            id="complete-specialization"
+                            value={specialtyCode}
+                            onChange={(e) => setSpecialtyCode(e.target.value)}
+                            placeholder="General Psychiatry"
+                          />
+                        </div>
+                      )}
+                      <div className="space-y-1.5">
+                        <Label htmlFor="complete-qualification">
+                          {tc("qualification")}
+                        </Label>
+                        <Input
+                          id="complete-qualification"
+                          value={qualification}
+                          onChange={(e) => setQualification(e.target.value)}
+                          placeholder="MBBS, FCPS"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="complete-mode">{tc("serviceMode")}</Label>
+                        <Select
+                          id="complete-mode"
+                          value={serviceMode}
+                          onChange={(e) =>
+                            setServiceMode(
+                              e.target.value as "online" | "in_person" | "both"
+                            )
+                          }
+                          className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted min-h-hd-target w-full border px-3"
+                        >
+                          <option value="both">{tc("both")}</option>
+                          <option value="online">{tc("online")}</option>
+                          <option value="in_person">{tc("inPerson")}</option>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <Label htmlFor="complete-address">
+                          {t("missingFieldLabels.practice_address")}
+                        </Label>
+                        <Input
+                          id="complete-address"
+                          value={practiceAddress}
+                          onChange={(e) => setPracticeAddress(e.target.value)}
+                          placeholder="Sector F-8/3, Islamabad"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="complete-fee">{tc("fee")}</Label>
+                        <Input
+                          id="complete-fee"
+                          type="number"
+                          min="0"
+                          max="50000"
+                          step="1"
+                          value={feeAmount}
+                          onChange={(e) => setFeeAmount(e.target.value)}
+                          placeholder="1500"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="complete-fee-night">{tc("feeNight")}</Label>
+                        <Input
+                          id="complete-fee-night"
+                          type="number"
+                          min="0"
+                          max="50000"
+                          step="1"
+                          value={feeNightAmount}
+                          onChange={(e) => setFeeNightAmount(e.target.value)}
+                          placeholder="2500"
+                        />
+                      </div>
+                      <div className="space-y-1.5 sm:col-span-2">
+                        <Label
+                          htmlFor="complete-cred"
+                          className="flex items-center gap-1.5"
+                        >
+                          <FileUp className="h-4 w-4" />
+                          {t("missingFieldLabels.credential_documents")}
+                        </Label>
+                        <Input
+                          id="complete-cred"
+                          type="file"
+                          accept="application/pdf,image/jpeg,image/png"
+                          onChange={(e) => setCredFile(e.target.files?.[0] ?? null)}
+                        />
+                      </div>
+                    </div>
+
+                    <Button type="submit" disabled={saving} className="gap-1.5">
+                      <Save className="h-4 w-4" />
+                      {tc(saving ? "profileSaving" : "profileSave")}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+
+              <ContactVerificationCard user={user} onUpdated={loadData} />
+            </>
+          )}
         </div>
       )}
     </div>
