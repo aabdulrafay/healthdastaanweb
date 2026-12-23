@@ -2,6 +2,10 @@
 
 # Web changelog
 
+## 2026-12-23
+
+- Restricted doctor signup fallback and UI to active practitioner categories (`Psychiatrist`, `Clinical Psychologist`, `Counselor`), updated category label to `"Select your professional category"`, cleared dependent selections on category change, and added `PRACTITIONER_CATEGORY_INACTIVE` copy in English and Urdu.
+
 ## 2026-12-22
 
 - Upgraded Alpine packages in `Dockerfile` (`apk update && apk upgrade --no-cache`) to clear container base-image vulnerabilities.
