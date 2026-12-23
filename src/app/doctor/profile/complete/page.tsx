@@ -127,14 +127,16 @@ export default function DoctorProfileCompletePage() {
           ? { registrationNumber: registrationNumber.trim().toUpperCase() }
           : {}),
         ...(specialtyCode.trim() ? { specialtyCode: specialtyCode.trim() } : {}),
-        ...(qualification.trim() ? { qualification: qualification.trim() } : {}),
+        ...(user?.practitioner?.verificationStatus !== "approved" && qualification.trim()
+          ? { qualification: qualification.trim() }
+          : {}),
         ...(practiceAddress.trim() ? { practiceAddress: practiceAddress.trim() } : {}),
         serviceMode,
         feeAmount: parsedFee,
         feeNightAmount: parsedNightFee,
         feeCurrency: "PKR",
       });
-      if (credFile) {
+      if (credFile && user?.practitioner?.verificationStatus !== "approved") {
         await profileService.uploadPractitionerCredential(credFile, "pmdc_license");
         setCredFile(null);
       }
@@ -198,7 +200,7 @@ export default function DoctorProfileCompletePage() {
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => router.push("/doctor")}
+                  onClick={() => router.push("/doctor/settings")}
                 >
                   {t("continueLater")}
                 </Button>
@@ -364,21 +366,23 @@ export default function DoctorProfileCompletePage() {
                           placeholder="2500"
                         />
                       </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <Label
-                          htmlFor="complete-cred"
-                          className="flex items-center gap-1.5"
-                        >
-                          <FileUp className="h-4 w-4" />
-                          {t("missingFieldLabels.credential_documents")}
-                        </Label>
-                        <Input
-                          id="complete-cred"
-                          type="file"
-                          accept="application/pdf,image/jpeg,image/png"
-                          onChange={(e) => setCredFile(e.target.files?.[0] ?? null)}
-                        />
-                      </div>
+                      {user?.practitioner?.verificationStatus !== "approved" && (
+                        <div className="space-y-1.5 sm:col-span-2">
+                          <Label
+                            htmlFor="complete-cred"
+                            className="flex items-center gap-1.5"
+                          >
+                            <FileUp className="h-4 w-4" />
+                            {t("missingFieldLabels.credential_documents")}
+                          </Label>
+                          <Input
+                            id="complete-cred"
+                            type="file"
+                            accept="application/pdf,image/jpeg,image/png"
+                            onChange={(e) => setCredFile(e.target.files?.[0] ?? null)}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <Button type="submit" disabled={saving} className="gap-1.5">

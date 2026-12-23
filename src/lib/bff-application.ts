@@ -5,7 +5,7 @@ export const APPLICATION_COOKIE = "hd_application_token";
 export function setApplicationCookie(response: NextResponse, token: string) {
   response.cookies.set(APPLICATION_COOKIE, token, {
     httpOnly: true,
-    secure: true,
+    secure: process.env.NODE_ENV !== "development",
     sameSite: "strict",
     path: "/api",
     maxAge: token ? 600 : 0,

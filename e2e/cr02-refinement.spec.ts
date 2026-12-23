@@ -765,7 +765,7 @@ test.describe("CR-02 refinement verification suite", () => {
     await page.locator("#signup-fullName").fill("Dr. Ayesha Synthetic");
     await page.locator("#signup-email").fill("ayesha.synthetic@example.com");
     await page.locator("#signup-phone").fill("03001234567");
-    await page.locator("#signup-regNum").fill("12345-P");
+    await expect(page.locator("#signup-regNum")).toHaveCount(0);
     await page.locator("#signup-password").fill("StrongPass!123");
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Request Practitioner Access" }).click();

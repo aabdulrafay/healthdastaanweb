@@ -59,7 +59,7 @@ const schema = z
     nationalId: optionalCnicNumber,
     dateOfBirth: z.union([z.literal(""), dateOfBirth]).optional(),
     password: strongPassword,
-    registrationNumber: pmdcNumber,
+    registrationNumber: z.string().trim().optional(),
     category: z.string().trim().min(1, "Select your professional category"),
     qualificationCodes: z.array(z.string()).optional(),
     specializationCodes: z.array(z.string()).optional(),
@@ -69,6 +69,17 @@ const schema = z
     acceptedTerms: z.boolean().refine((value) => value, "Please accept the terms"),
   })
   .superRefine((data, ctx) => {
+    const needsPmdc = data.category === "psychiatrist";
+    if (
+      (needsPmdc || (data.registrationNumber ?? "").trim().length > 0) &&
+      !pmdcNumber.safeParse(data.registrationNumber ?? "").success
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["registrationNumber"],
+        message: "Enter a valid PMDC registration number (for example 12345-P)",
+      });
+    }
     if (data.qualificationYear) {
       const yr = Number(data.qualificationYear);
       if (
@@ -176,6 +187,9 @@ export function SignupForm() {
     () => categories.find((c) => c.code === selectedCategoryCode),
     [categories, selectedCategoryCode]
   );
+  const requiresRegistrationNumber =
+    selectedCategoryObj?.requiresRegistrationNumber ??
+    (selectedCategoryCode ? selectedCategoryCode === "psychiatrist" : true);
 
   const qualificationOptions = useMemo(() => {
     const linked = selectedCategoryObj?.qualifications?.map((q) => q.qualification) ?? [];
@@ -196,6 +210,13 @@ export function SignupForm() {
     setErrorRef(null);
     setDuplicateField(null);
     setServerFieldErrors({});
+    if (
+      requiresRegistrationNumber &&
+      !pmdcNumber.safeParse(data.registrationNumber ?? "").success
+    ) {
+      setServerFieldErrors({ registrationNumber: copy("validateLicensePmdc") });
+      return;
+    }
 
     try {
       const response = await authService.registerPractitioner({
@@ -206,7 +227,9 @@ export function SignupForm() {
         nationalIdType: data.nationalId ? "cnic" : undefined,
         dateOfBirth: data.dateOfBirth || undefined,
         password: data.password,
-        registrationNumber: data.registrationNumber,
+        ...(requiresRegistrationNumber && data.registrationNumber
+          ? { registrationNumber: data.registrationNumber }
+          : {}),
         category: data.category as PractitionerCategory,
         categoryReferenceCode: data.category,
         qualificationCodes: data.qualificationCodes?.length
@@ -388,33 +411,35 @@ export function SignupForm() {
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-regNum"
-              label={copy("license")}
-              required
-              hint={copy("pmdcHint")}
-              error={
-                errors.registrationNumber
-                  ? copy("validateLicensePmdc")
-                  : serverFieldErrors.registrationNumber
-              }
-            >
-              <Input
+          {requiresRegistrationNumber && (
+            <div className="space-y-1.5">
+              <FormField
                 id="signup-regNum"
-                dir="ltr"
-                placeholder="12345-P"
-                {...register("registrationNumber", {
-                  onChange: (e) => {
-                    e.target.value = formatPmdcInputMask(e.target.value);
-                  },
-                })}
-              />
-            </FormField>
-            {duplicateField?.field === "registrationNumber" && (
-              <DuplicateAccountNotice message={duplicateField.message} />
-            )}
-          </div>
+                label={copy("license")}
+                required
+                hint={copy("pmdcHint")}
+                error={
+                  errors.registrationNumber
+                    ? copy("validateLicensePmdc")
+                    : serverFieldErrors.registrationNumber
+                }
+              >
+                <Input
+                  id="signup-regNum"
+                  dir="ltr"
+                  placeholder="12345-P"
+                  {...register("registrationNumber", {
+                    onChange: (e) => {
+                      e.target.value = formatPmdcInputMask(e.target.value);
+                    },
+                  })}
+                />
+              </FormField>
+              {duplicateField?.field === "registrationNumber" && (
+                <DuplicateAccountNotice message={duplicateField.message} />
+              )}
+            </div>
+          )}
 
           <div className="space-y-1.5">
             <FormField

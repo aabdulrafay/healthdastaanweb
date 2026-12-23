@@ -7,11 +7,28 @@ export interface ReferenceItem {
   active?: boolean;
 }
 
+export interface CredentialRequirementItem {
+  docType: string;
+  labelEn: string;
+  labelUr: string;
+  helpTextEn: string;
+  helpTextUr: string;
+  required: boolean;
+}
+
+export interface FeeScheduleReference {
+  dayStartHour: number;
+  nightStartHour: number;
+  timezone: string;
+}
+
 export interface PractitionerCategoryReference extends ReferenceItem {
   canPrescribeMedicines: boolean;
   canOrderLabTests: boolean;
   canRecordDiagnoses: boolean;
   canWriteClinicalNotes: boolean;
+  requiresRegistrationNumber?: boolean;
+  credentialRequirements?: CredentialRequirementItem[];
   qualifications: Array<{
     qualificationCode: string;
     qualification: ReferenceItem;
