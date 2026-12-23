@@ -160,6 +160,7 @@
     "REQUEST_NOT_ACTIONABLE": "This request can no longer be modified.",
     "TIME_REQUEST_TOO_SOON": "Requested time must be at least 2 hours in the future.",
     "TIME_REQUEST_CONFLICT": "This time conflicts with an existing appointment or booked slot.",
+    "PAGINATION_LIMIT_EXCEEDED": "Page size cannot exceed 100 items.",
     "BAD_REQUEST": "Check your entries and try again.",
     "UNAUTHORIZED": "We could not verify your sign-in. Try again.",
     "FORBIDDEN": "You do not have access to this action.",
