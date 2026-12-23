@@ -155,9 +155,10 @@ function mockDoctorRoutes(page: import("@playwright/test").Page) {
         },
       })
     ),
-    page.route("**/api/proxy/v1/shared/patients", (route) =>
-      route.fulfill({ json: [patient] })
-    ),
+    page.route("**/api/proxy/v1/shared/patients*", (route) => {
+      if (route.request().url().includes("/summary")) return route.fallback();
+      return route.fulfill({ json: [patient] });
+    }),
     page.route("**/api/proxy/v1/shared/patients/*/summary", (route) =>
       route.fulfill({
         json: {
