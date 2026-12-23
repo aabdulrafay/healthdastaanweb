@@ -115,27 +115,6 @@ export function SignupForm() {
   } | null>(null);
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    let active = true;
-    Promise.all([
-      referenceService.getPractitionerCategories(),
-      referenceService.getQualifications(),
-      referenceService.getSpecializations(),
-    ])
-      .then(([cats, quals, specs]) => {
-        if (!active) return;
-        if (cats.length > 0) setCategories(cats);
-        setQualifications(quals);
-        setSpecializations(specs);
-      })
-      .catch(() => {
-        // Fallback categories remain available silently
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const {
     register,
     control,
@@ -147,28 +126,50 @@ export function SignupForm() {
     resolver: zodResolver(schema),
     defaultValues: {
       acceptedTerms: false,
-      category: "general_physician",
+      category: "psychiatrist",
       qualificationCodes: [],
       specializationCodes: [],
     },
   });
 
-  const [selectedCategoryCode, setSelectedCategoryCode] = useState("general_physician");
+  const [selectedCategoryCode, setSelectedCategoryCode] = useState("psychiatrist");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      referenceService.getPractitionerCategories(),
+      referenceService.getQualifications(),
+      referenceService.getSpecializations(),
+    ])
+      .then(([cats, quals, specs]) => {
+        if (!active) return;
+        const activeCats = cats.filter((c) => c.active !== false);
+        if (activeCats.length > 0) {
+          setCategories(activeCats);
+          setSelectedCategoryCode((prev) => {
+            if (activeCats.some((c) => c.code === prev)) return prev;
+            const firstCode = activeCats[0].code;
+            setValue("category", firstCode);
+            return firstCode;
+          });
+        }
+        setQualifications(quals);
+        setSpecializations(specs);
+      })
+      .catch(() => {
+        // Fallback categories remain available silently
+      });
+    return () => {
+      active = false;
+    };
+  }, [setValue]);
 
   const categoryOptions = useMemo(
     () =>
-      categories.map((cat) => {
-        let translated: string = cat.display;
-        try {
-          if (copy.has(cat.code as never)) {
-            translated = copy(cat.code as never);
-          }
-        } catch {
-          translated = cat.display;
-        }
-        return { value: cat.code, label: translated };
-      }),
-    [categories, copy]
+      categories
+        .filter((cat) => cat.active !== false)
+        .map((cat) => ({ value: cat.code, label: cat.display })),
+    [categories]
   );
 
   const selectedCategoryObj = useMemo(
@@ -435,6 +436,7 @@ export function SignupForm() {
                     onChange={(nextCat) => {
                       field.onChange(nextCat);
                       setSelectedCategoryCode(nextCat);
+                      setValue("qualificationCodes", []);
                       setValue("specializationCodes", []);
                     }}
                     searchPlaceholder={copy("categorySearchPlaceholder")}

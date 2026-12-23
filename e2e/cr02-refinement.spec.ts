@@ -633,4 +633,147 @@ test.describe("CR-02 refinement verification suite", () => {
     ).toHaveCount(0);
     expect(refreshed).toBe(true);
   });
+
+  test("signup shows only the three active categories, filters qualifications and specializations, and surfaces inactive category error", async ({
+    page,
+  }) => {
+    await page.route("**/api/proxy/v1/features", (route) => route.fulfill({ json: [] }));
+    await page.route("**/api/proxy/v1/reference/practitioner-categories", (route) =>
+      route.fulfill({
+        json: {
+          success: true,
+          data: [
+            {
+              code: "psychiatrist",
+              display: "Psychiatrist",
+              active: true,
+              canPrescribeMedicines: true,
+              canOrderLabTests: false,
+              canRecordDiagnoses: false,
+              canWriteClinicalNotes: false,
+              qualifications: [
+                {
+                  qualificationCode: "MBBS",
+                  qualification: { code: "MBBS", display: "MBBS" },
+                },
+              ],
+              specializations: [
+                {
+                  specializationCode: "General Psychiatry",
+                  specialization: {
+                    code: "General Psychiatry",
+                    display: "General Psychiatry",
+                  },
+                },
+              ],
+            },
+            {
+              code: "clinical_psychologist",
+              display: "Clinical Psychologist",
+              active: true,
+              canPrescribeMedicines: false,
+              canOrderLabTests: false,
+              canRecordDiagnoses: false,
+              canWriteClinicalNotes: false,
+              qualifications: [
+                {
+                  qualificationCode: "ADCP",
+                  qualification: { code: "ADCP", display: "ADCP" },
+                },
+              ],
+              specializations: [
+                {
+                  specializationCode: "Adult Psychology",
+                  specialization: {
+                    code: "Adult Psychology",
+                    display: "Adult Psychology",
+                  },
+                },
+              ],
+            },
+            {
+              code: "counselor",
+              display: "Counselor",
+              active: true,
+              canPrescribeMedicines: false,
+              canOrderLabTests: false,
+              canRecordDiagnoses: false,
+              canWriteClinicalNotes: false,
+              qualifications: [
+                {
+                  qualificationCode: "MS in Counseling",
+                  qualification: {
+                    code: "MS in Counseling",
+                    display: "MS in Counseling",
+                  },
+                },
+              ],
+              specializations: [
+                {
+                  specializationCode: "Student Counseling",
+                  specialization: {
+                    code: "Student Counseling",
+                    display: "Student Counseling",
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    await page.route("**/api/proxy/v1/reference/qualifications", (route) =>
+      route.fulfill({ json: { success: true, data: [] } })
+    );
+    await page.route("**/api/proxy/v1/reference/specializations", (route) =>
+      route.fulfill({ json: { success: true, data: [] } })
+    );
+    await page.route("**/api/proxy/v1/auth/register/practitioner", (route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          statusCode: 400,
+          errorCode: "PRACTITIONER_CATEGORY_INACTIVE",
+          field: "categoryReferenceCode",
+          message: "This category is not available yet. Please choose another category.",
+        },
+      })
+    );
+
+    await page.goto("/signup");
+    await expect(page.getByText("Select your professional category")).toBeVisible();
+
+    await page.locator("#signup-category").click();
+    await expect(page.getByRole("option", { name: "Psychiatrist" })).toBeVisible();
+    await expect(
+      page.getByRole("option", { name: "Clinical Psychologist" })
+    ).toBeVisible();
+    await expect(page.getByRole("option", { name: "Counselor" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Medical doctor" })).toHaveCount(0);
+
+    await page.getByRole("option", { name: "Clinical Psychologist" }).click();
+    await page.locator("#signup-qualifications-ref").click();
+    await expect(page.getByRole("option", { name: "ADCP" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "MBBS" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.locator("#signup-specializations-ref").click();
+    await expect(page.getByRole("option", { name: "Adult Psychology" })).toBeVisible();
+    await expect(page.getByRole("option", { name: "General Psychiatry" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.locator("#signup-fullName").fill("Dr. Ayesha Synthetic");
+    await page.locator("#signup-email").fill("ayesha.synthetic@example.com");
+    await page.locator("#signup-phone").fill("03001234567");
+    await page.locator("#signup-regNum").fill("12345-P");
+    await page.locator("#signup-password").fill("StrongPass!123");
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Request Practitioner Access" }).click();
+
+    await expect(
+      page.getByText(
+        "This category is not available yet. Please choose another category."
+      )
+    ).toBeVisible();
+  });
 });
