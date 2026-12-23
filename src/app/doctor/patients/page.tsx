@@ -15,6 +15,8 @@ import {
   LoadingSkeleton,
   PageHeader,
 } from "@/components/ui/states";
+import { PaginationBar } from "@/components/ui/pagination-bar";
+import { getUrlIntParam, getUrlParam, syncUrlParams } from "@/lib/url-pagination";
 import { doctorService, type SharedPatientItem } from "@/features/doctor/doctor-service";
 import { ApiError, getErrorReferenceLabel } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
@@ -22,7 +24,7 @@ import { formatDate } from "@/lib/display-formats";
 
 type Roster =
   | { status: "loading" }
-  | { status: "ready"; patients: SharedPatientItem[] }
+  | { status: "ready"; patients: SharedPatientItem[]; total: number; totalPages: number }
   | { status: "error"; error: unknown };
 
 export default function DoctorPatientsPage() {
@@ -32,14 +34,23 @@ export default function DoctorPatientsPage() {
   const clinical = useTranslations("clinical");
   const ws = useTranslations("workspace");
   const [roster, setRoster] = useState<Roster>({ status: "loading" });
-  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(() => getUrlIntParam("page", 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam("limit", 20));
+  const [search, setSearch] = useState(() => getUrlParam("search", ""));
   const [request, setRequest] = useState(0);
 
   useEffect(() => {
     let active = true;
-    doctorService.getSharedPatients().then(
-      (patients) => {
-        if (active) setRoster({ status: "ready", patients });
+    syncUrlParams({ page, limit, search });
+    doctorService.getSharedPatientsPaged(page, limit).then(
+      (res) => {
+        if (active)
+          setRoster({
+            status: "ready",
+            patients: res.data,
+            total: res.meta.total,
+            totalPages: res.meta.totalPages,
+          });
       },
       (error: unknown) => {
         if (active) setRoster({ status: "error", error });
@@ -48,7 +59,7 @@ export default function DoctorPatientsPage() {
     return () => {
       active = false;
     };
-  }, [request]);
+  }, [page, limit, search, request]);
 
   function refresh() {
     setRoster({ status: "loading" });
@@ -190,6 +201,17 @@ export default function DoctorPatientsPage() {
                 })}
               </ul>
             )}
+            <PaginationBar
+              page={page}
+              limit={limit}
+              total={roster.total}
+              totalPages={roster.totalPages}
+              onPageChange={setPage}
+              onLimitChange={(next) => {
+                setLimit(next);
+                setPage(1);
+              }}
+            />
           </CardContent>
         </Card>
       )}

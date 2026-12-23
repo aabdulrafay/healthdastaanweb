@@ -13,6 +13,8 @@ import {
   LoadingSkeleton,
   PageHeader,
 } from "@/components/ui/states";
+import { PaginationBar } from "@/components/ui/pagination-bar";
+import { getUrlIntParam, syncUrlParams } from "@/lib/url-pagination";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,6 +30,10 @@ export default function OrganizationNodesPage() {
   const { success } = useAlert();
   const t = useTranslations("clinical");
   const [clients, setClients] = useState<ApiClient[]>([]);
+  const [page, setPage] = useState(() => getUrlIntParam("page", 1));
+  const [limit, setLimit] = useState(() => getUrlIntParam("limit", 20));
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -44,9 +50,12 @@ export default function OrganizationNodesPage() {
   const loadClients = async () => {
     setLoading(true);
     setError(null);
+    syncUrlParams({ page, limit });
     try {
-      const list = await orgService.listApiClients();
-      setClients(Array.isArray(list) ? list : []);
+      const res = await orgService.listApiClientsPaged(page, limit);
+      setClients(res.data);
+      setTotal(res.meta.total);
+      setTotalPages(res.meta.totalPages);
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
       setClients([]);
@@ -57,12 +66,15 @@ export default function OrganizationNodesPage() {
 
   useEffect(() => {
     let active = true;
+    syncUrlParams({ page, limit });
     orgService
-      .listApiClients()
-      .then((list) => {
+      .listApiClientsPaged(page, limit)
+      .then((res) => {
         if (!active) return;
         setError(null);
-        setClients(Array.isArray(list) ? list : []);
+        setClients(res.data);
+        setTotal(res.meta.total);
+        setTotalPages(res.meta.totalPages);
       })
       .catch((err) => {
         if (!active) return;
@@ -75,7 +87,7 @@ export default function OrganizationNodesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [page, limit]);
 
   const toggleScope = (scope: string) => {
     setSelectedScopes((prev) =>
@@ -246,6 +258,18 @@ export default function OrganizationNodesPage() {
               </CardContent>
             </Card>
           ))}
+          <PaginationBar
+            page={page}
+            limit={limit}
+            total={total}
+            totalPages={totalPages}
+            loading={loading}
+            onPageChange={setPage}
+            onLimitChange={(next) => {
+              setLimit(next);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 

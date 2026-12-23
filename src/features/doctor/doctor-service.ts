@@ -302,10 +302,53 @@ export const doctorService = {
     return unwrapEnvelope<PractitionerDetails>(raw);
   },
 
+  getSharedPatientsPaged: async (
+    page = 1,
+    limit = 20
+  ): Promise<{
+    data: SharedPatientItem[];
+    meta: { page: number; limit: number; total: number; totalPages: number };
+  }> => {
+    const raw = await apiClient("/v1/shared/patients", {
+      params: { page, limit },
+    });
+    const unwrapped = unwrapEnvelope<
+      | SharedPatientItem[]
+      | {
+          data?: SharedPatientItem[];
+          meta?: { page: number; limit: number; total: number; totalPages: number };
+        }
+    >(raw);
+    if (Array.isArray(unwrapped)) {
+      return {
+        data: unwrapped,
+        meta: {
+          page,
+          limit,
+          total: unwrapped.length,
+          totalPages: unwrapped.length ? 1 : 0,
+        },
+      };
+    }
+    const items = Array.isArray(unwrapped?.data) ? unwrapped.data : [];
+    const total = unwrapped?.meta?.total ?? items.length;
+    const resolvedLimit = unwrapped?.meta?.limit ?? limit;
+    return {
+      data: items,
+      meta: {
+        page: unwrapped?.meta?.page ?? page,
+        limit: resolvedLimit,
+        total,
+        totalPages:
+          unwrapped?.meta?.totalPages ??
+          (total === 0 ? 0 : Math.ceil(total / resolvedLimit)),
+      },
+    };
+  },
+
   getSharedPatients: async (): Promise<SharedPatientItem[]> => {
-    const raw = await apiClient("/v1/shared/patients");
-    const unwrapped = unwrapEnvelope<SharedPatientItem[]>(raw);
-    return Array.isArray(unwrapped) ? unwrapped : [];
+    const res = await doctorService.getSharedPatientsPaged(1, 100);
+    return res.data;
   },
 
   getSharedPatientSummary: async (patientId: string): Promise<SharedPatientSummary> => {
