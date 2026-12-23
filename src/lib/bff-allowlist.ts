@@ -69,6 +69,37 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
 
   // Practitioner profile (UC-03)
   { methods: ["GET", "PATCH"], pattern: /^\/v1\/practitioners\/me$/, requiresAuth: true },
+  {
+    methods: ["GET", "PATCH"],
+    pattern: /^\/v1\/practitioners\/me\/availability$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: /^\/v1\/practitioners\/me\/heartbeat$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET"],
+    pattern: /^\/v1\/practitioners\/me\/(?:consultation-requests|appointment-requests)$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/practitioners\\/me\\/consultation-requests\\/${UUID_PATTERN}\\/(?:accept|decline)$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/practitioners\\/me\\/appointment-requests\\/${UUID_PATTERN}\\/(?:confirm|propose|decline)$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
 
   {
     methods: ["GET"],
