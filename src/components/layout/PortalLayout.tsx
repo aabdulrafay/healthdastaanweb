@@ -90,6 +90,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   const [hydrating, setHydrating] = useState(() => authService.getPortalRole() === null);
   const [features, setFeatures] = useState<PublicFeatureFlag[]>([]);
   const [liveDisabledFeature, setLiveDisabledFeature] = useState<string | null>(null);
+  const [switchingRole, setSwitchingRole] = useState(false);
   const t = useTranslations("workspace");
   const tr = useTranslations("refinement");
   const sidebar = useRef<HTMLDialogElement>(null);
@@ -290,6 +291,38 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   const showProfileBanner =
     activeProfileStatus === "incomplete" || activeProfileStatus === "pending_review";
 
+  const rolesList = storedUser?.roles ?? [];
+  const hasDoctorRole =
+    rolesList.includes("practitioner") || rolesList.includes("doctor");
+  const hasOrgRole =
+    rolesList.includes("org_staff") ||
+    rolesList.includes("org") ||
+    (storedUser?.organizations?.length ?? 0) > 0;
+  const otherPortalRole =
+    role === "doctor" && hasOrgRole
+      ? "org"
+      : role === "org" && hasDoctorRole
+        ? "doctor"
+        : null;
+
+  const handleSwitchPortal = async () => {
+    if (!otherPortalRole || switchingRole) return;
+    setSwitchingRole(true);
+    try {
+      const res = await fetch("/api/auth/switch-role", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ portalRole: otherPortalRole }),
+      });
+      if (res.ok) {
+        router.push(`/${otherPortalRole}`);
+        router.refresh();
+      }
+    } finally {
+      setSwitchingRole(false);
+    }
+  };
+
   return (
     <div className="bg-hd-background text-hd-text-primary flex min-h-screen">
       <IdleSessionGuard />
@@ -352,6 +385,16 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
             </NextLink>
           </div>
           <div className="flex items-center gap-1">
+            {otherPortalRole && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSwitchPortal}
+                disabled={switchingRole}
+              >
+                {otherPortalRole === "org" ? "Org Portal" : "Doctor Portal"}
+              </Button>
+            )}
             <LocaleToggle />
             <ThemeToggle />
             <Button
