@@ -97,7 +97,7 @@ export interface PractitionerRegisterRequestDto {
   nationalId?: string;
   nationalIdType?: "cnic" | "passport" | "foreign_national_id";
   gender?: "male" | "female" | "other" | "unknown";
-  registrationNumber: string;
+  registrationNumber?: string;
   registrationAuthority?: string;
   category: PractitionerCategory;
   categoryReferenceCode?: string;
