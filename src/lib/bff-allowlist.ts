@@ -62,7 +62,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   {
     methods: ["GET"],
     pattern:
-      /^\/v1\/reference\/(?:practitioner-categories|qualifications|specializations)$/,
+      /^\/v1\/reference\/(?:practitioner-categories|qualifications|specializations|fee-schedule)$/,
     requiresAuth: false,
   },
   { methods: ["GET"], pattern: /^\/v1\/features$/, requiresAuth: false },

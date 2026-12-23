@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { apiClient, getUserFacingErrorMessage, unwrapEnvelope } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/ui/status-chip";
@@ -11,9 +12,20 @@ import { Select } from "@/components/ui/auth-fields";
 import { FileUpload } from "@/components/ui/file-upload";
 import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states";
 
+type CredentialRequirement = {
+  docType: string;
+  labelEn: string;
+  labelUr: string;
+  helpTextEn: string;
+  helpTextUr: string;
+  required: boolean;
+};
 type Credential = { id: string; docType: string; fileName: string; status: string };
 type Application = {
   verificationStatus: string;
+  category?: string;
+  requiresRegistrationNumber?: boolean;
+  credentialRequirements?: CredentialRequirement[];
   rejectionReason?: string;
   credentials: Credential[];
 };
@@ -22,6 +34,8 @@ const credentials = "/v1/practitioners/me/credentials";
 
 export default function ApplicationPage() {
   const t = useTranslations("application");
+  const locale = useLocale();
+  const isUr = locale === "ur";
   const [data, setData] = useState<Application>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -114,48 +128,118 @@ export default function ApplicationPage() {
             </p>
           )}
           {data.rejectionReason && <p>{data.rejectionReason}</p>}
-          {editable && (
+          {Array.isArray(data.credentialRequirements) && data.credentialRequirements.length > 0 ? (
+            <section className="space-y-3" aria-label={isUr ? "دستاویزات جو ہمیں درکار ہیں" : "Documents we need from you"}>
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold">
+                  {isUr ? "دستاویزات جو ہمیں درکار ہیں" : "Documents we need from you"}
+                </h2>
+                <p className="text-hd-small text-hd-text-secondary">
+                  {isUr
+                    ? "منظور شدہ فارمیٹس: PDF، JPEG، PNG · زیادہ سے زیادہ سائز: 5 MiB"
+                    : "Accepted formats: PDF, JPEG, PNG · Maximum size: 5 MiB"}
+                </p>
+              </div>
+              <ul className="space-y-3">
+                {data.credentialRequirements.map((req) => {
+                  const uploaded = data.credentials.find((c) => c.docType === req.docType);
+                  const label = isUr ? req.labelUr : req.labelEn;
+                  const help = isUr ? req.helpTextUr : req.helpTextEn;
+                  return (
+                    <li
+                      key={req.docType}
+                      className="rounded-hd-field border-hd-border bg-hd-surface space-y-2 border p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-medium">{label}</span>
+                        <Badge variant={req.required ? "default" : "outline"}>
+                          {req.required
+                            ? isUr ? "لازمی" : "Required"
+                            : isUr ? "اختیاری" : "Optional"}
+                        </Badge>
+                      </div>
+                      <p className="text-hd-small text-hd-text-secondary">{help}</p>
+                      {uploaded ? (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-hd-small break-all font-medium">
+                            <bdi>{uploaded.fileName}</bdi> ·{" "}
+                            <span className="text-hd-text-secondary">{uploaded.status}</span>
+                          </p>
+                          {editable && uploaded.status === "pending" && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              <FileUpload
+                                disabled={busy}
+                                label={t("replace")}
+                                onPick={(file) => pick(file, req.docType, uploaded.id)}
+                              />
+                              <Button
+                                disabled={busy}
+                                variant="destructive"
+                                onClick={() => setDeleting(uploaded.id)}
+                              >
+                                {t("delete")}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      ) : editable ? (
+                        <FileUpload
+                          disabled={busy}
+                          label={t("pick")}
+                          onPick={(file) => pick(file, req.docType)}
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : (
             <>
-              <label>
-                {t("type")}{" "}
-                <Select value={kind} onChange={(event) => setKind(event.target.value)}>
-                  <option value="pmdc_license">{t("license")}</option>
-                  <option value="degree">{t("degree")}</option>
-                  <option value="national_id">{t("id")}</option>
-                </Select>
-              </label>
-              <FileUpload
-                disabled={busy}
-                label={t("pick")}
-                onPick={(file) => pick(file, kind)}
-              />
+              {editable && (
+                <>
+                  <label>
+                    {t("type")}{" "}
+                    <Select value={kind} onChange={(event) => setKind(event.target.value)}>
+                      <option value="pmdc_license">{t("license")}</option>
+                      <option value="degree">{t("degree")}</option>
+                      <option value="national_id">{t("id")}</option>
+                    </Select>
+                  </label>
+                  <FileUpload
+                    disabled={busy}
+                    label={t("pick")}
+                    onPick={(file) => pick(file, kind)}
+                  />
+                </>
+              )}
+              <ul className="space-y-3">
+                {data.credentials.map((item) => (
+                  <li key={item.id} className="rounded-hd-field border-hd-border border p-4">
+                    <p className="break-all">
+                      <bdi>{item.fileName}</bdi>
+                    </p>
+                    {editable && item.status === "pending" && (
+                      <>
+                        <FileUpload
+                          disabled={busy}
+                          label={t("replace")}
+                          onPick={(file) => pick(file, item.docType, item.id)}
+                        />
+                        <Button
+                          disabled={busy}
+                          variant="destructive"
+                          onClick={() => setDeleting(item.id)}
+                        >
+                          {t("delete")}
+                        </Button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </>
           )}
-          <ul className="space-y-3">
-            {data.credentials.map((item) => (
-              <li key={item.id} className="rounded-hd-field border-hd-border border p-4">
-                <p className="break-all">
-                  <bdi>{item.fileName}</bdi>
-                </p>
-                {editable && item.status === "pending" && (
-                  <>
-                    <FileUpload
-                      disabled={busy}
-                      label={t("replace")}
-                      onPick={(file) => pick(file, item.docType, item.id)}
-                    />
-                    <Button
-                      disabled={busy}
-                      variant="destructive"
-                      onClick={() => setDeleting(item.id)}
-                    >
-                      {t("delete")}
-                    </Button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
           {data.verificationStatus === "rejected" && (
             <Button
               disabled={

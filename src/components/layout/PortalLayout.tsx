@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -292,6 +293,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   return (
     <div className="bg-hd-background text-hd-text-primary flex min-h-screen">
       <IdleSessionGuard />
+      <OfflineBanner />
       <a
         href="#workspace-content"
         className="focus:bg-hd-surface sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:p-3"

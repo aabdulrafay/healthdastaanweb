@@ -168,7 +168,19 @@ async function handleProxy(
     if (backendRes.status !== 204 && backendRes.status !== 205) {
       if (isJsonPayload) {
         let text = await backendRes.text();
-        const data = JSON.parse(text);
+        let data: Record<string, unknown>;
+        try {
+          data = text ? JSON.parse(text) : {};
+        } catch {
+          return NextResponse.json(
+            {
+              statusCode: backendRes.status,
+              errorCode: backendRes.status === 413 ? "PAYLOAD_TOO_LARGE" : "REQUEST_FAILED",
+              requestId,
+            },
+            { status: backendRes.status, headers: responseHeaders }
+          );
+        }
         if (!backendRes.ok) {
           const safeErrors = Array.isArray(data.errors)
             ? data.errors
