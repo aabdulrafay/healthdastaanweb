@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -25,9 +26,9 @@ export function SearchableSingleSelect({
   options,
   value,
   onChange,
-  placeholder = "Select an option",
-  searchPlaceholder = "Search...",
-  emptyText = "No matching options",
+  placeholder: providedPlaceholder,
+  searchPlaceholder: providedSearch,
+  emptyText: providedEmpty,
   disabled = false,
   error = false,
 }: SharedProps & {
@@ -36,6 +37,10 @@ export function SearchableSingleSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const ux = useTranslations("ux");
+  const placeholder = providedPlaceholder ?? ux("one");
+  const searchPlaceholder = providedSearch ?? ux("search");
+  const emptyText = providedEmpty ?? ux("empty");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
@@ -159,9 +164,9 @@ export function SearchableMultiSelect({
   options,
   values,
   onChange,
-  placeholder = "Select options",
-  searchPlaceholder = "Search...",
-  emptyText = "No matching options",
+  placeholder: providedPlaceholder,
+  searchPlaceholder: providedSearch,
+  emptyText: providedEmpty,
   disabled = false,
   error = false,
 }: SharedProps & {
@@ -170,6 +175,10 @@ export function SearchableMultiSelect({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const ux = useTranslations("ux");
+  const placeholder = providedPlaceholder ?? ux("many");
+  const searchPlaceholder = providedSearch ?? ux("search");
+  const emptyText = providedEmpty ?? ux("empty");
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listboxId = useId();
@@ -305,10 +314,11 @@ export function SearchableMultiSelect({
           {selectedOptions.map((opt) => (
             <button
               key={opt.value}
+              aria-label={ux("remove", { item: opt.label })}
               type="button"
               disabled={disabled}
               onClick={() => toggle(opt.value)}
-              className="rounded-hd-pill border-hd-border bg-hd-surface-muted text-hd-caption text-hd-text-primary hover:border-hd-danger inline-flex min-h-8 items-center gap-1 border px-2.5 py-0.5 font-medium"
+              className="rounded-hd-pill border-hd-border bg-hd-surface-muted text-hd-caption text-hd-text-primary hover:border-hd-danger inline-flex min-h-11 items-center gap-1 border px-2.5 py-0.5 font-medium"
             >
               <span>{opt.label}</span>
               <X aria-hidden="true" className="h-3.5 w-3.5" />

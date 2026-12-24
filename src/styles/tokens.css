@@ -1,5 +1,7 @@
 /* Mirrors the shared design-tokens.json. */
 :root {
+  --hd-focus-width: 2px;
+  --hd-focus-offset: 2px;
   --hd-primary: #002654;
   --hd-primary-foreground: #ffffff;
   --hd-secondary: #006b5f;

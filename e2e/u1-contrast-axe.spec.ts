@@ -43,6 +43,16 @@ function mockDoctorRoutes(page: import("@playwright/test").Page) {
   };
 
   return Promise.all([
+    page.route("**/api/proxy/v1/fhir/patients/*/$everything", (route) =>
+      route.fulfill({
+        json: {
+          resourceType: "Bundle",
+          entry: [
+            { resource: { id: "example-observation", resourceType: "Observation" } },
+          ],
+        },
+      })
+    ),
     page.route("**/api/proxy/v1/features", (route) =>
       route.fulfill({
         json: [
@@ -281,7 +291,37 @@ test.describe("U1 contrast and visual audit @axe", () => {
           if (theme === "dark") {
             await expect(page.locator("html")).toHaveClass(/\bdark\b/);
           }
+          if (route.name === "doctor-records") {
+            const details = page.locator("details").filter({ hasText: "FHIR" }).first();
+            await expect(details.locator("summary")).toBeVisible();
+            await expect(details).not.toHaveAttribute("open", "");
+            await expect(details.getByText("example-observation")).toBeHidden();
+            await details.locator("summary").click();
+            await details.locator("button").first().click();
+            await expect(details.locator("pre")).toContainText("example-observation");
+            await details.locator("summary").click();
+            await expect(details.locator("pre")).toBeHidden();
+          }
+          if (route.name === "org-audits") {
+            await expect(
+              page.locator('a[href="/org/audits"]:visible').first()
+            ).toHaveText(locale === "en" ? "Shared Patients" : "مشترکہ مریض");
+          }
           await captureIfRequested(page, route.name, locale, theme);
+          const undersized = await page
+            .locator(
+              'button:visible,select:visible,input[type="checkbox"]:visible,[role="tab"]:visible,[role="switch"]:visible'
+            )
+            .evaluateAll((elements) =>
+              elements
+                .filter(
+                  (element) =>
+                    element instanceof HTMLElement &&
+                    (element.offsetHeight < 44 || element.offsetWidth < 44)
+                )
+                .map((element) => element.tagName + "#" + element.id)
+            );
+          expect(undersized, route.name).toEqual([]);
 
           const results = await new AxeBuilder({ page })
             .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
