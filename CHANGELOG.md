@@ -6,6 +6,7 @@
 
 ### Fixed
 
+- Made the administrator phone required in the organization registration request type to match the existing form and API.
 - Made email and phone required in the doctor registration request type to match dual OTP registration.
 
 ## 2026-12-23
