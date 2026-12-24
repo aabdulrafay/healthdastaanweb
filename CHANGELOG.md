@@ -1,6 +1,12 @@
-> Status: Current | Last updated: 2026-12-15
+> Status: Current | Last updated: 2026-12-24
 
 # Web changelog
+
+## 2026-12-24
+
+### Fixed
+
+- Made email and phone required in the doctor registration request type to match dual OTP registration.
 
 ## 2026-12-23
 

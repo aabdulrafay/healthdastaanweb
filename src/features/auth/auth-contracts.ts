@@ -90,8 +90,8 @@ export interface PractitionerRegisterRequestDto {
   fullName?: string;
   givenName?: string;
   familyName?: string;
-  email?: string;
-  phone?: string;
+  email: string;
+  phone: string;
   password: string;
   dateOfBirth?: string;
   nationalId?: string;

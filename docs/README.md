@@ -1,9 +1,10 @@
-> Status: Current | Last updated: 2026-12-15
+> Status: Current | Last updated: 2026-12-24
 
 # Web documentation
 
 | Document                                                   | Status     | Last updated |
 | ---------------------------------------------------------- | ---------- | ------------ |
+| [UX results](ux/UX_RESULTS.md) | Current | 2026-12-24 |
 | [Agent instructions](../AGENTS.md)                         | Current    | 2026-12-13   |
 | [Claude pointer](../CLAUDE.md)                             | Current    | 2026-12-13   |
 | [Gemini pointer](../GEMINI.md)                             | Current    | 2026-12-13   |

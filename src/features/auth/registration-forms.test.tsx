@@ -36,6 +36,25 @@ describe("Frontend Forms Data Ingress Tests", () => {
   });
 
   describe("SignupForm (Doctor Onboarding)", () => {
+    it.each([
+      ["email", messages.authCopy.validateProfessionalEmail],
+      ["phone", messages.authCopy.validateMobilePk],
+    ])("blocks registration without %s", async (missing, error) => {
+      const registerSpy = vi.spyOn(authService, "registerPractitioner");
+      renderWithRouter(<SignupForm />);
+      const fill = (label: RegExp, value: string) =>
+        fireEvent.change(screen.getByLabelText(label), { target: { value } });
+      fill(/^Full Name$/i, "Dr. Ayesha Malik");
+      if (missing !== "email") fill(/Professional Email/i, "doctor@example.org");
+      if (missing !== "phone") fill(/Mobile Number/i, "03001234567");
+      fill(/Account Password/i, "SecurePass123!");
+      fill(/PMDC \/ License Number/i, "90142-P");
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(screen.getByRole("button", { name: /Request Practitioner Access/i }));
+      expect(await screen.findByText(error)).toBeVisible();
+      expect(registerSpy).not.toHaveBeenCalled();
+    });
+
     it("submits practitioner registration data to authService on valid input", async () => {
       const registerSpy = vi
         .spyOn(authService, "registerPractitioner")
