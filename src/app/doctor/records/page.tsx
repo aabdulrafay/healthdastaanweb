@@ -58,6 +58,7 @@ import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-cli
 
 export default function DoctorRecordsPage() {
   const locale = useLocale();
+  const ux = useTranslations("ux");
   const dataType = useTranslations("consentDataTypes");
   const shared = useTranslations("sharedPatients");
   const descriptor = useTranslations("descriptors");
@@ -979,48 +980,53 @@ export default function DoctorRecordsPage() {
                 </ErrorState>
               )}
               {fhirEntries.length > 0 && (
-                <div className="space-y-2">
-                  <h2 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
-                    {t("fhirResources", { count: String(fhirEntries.length) })}
-                  </h2>
-                  <div className="divide-hd-border rounded-hd-large border-hd-border divide-y border px-4">
-                    {fhirEntries.map((entry, idx) => (
-                      <div
-                        key={entry.resource?.id || idx}
-                        className="text-hd-caption flex flex-wrap items-center justify-between gap-2 py-2.5"
-                      >
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <Badge variant="primary" className="text-hd-caption">
-                            {entry.resource?.resourceType || t("resource")}
-                          </Badge>
-                          <span className="text-hd-caption text-hd-text-secondary font-mono">
-                            {entry.resource?.id}
-                          </span>
-                        </div>
-                        <Button
-                          variant="ghost"
-                          aria-expanded={inspectEntry === entry}
-                          onClick={() =>
-                            setInspectEntry(inspectEntry === entry ? null : entry)
-                          }
+                <details key={selectedPatientId} className="space-y-3">
+                  <summary className="min-h-hd-target cursor-pointer py-3 font-semibold">
+                    {ux("technical")}
+                  </summary>
+                  <div className="space-y-2">
+                    <h2 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
+                      {t("fhirResources", { count: String(fhirEntries.length) })}
+                    </h2>
+                    <div className="divide-hd-border rounded-hd-large border-hd-border divide-y border px-4">
+                      {fhirEntries.map((entry, idx) => (
+                        <div
+                          key={entry.resource?.id || idx}
+                          className="text-hd-caption flex flex-wrap items-center justify-between gap-2 py-2.5"
                         >
-                          {t(inspectEntry === entry ? "hideJson" : "inspectJson")}
-                        </Button>
-                      </div>
-                    ))}
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Badge variant="primary" className="text-hd-caption">
+                              {entry.resource?.resourceType || t("resource")}
+                            </Badge>
+                            <span className="text-hd-caption text-hd-text-secondary font-mono">
+                              {entry.resource?.id}
+                            </span>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            aria-expanded={inspectEntry === entry}
+                            onClick={() =>
+                              setInspectEntry(inspectEntry === entry ? null : entry)
+                            }
+                          >
+                            {t(inspectEntry === entry ? "hideJson" : "inspectJson")}
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                    {inspectEntry && (
+                      <pre
+                        tabIndex={0}
+                        role="region"
+                        aria-label={t("jsonPreview")}
+                        dir="ltr"
+                        className="rounded-hd-field bg-hd-background text-hd-caption text-hd-text-primary max-h-64 overflow-auto p-3 font-mono"
+                      >
+                        {JSON.stringify(inspectEntry.resource, null, 2)}
+                      </pre>
+                    )}
                   </div>
-                  {inspectEntry && (
-                    <pre
-                      tabIndex={0}
-                      role="region"
-                      aria-label={t("jsonPreview")}
-                      dir="ltr"
-                      className="rounded-hd-field bg-hd-background text-hd-caption text-hd-text-primary max-h-64 overflow-auto p-3 font-mono"
-                    >
-                      {JSON.stringify(inspectEntry.resource, null, 2)}
-                    </pre>
-                  )}
-                </div>
+                </details>
               )}
             </div>
           )}

@@ -92,6 +92,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
   const [liveDisabledFeature, setLiveDisabledFeature] = useState<string | null>(null);
   const [switchingRole, setSwitchingRole] = useState(false);
   const t = useTranslations("workspace");
+  const ux = useTranslations("ux");
   const tr = useTranslations("refinement");
   const sidebar = useRef<HTMLDialogElement>(null);
   const idleRedirectingRef = useRef(false);
@@ -392,7 +393,7 @@ export function PortalLayout({ role, navItems, children }: PortalLayoutProps) {
                 onClick={handleSwitchPortal}
                 disabled={switchingRole}
               >
-                {otherPortalRole === "org" ? "Org Portal" : "Doctor Portal"}
+                {otherPortalRole === "org" ? ux("orgPortal") : ux("docPortal")}
               </Button>
             )}
             <LocaleToggle />

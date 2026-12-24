@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-24
 
 # Web architecture
 
@@ -70,3 +70,7 @@ The web UI uses shared loading, empty, retry, status and confirmation components
 Playwright starts an isolated loopback fixture upstream and points the web server at it for session verification. The fixture signing key and generated tokens are for local synthetic sessions. The real middleware, role guards and BFF handlers still control portal access.
 
 U3 form fields associate help and validation errors with the control. Recovery masks numeric account identifiers for display while retaining the original request value. The shared native modal handles provisioning and confirmation keyboard focus. The clinical and organization display catalogues map known values without changing endpoint fields or permissions.
+
+## Registration and clinical views
+
+Doctor signup and facility registration retain a single form state across three and two steps respectively. Each step validates its own field group before the final schema check. The legacy /org/signup rewrite still serves /organization/register. Shared Patients uses /org/audits. The technical disclosure on /doctor/records keeps the existing read-only FHIR inspection controls. Slot modes share the existing preview and booking logic.

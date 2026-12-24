@@ -4,10 +4,18 @@
 
 ## 2026-12-24
 
+### Changed
+
+- Split doctor and facility signup into steps, renamed Shared Patients in navigation, collapsed technical records and separated single and repeated slot entry.
+
 ### Fixed
+
+- Localized doctor quick actions, availability notices, session fallback text, portal switching, pagination and selection controls. Interactive controls have a minimum target of 44 CSS pixels.
 
 - Made the administrator phone required in the organization registration request type to match the existing form and API.
 - Made email and phone required in the doctor registration request type to match dual OTP registration.
+
+- Urdu body text uses a relative line height of 2.25 and headings use 1.9. Focus outlines use the shared 2px width and offset.
 
 ## 2026-12-23
 

@@ -48,9 +48,10 @@ describe("Frontend Forms Data Ingress Tests", () => {
       if (missing !== "email") fill(/Professional Email/i, "doctor@example.org");
       if (missing !== "phone") fill(/Mobile Number/i, "03001234567");
       fill(/Account Password/i, "SecurePass123!");
-      fill(/PMDC \/ License Number/i, "90142-P");
-      fireEvent.click(screen.getByRole("checkbox"));
-      fireEvent.click(screen.getByRole("button", { name: /Request Practitioner Access/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(
+        screen.queryByRole("button", { name: /Request Practitioner Access/i })
+      ).not.toBeInTheDocument();
       expect(await screen.findByText(error)).toBeVisible();
       expect(registerSpy).not.toHaveBeenCalled();
     });
@@ -81,9 +82,17 @@ describe("Frontend Forms Data Ingress Tests", () => {
       fireEvent.change(screen.getByLabelText(/Account Password/i), {
         target: { value: "SecurePass123!" },
       });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(await screen.findByText("Step 2 of 3")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByLabelText(/Mobile Number/i)).toHaveValue("0300-1234567");
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Step 2 of 3");
       fireEvent.change(screen.getByLabelText(/PMDC \/ License Number/i), {
         target: { value: "90142-P" },
       });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Step 3 of 3");
       fireEvent.click(screen.getByRole("checkbox"));
 
       const submitButton = screen.getByRole("button", {
@@ -133,6 +142,14 @@ describe("Frontend Forms Data Ingress Tests", () => {
       fireEvent.change(screen.getByLabelText(/Facility Official Phone/i), {
         target: { value: "+924235889000" },
       });
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      expect(await screen.findByText("Step 2 of 2")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByLabelText(/Official Facility Email/i)).toHaveValue(
+        "admin@nationalhospital.org"
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Next" }));
+      await screen.findByText("Step 2 of 2");
       fireEvent.change(screen.getByLabelText(/Administrator Full Name/i), {
         target: { value: "Tariq Admin" },
       });

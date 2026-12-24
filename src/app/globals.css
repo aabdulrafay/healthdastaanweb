@@ -93,8 +93,8 @@ html {
 }
 
 :focus-visible {
-  outline: 2px solid var(--hd-focus-ring);
-  outline-offset: 2px;
+  outline: var(--hd-focus-width) solid var(--hd-focus-ring);
+  outline-offset: var(--hd-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -188,7 +188,33 @@ html {
   html[dir="rtl"] body {
     font-family: var(--font-nastaliq), var(--font-plus-jakarta), sans-serif;
     font-weight: 400;
-    line-height: 36px;
+    line-height: 2.25;
     letter-spacing: normal;
   }
+}
+
+html[dir="rtl"] :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.9;
+  letter-spacing: normal;
+}
+
+:is(
+  button,
+  select,
+  [role="tab"],
+  [role="switch"],
+  input[type="checkbox"],
+  input[type="radio"]
+) {
+  min-block-size: var(--hd-target);
+  min-inline-size: var(--hd-target);
+}
+
+:is(input[type="checkbox"], input[type="radio"]) {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+label:has(input:is([type="checkbox"], [type="radio"]):focus-visible) {
+  outline: var(--hd-focus-width) solid var(--hd-focus-ring);
 }

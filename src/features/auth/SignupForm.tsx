@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { RegistrationProgress } from "@/features/auth/RegistrationProgress";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, CheckCircle2, Stethoscope } from "lucide-react";
@@ -100,6 +101,8 @@ type FormData = z.infer<typeof schema>;
 export function SignupForm() {
   const copy = useTranslations("authCopy");
   const locale = useLocale();
+  const ux = useTranslations("ux");
+  const [step, setStep] = useState(0);
   const hydrated = useHydrated();
 
   const [categories, setCategories] = useState<PractitionerCategoryReference[]>(() =>
@@ -127,6 +130,8 @@ export function SignupForm() {
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
 
   const {
+    trigger,
+    getValues,
     register,
     control,
     setValue,
@@ -204,6 +209,36 @@ export function SignupForm() {
     return pool.map((s) => ({ value: s.code, label: s.display }));
   }, [selectedCategoryObj, specializations]);
 
+  const groups: (keyof FormData)[][] = [
+    ["fullName", "email", "phone", "password", "nationalId", "dateOfBirth"],
+    [
+      "category",
+      "registrationNumber",
+      "qualificationCodes",
+      "specializationCodes",
+      "otherQualificationText",
+      "qualificationYear",
+    ],
+    ["acceptedTerms"],
+  ];
+  function revealErrors(errors: object) {
+    const target = groups.findIndex((fields) =>
+      fields.some((name) => Object.hasOwn(errors, name))
+    );
+    if (target >= 0) setStep(target);
+  }
+  async function advance() {
+    if (!(await trigger(groups[step], { shouldFocus: true }))) return;
+    if (
+      step === 1 &&
+      requiresRegistrationNumber &&
+      !pmdcNumber.safeParse(getValues("registrationNumber") ?? "").success
+    ) {
+      setServerFieldErrors({ registrationNumber: copy("validateLicensePmdc") });
+      return;
+    }
+    setStep(step + 1);
+  }
   const onSubmit = async (data: FormData) => {
     setMessage(null);
     setError(null);
@@ -214,6 +249,7 @@ export function SignupForm() {
       requiresRegistrationNumber &&
       !pmdcNumber.safeParse(data.registrationNumber ?? "").success
     ) {
+      setStep(1);
       setServerFieldErrors({ registrationNumber: copy("validateLicensePmdc") });
       return;
     }
@@ -274,6 +310,7 @@ export function SignupForm() {
       const fieldMap = extractApiFieldErrors(requestError, locale);
       if (Object.keys(fieldMap).length > 0) {
         setServerFieldErrors(fieldMap);
+        revealErrors(fieldMap);
       }
       if (
         requestError instanceof ApiError &&
@@ -290,6 +327,7 @@ export function SignupForm() {
                   ? "registrationNumber"
                   : "general";
         setDuplicateField({ field: mappedField, message: msg });
+        revealErrors({ [mappedField]: msg });
         if (mappedField === "general") setError(msg);
         return;
       }
@@ -300,7 +338,14 @@ export function SignupForm() {
   return (
     <div className="w-full max-w-lg">
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={
+          step === 2
+            ? handleSubmit(onSubmit, revealErrors)
+            : (event) => {
+                event.preventDefault();
+                void advance();
+              }
+        }
         className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface space-y-5 border p-6 sm:p-8"
         noValidate
       >
@@ -348,306 +393,348 @@ export function SignupForm() {
           <DuplicateAccountNotice message={duplicateField.message} />
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5 sm:col-span-2">
-            <FormField
-              id="signup-fullName"
-              label={copy("fullName")}
-              required
-              error={errors.fullName ? copy("validateName") : serverFieldErrors.fullName}
-            >
-              <Input
-                id="signup-fullName"
-                placeholder="Dr. Ali Raza"
-                {...register("fullName")}
-              />
-            </FormField>
-          </div>
-
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-email"
-              label={copy("professionalEmail")}
-              required
-              error={
-                errors.email ? copy("validateProfessionalEmail") : serverFieldErrors.email
-              }
-            >
-              <Input
-                id="signup-email"
-                dir="ltr"
-                type="email"
-                placeholder="dr.ali@example.com"
-                {...register("email")}
-              />
-            </FormField>
-            {duplicateField?.field === "email" && (
-              <DuplicateAccountNotice message={duplicateField.message} />
-            )}
-          </div>
-
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-phone"
-              label={copy("phoneRequired")}
-              required
-              hint={copy("phoneExample")}
-              error={errors.phone ? copy("validateMobilePk") : serverFieldErrors.phone}
-            >
-              <Input
-                id="signup-phone"
-                dir="ltr"
-                type="tel"
-                placeholder="0300-1234567"
-                {...register("phone", {
-                  onChange: (e) => {
-                    e.target.value = formatPkPhoneInputMask(e.target.value);
-                  },
-                })}
-              />
-            </FormField>
-            {duplicateField?.field === "phone" && (
-              <DuplicateAccountNotice message={duplicateField.message} />
-            )}
-          </div>
-
-          {requiresRegistrationNumber && (
-            <div className="space-y-1.5">
+        <RegistrationProgress
+          step={step}
+          titles={[ux("account"), ux("professional"), ux("review")]}
+        />
+        <fieldset hidden={step !== 0} className="min-w-0">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {" "}
+            <div className="space-y-1.5 sm:col-span-2">
               <FormField
-                id="signup-regNum"
-                label={copy("license")}
+                id="signup-fullName"
+                label={copy("fullName")}
                 required
-                hint={copy("pmdcHint")}
                 error={
-                  errors.registrationNumber
-                    ? copy("validateLicensePmdc")
-                    : serverFieldErrors.registrationNumber
+                  errors.fullName ? copy("validateName") : serverFieldErrors.fullName
                 }
               >
                 <Input
-                  id="signup-regNum"
+                  id="signup-fullName"
+                  placeholder="Dr. Ali Raza"
+                  {...register("fullName")}
+                />
+              </FormField>
+            </div>
+            <div className="space-y-1.5">
+              <FormField
+                id="signup-email"
+                label={copy("professionalEmail")}
+                required
+                error={
+                  errors.email
+                    ? copy("validateProfessionalEmail")
+                    : serverFieldErrors.email
+                }
+              >
+                <Input
+                  id="signup-email"
                   dir="ltr"
-                  placeholder="12345-P"
-                  {...register("registrationNumber", {
+                  type="email"
+                  placeholder="dr.ali@example.com"
+                  {...register("email")}
+                />
+              </FormField>
+              {duplicateField?.field === "email" && (
+                <DuplicateAccountNotice message={duplicateField.message} />
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <FormField
+                id="signup-phone"
+                label={copy("phoneRequired")}
+                required
+                hint={copy("phoneExample")}
+                error={errors.phone ? copy("validateMobilePk") : serverFieldErrors.phone}
+              >
+                <Input
+                  id="signup-phone"
+                  dir="ltr"
+                  type="tel"
+                  placeholder="0300-1234567"
+                  {...register("phone", {
                     onChange: (e) => {
-                      e.target.value = formatPmdcInputMask(e.target.value);
+                      e.target.value = formatPkPhoneInputMask(e.target.value);
                     },
                   })}
                 />
               </FormField>
-              {duplicateField?.field === "registrationNumber" && (
+              {duplicateField?.field === "phone" && (
+                <DuplicateAccountNotice message={duplicateField.message} />
+              )}
+            </div>{" "}
+            <div className="space-y-1.5 sm:col-span-2">
+              <FormField
+                id="signup-password"
+                label={copy("accountPassword")}
+                required
+                hint={copy("passwordFullHint")}
+                error={
+                  errors.password ? copy("validatePassword") : serverFieldErrors.password
+                }
+              >
+                <PasswordField
+                  id="signup-password"
+                  type="password"
+                  autoComplete="new-password"
+                  {...register("password")}
+                />
+              </FormField>
+            </div>{" "}
+            <div className="space-y-1.5">
+              <FormField
+                id="signup-dob"
+                label={copy("dobLabel")}
+                error={
+                  errors.dateOfBirth ? copy("validateDob") : serverFieldErrors.dateOfBirth
+                }
+              >
+                <Input
+                  id="signup-dob"
+                  dir="ltr"
+                  type="date"
+                  {...register("dateOfBirth")}
+                />
+              </FormField>
+            </div>{" "}
+            <div className="space-y-1.5 sm:col-span-2">
+              <FormField
+                id="signup-cnic"
+                label={copy("cnicOptional")}
+                hint={copy("cnicHint")}
+                error={
+                  errors.nationalId ? copy("validateCnic") : serverFieldErrors.nationalId
+                }
+              >
+                <Input
+                  id="signup-cnic"
+                  dir="ltr"
+                  inputMode="numeric"
+                  placeholder="12345-1234567-1"
+                  {...register("nationalId", {
+                    onChange: (e) => {
+                      e.target.value = formatCnicInputMask(e.target.value);
+                    },
+                  })}
+                />
+              </FormField>
+              {duplicateField?.field === "nationalId" && (
                 <DuplicateAccountNotice message={duplicateField.message} />
               )}
             </div>
-          )}
-
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-category"
-              label={copy("specialty")}
-              required
-              error={
-                errors.category ? copy("validateCategory") : serverFieldErrors.category
-              }
-            >
-              <Controller
-                control={control}
-                name="category"
-                render={({ field }) => (
-                  <SearchableSingleSelect
-                    id="signup-category"
-                    options={categoryOptions}
-                    value={field.value}
-                    onChange={(nextCat) => {
-                      field.onChange(nextCat);
-                      setSelectedCategoryCode(nextCat);
-                      setValue("qualificationCodes", []);
-                      setValue("specializationCodes", []);
-                    }}
-                    searchPlaceholder={copy("categorySearchPlaceholder")}
-                    error={Boolean(errors.category)}
+          </div>
+        </fieldset>
+        <fieldset hidden={step !== 1} className="min-w-0">
+          <div className="grid gap-4 sm:grid-cols-2">
+            {" "}
+            <div className="space-y-1.5">
+              <FormField
+                id="signup-category"
+                label={copy("specialty")}
+                required
+                error={
+                  errors.category ? copy("validateCategory") : serverFieldErrors.category
+                }
+              >
+                <Controller
+                  control={control}
+                  name="category"
+                  render={({ field }) => (
+                    <SearchableSingleSelect
+                      id="signup-category"
+                      options={categoryOptions}
+                      value={field.value}
+                      onChange={(nextCat) => {
+                        field.onChange(nextCat);
+                        setSelectedCategoryCode(nextCat);
+                        setValue("qualificationCodes", []);
+                        setValue("specializationCodes", []);
+                      }}
+                      searchPlaceholder={copy("categorySearchPlaceholder")}
+                      error={Boolean(errors.category)}
+                    />
+                  )}
+                />
+              </FormField>
+            </div>{" "}
+            {requiresRegistrationNumber && (
+              <div className="space-y-1.5">
+                <FormField
+                  id="signup-regNum"
+                  label={copy("license")}
+                  required
+                  hint={copy("pmdcHint")}
+                  error={
+                    errors.registrationNumber
+                      ? copy("validateLicensePmdc")
+                      : serverFieldErrors.registrationNumber
+                  }
+                >
+                  <Input
+                    id="signup-regNum"
+                    dir="ltr"
+                    placeholder="12345-P"
+                    {...register("registrationNumber", {
+                      onChange: (e) => {
+                        e.target.value = formatPmdcInputMask(e.target.value);
+                        if (errors.registrationNumber) void trigger("registrationNumber");
+                      },
+                    })}
                   />
+                </FormField>
+                {duplicateField?.field === "registrationNumber" && (
+                  <DuplicateAccountNotice message={duplicateField.message} />
                 )}
-              />
-            </FormField>
-          </div>
-
-          {qualificationOptions.length > 0 && (
-            <div className="space-y-1.5 sm:col-span-2">
-              <FormField
-                id="signup-qualifications-ref"
-                label={copy("qualifications")}
-                error={serverFieldErrors.qualificationCodes}
-              >
-                <Controller
-                  control={control}
-                  name="qualificationCodes"
-                  render={({ field }) => (
-                    <SearchableMultiSelect
-                      id="signup-qualifications-ref"
-                      options={qualificationOptions}
-                      values={field.value ?? []}
-                      onChange={field.onChange}
-                      placeholder={copy("qualifications")}
-                      searchPlaceholder={copy("qualificationsSearchPlaceholder")}
-                    />
-                  )}
-                />
-              </FormField>
-            </div>
-          )}
-
-          {specializationOptions.length > 0 && (
-            <div className="space-y-1.5 sm:col-span-2">
-              <FormField
-                id="signup-specializations-ref"
-                label={copy("specializationsLabel")}
-                error={serverFieldErrors.specializationCodes}
-              >
-                <Controller
-                  control={control}
-                  name="specializationCodes"
-                  render={({ field }) => (
-                    <SearchableMultiSelect
-                      id="signup-specializations-ref"
-                      options={specializationOptions}
-                      values={field.value ?? []}
-                      onChange={field.onChange}
-                      placeholder={copy("specializationsLabel")}
-                      searchPlaceholder={copy("specializationsSearchPlaceholder")}
-                    />
-                  )}
-                />
-              </FormField>
-            </div>
-          )}
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <FormField
-              id="signup-qualification"
-              label={copy("otherQualificationLabel")}
-              error={
-                errors.otherQualificationText
-                  ? copy("validateField")
-                  : serverFieldErrors.otherQualificationText
-              }
-            >
-              <Input
-                id="signup-qualification"
-                placeholder="MBBS, FCPS (Psychiatry), MRCP"
-                {...register("otherQualificationText")}
-              />
-            </FormField>
-          </div>
-
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-dob"
-              label={copy("dobLabel")}
-              error={
-                errors.dateOfBirth ? copy("validateDob") : serverFieldErrors.dateOfBirth
-              }
-            >
-              <Input id="signup-dob" dir="ltr" type="date" {...register("dateOfBirth")} />
-            </FormField>
-          </div>
-
-          <div className="space-y-1.5">
-            <FormField
-              id="signup-qualYear"
-              label={copy("qualificationYearLabel")}
-              error={
-                errors.qualificationYear
-                  ? copy("validateQualificationYear")
-                  : serverFieldErrors.qualificationYear
-              }
-            >
-              <Input
-                id="signup-qualYear"
-                dir="ltr"
-                inputMode="numeric"
-                maxLength={4}
-                placeholder="2018"
-                {...register("qualificationYear")}
-              />
-            </FormField>
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <FormField
-              id="signup-cnic"
-              label={copy("cnicOptional")}
-              hint={copy("cnicHint")}
-              error={
-                errors.nationalId ? copy("validateCnic") : serverFieldErrors.nationalId
-              }
-            >
-              <Input
-                id="signup-cnic"
-                dir="ltr"
-                inputMode="numeric"
-                placeholder="12345-1234567-1"
-                {...register("nationalId", {
-                  onChange: (e) => {
-                    e.target.value = formatCnicInputMask(e.target.value);
-                  },
-                })}
-              />
-            </FormField>
-            {duplicateField?.field === "nationalId" && (
-              <DuplicateAccountNotice message={duplicateField.message} />
+              </div>
+            )}{" "}
+            {qualificationOptions.length > 0 && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <FormField
+                  id="signup-qualifications-ref"
+                  label={copy("qualifications")}
+                  error={serverFieldErrors.qualificationCodes}
+                >
+                  <Controller
+                    control={control}
+                    name="qualificationCodes"
+                    render={({ field }) => (
+                      <SearchableMultiSelect
+                        id="signup-qualifications-ref"
+                        options={qualificationOptions}
+                        values={field.value ?? []}
+                        onChange={field.onChange}
+                        placeholder={copy("qualifications")}
+                        searchPlaceholder={copy("qualificationsSearchPlaceholder")}
+                      />
+                    )}
+                  />
+                </FormField>
+              </div>
             )}
+            {specializationOptions.length > 0 && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <FormField
+                  id="signup-specializations-ref"
+                  label={copy("specializationsLabel")}
+                  error={serverFieldErrors.specializationCodes}
+                >
+                  <Controller
+                    control={control}
+                    name="specializationCodes"
+                    render={({ field }) => (
+                      <SearchableMultiSelect
+                        id="signup-specializations-ref"
+                        options={specializationOptions}
+                        values={field.value ?? []}
+                        onChange={field.onChange}
+                        placeholder={copy("specializationsLabel")}
+                        searchPlaceholder={copy("specializationsSearchPlaceholder")}
+                      />
+                    )}
+                  />
+                </FormField>
+              </div>
+            )}
+            <div className="space-y-1.5 sm:col-span-2">
+              <FormField
+                id="signup-qualification"
+                label={copy("otherQualificationLabel")}
+                error={
+                  errors.otherQualificationText
+                    ? copy("validateField")
+                    : serverFieldErrors.otherQualificationText
+                }
+              >
+                <Input
+                  id="signup-qualification"
+                  placeholder="MBBS, FCPS (Psychiatry), MRCP"
+                  {...register("otherQualificationText")}
+                />
+              </FormField>
+            </div>{" "}
+            <div className="space-y-1.5">
+              <FormField
+                id="signup-qualYear"
+                label={copy("qualificationYearLabel")}
+                error={
+                  errors.qualificationYear
+                    ? copy("validateQualificationYear")
+                    : serverFieldErrors.qualificationYear
+                }
+              >
+                <Input
+                  id="signup-qualYear"
+                  dir="ltr"
+                  inputMode="numeric"
+                  maxLength={4}
+                  placeholder="2018"
+                  {...register("qualificationYear")}
+                />
+              </FormField>
+            </div>
           </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <FormField
-              id="signup-password"
-              label={copy("accountPassword")}
-              required
-              hint={copy("passwordFullHint")}
-              error={
-                errors.password ? copy("validatePassword") : serverFieldErrors.password
-              }
+        </fieldset>
+        <fieldset hidden={step !== 2} className="space-y-4">
+          {step === 2 && (
+            <dl className="bg-hd-surface-muted space-y-2 rounded-lg p-4">
+              {[
+                [copy("fullName"), getValues("fullName")],
+                [copy("specialty"), selectedCategoryObj?.display],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-hd-caption text-hd-text-secondary">{label}</dt>
+                  <dd className="font-semibold break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <label className="text-hd-caption text-hd-text-secondary min-h-hd-target flex items-center gap-2">
+            <input
+              type="checkbox"
+              aria-required="true"
+              aria-invalid={Boolean(errors.acceptedTerms)}
+              aria-describedby={errors.acceptedTerms ? "signup-terms-error" : undefined}
+              className="accent-hd-secondary mt-0.5"
+              {...register("acceptedTerms")}
+            />
+            <span>{copy("agree")}</span>
+          </label>
+          {errors.acceptedTerms && (
+            <p
+              id="signup-terms-error"
+              role="alert"
+              className="text-hd-caption text-hd-danger"
             >
-              <PasswordField
-                id="signup-password"
-                type="password"
-                autoComplete="new-password"
-                {...register("password")}
-              />
-            </FormField>
-          </div>
+              {copy("validateTerms")}
+            </p>
+          )}
+        </fieldset>
+        <div className="flex items-center gap-3">
+          {step > 0 && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => setStep(step - 1)}
+            >
+              {ux("back")}
+            </Button>
+          )}
+          {step < 2 ? (
+            <Button type="submit" className="flex-1" disabled={!hydrated || isSubmitting}>
+              {ux("next")}
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              disabled={!hydrated || isSubmitting}
+              className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
+            >
+              <Stethoscope className="h-4 w-4" />
+              {isSubmitting ? copy("submittingSignup") : copy("registerButton")}
+            </Button>
+          )}
         </div>
-
-        <label className="text-hd-caption text-hd-text-secondary min-h-hd-target flex items-center gap-2">
-          <input
-            type="checkbox"
-            aria-required="true"
-            aria-invalid={Boolean(errors.acceptedTerms)}
-            aria-describedby={errors.acceptedTerms ? "signup-terms-error" : undefined}
-            className="accent-hd-secondary mt-0.5"
-            {...register("acceptedTerms")}
-          />
-          <span>{copy("agree")}</span>
-        </label>
-        {errors.acceptedTerms && (
-          <p
-            id="signup-terms-error"
-            role="alert"
-            className="text-hd-caption text-hd-danger"
-          >
-            {copy("validateTerms")}
-          </p>
-        )}
-
-        <Button
-          type="submit"
-          disabled={!hydrated || isSubmitting}
-          className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
-        >
-          <Stethoscope className="h-4 w-4" />
-          {isSubmitting ? copy("submittingSignup") : copy("registerButton")}
-        </Button>
 
         <div className="text-hd-caption text-hd-text-secondary flex flex-col gap-2 pt-1 text-center">
           <p>

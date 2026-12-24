@@ -289,6 +289,12 @@ test.describe("M7-3 doctor schedule and allowlist", () => {
     });
 
     await page.goto("/doctor/schedule");
+    await expect(page.locator("#slot-single")).toBeChecked();
+    await expect(page.locator("#slot-interval")).toHaveCount(0);
+    await page.locator("#slot-bulk-toggle").check();
+    await expect(page.locator("#slot-interval")).toBeVisible();
+    await page.locator("#slot-single").check();
+    await expect(page.locator("#slot-interval")).toHaveCount(0);
 
     await expect(page.getByText("Amina Tariq")).toBeVisible();
     await expect(page.getByText("Bilal Ahmed")).toBeVisible();
