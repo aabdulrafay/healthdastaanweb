@@ -25,6 +25,7 @@ import {
 } from "@/components/auth/DuplicateAccountNotice";
 import { useState } from "react";
 import Link from "next/link";
+import { RegistrationProgress } from "@/features/auth/RegistrationProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -56,6 +57,8 @@ type FormData = z.infer<typeof schema>;
 
 export function OrganizationRegistrationForm() {
   const copy = useTranslations("authCopy");
+  const ux = useTranslations("ux");
+  const [step, setStep] = useState(0);
   const hydrated = useHydrated();
   const [createdChallenge, setCreatedChallenge] = useState<{
     id: string;
@@ -70,6 +73,7 @@ export function OrganizationRegistrationForm() {
   } | null>(null);
   const [serverFieldErrors, setServerFieldErrors] = useState<Record<string, string>>({});
   const {
+    trigger,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
@@ -79,6 +83,21 @@ export function OrganizationRegistrationForm() {
     defaultValues: { type_code: "clinic" },
   });
 
+  const groups: (keyof FormData)[][] = [
+    ["name", "type_code", "official_email", "phone", "registration_number", "address"],
+    ["admin_full_name", "admin_email", "admin_phone", "admin_password"],
+  ];
+  function revealErrors(errors: object) {
+    const target = groups.findIndex((fields) =>
+      fields.some((name) => Object.hasOwn(errors, name))
+    );
+    if (target >= 0) setStep(target);
+  }
+  async function advance() {
+    if (!(await trigger(groups[step], { shouldFocus: true }))) return;
+
+    setStep(step + 1);
+  }
   const onSubmit = async (data: FormData) => {
     setMessage(null);
     setError(null);
@@ -125,6 +144,7 @@ export function OrganizationRegistrationForm() {
       setErrorRef(getErrorReferenceLabel(requestError));
       const fieldMap = extractApiFieldErrors(requestError);
       if (Object.keys(fieldMap).length > 0) setServerFieldErrors(fieldMap);
+      revealErrors(fieldMap);
       if (
         requestError instanceof ApiError &&
         DUPLICATE_ERROR_CODES.has(requestError.errorCode)
@@ -136,6 +156,7 @@ export function OrganizationRegistrationForm() {
               ? "admin_phone"
               : "general";
         setDuplicateField({ field: mappedField, message: msg });
+        revealErrors({ [mappedField]: msg });
         if (mappedField === "general") setError(msg);
         return;
       }
@@ -145,7 +166,14 @@ export function OrganizationRegistrationForm() {
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={
+        step === 1
+          ? handleSubmit(onSubmit, revealErrors)
+          : (event) => {
+              event.preventDefault();
+              void advance();
+            }
+      }
       className="shadow-clinical-2 rounded-hd-xlarge border-hd-border bg-hd-surface w-full max-w-2xl space-y-5 border p-6 sm:p-8"
       noValidate
     >
@@ -194,213 +222,229 @@ export function OrganizationRegistrationForm() {
         <DuplicateAccountNotice message={duplicateField.message} />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5 sm:col-span-2">
-          <FormField
-            id="org-name"
-            label={copy("facilityName")}
-            required
-            error={errors.name ? copy("validateFacilityName") : undefined}
-          >
-            <Input
+      <RegistrationProgress step={step} titles={[ux("facility"), ux("admin")]} />
+      <fieldset hidden={step !== 0} className="min-w-0">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {" "}
+          <div className="space-y-1.5 sm:col-span-2">
+            <FormField
               id="org-name"
-              placeholder={copy("facilityNameExample")}
-              {...register("name")}
-            />
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-type"
-            label={copy("facilityType")}
-            required
-            error={errors.type_code ? copy("validateField") : undefined}
-          >
-            <Select
-              id="org-type"
-              className="min-h-hd-target rounded-hd-field border-hd-border text-hd-small text-hd-text-primary bg-hd-surface w-full border px-3"
-              {...register("type_code")}
+              label={copy("facilityName")}
+              required
+              error={errors.name ? copy("validateFacilityName") : undefined}
             >
-              <option value="hospital" className="bg-hd-surface text-hd-text-primary">
-                {copy("hospital")}
-              </option>
-              <option value="clinic" className="bg-hd-surface text-hd-text-primary">
-                {copy("clinic")}
-              </option>
-              <option value="laboratory" className="bg-hd-surface text-hd-text-primary">
-                {copy("lab")}
-              </option>
-              <option value="other" className="bg-hd-surface text-hd-text-primary">
-                {copy("allied")}
-              </option>
-            </Select>
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-regNum"
-            label={copy("registration")}
-            error={errors.registration_number ? copy("validateField") : undefined}
-          >
-            <Input
+              <Input
+                id="org-name"
+                placeholder={copy("facilityNameExample")}
+                {...register("name")}
+              />
+            </FormField>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
+              id="org-type"
+              label={copy("facilityType")}
+              required
+              error={errors.type_code ? copy("validateField") : undefined}
+            >
+              <Select
+                id="org-type"
+                className="min-h-hd-target rounded-hd-field border-hd-border text-hd-small text-hd-text-primary bg-hd-surface w-full border px-3"
+                {...register("type_code")}
+              >
+                <option value="hospital" className="bg-hd-surface text-hd-text-primary">
+                  {copy("hospital")}
+                </option>
+                <option value="clinic" className="bg-hd-surface text-hd-text-primary">
+                  {copy("clinic")}
+                </option>
+                <option value="laboratory" className="bg-hd-surface text-hd-text-primary">
+                  {copy("lab")}
+                </option>
+                <option value="other" className="bg-hd-surface text-hd-text-primary">
+                  {copy("allied")}
+                </option>
+              </Select>
+            </FormField>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-regNum"
-              dir="ltr"
-              placeholder="IHRA-2023-8841"
-              {...register("registration_number")}
-            />
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-email"
-            label={copy("facilityEmail")}
-            required
-            error={errors.official_email ? copy("validateFacilityEmail") : undefined}
-          >
-            <Input
+              label={copy("registration")}
+              error={errors.registration_number ? copy("validateField") : undefined}
+            >
+              <Input
+                id="org-regNum"
+                dir="ltr"
+                placeholder="IHRA-2023-8841"
+                {...register("registration_number")}
+              />
+            </FormField>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-email"
-              dir="ltr"
-              type="email"
-              placeholder="info@facility.pk"
-              {...register("official_email")}
-            />
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-phone"
-            label={copy("facilityPhone")}
-            required
-            hint={copy("phoneExample")}
-            error={errors.phone ? copy("validateFacilityPhone") : undefined}
-          >
-            <Input id="org-phone" dir="ltr" type="tel" {...register("phone")} />
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5 sm:col-span-2">
-          <FormField
-            id="org-address"
-            label={copy("address")}
-            error={errors.address ? copy("validateField") : undefined}
-          >
-            <Input
+              label={copy("facilityEmail")}
+              required
+              error={errors.official_email ? copy("validateFacilityEmail") : undefined}
+            >
+              <Input
+                id="org-email"
+                dir="ltr"
+                type="email"
+                placeholder="info@facility.pk"
+                {...register("official_email")}
+              />
+            </FormField>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
+              id="org-phone"
+              label={copy("facilityPhone")}
+              required
+              hint={copy("phoneExample")}
+              error={errors.phone ? copy("validateFacilityPhone") : undefined}
+            >
+              <Input id="org-phone" dir="ltr" type="tel" {...register("phone")} />
+            </FormField>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <FormField
               id="org-address"
-              placeholder={copy("addressExample")}
-              {...register("address")}
-            />
-          </FormField>
+              label={copy("address")}
+              error={errors.address ? copy("validateField") : undefined}
+            >
+              <Input
+                id="org-address"
+                placeholder={copy("addressExample")}
+                {...register("address")}
+              />
+            </FormField>
+          </div>
         </div>
-
-        <div className="border-hd-border space-y-1.5 border-t pt-2 sm:col-span-2">
-          <h3 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
-            {copy("adminAccount")}
-          </h3>
-          <p className="text-hd-caption text-hd-text-secondary">{copy("adminInfo")}</p>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-admin-name"
-            label={copy("adminName")}
-            required
-            error={
-              errors.admin_full_name
-                ? copy("validateAdminName")
-                : serverFieldErrors.admin_full_name
-            }
-          >
-            <Input
+      </fieldset>
+      <fieldset hidden={step !== 1} className="min-w-0">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {" "}
+          <div className="border-hd-border space-y-1.5 border-t pt-2 sm:col-span-2">
+            <h3 className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
+              {copy("adminAccount")}
+            </h3>
+            <p className="text-hd-caption text-hd-text-secondary">{copy("adminInfo")}</p>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-admin-name"
-              placeholder="Dr. Zeeshan Haider"
-              {...register("admin_full_name")}
-            />
-          </FormField>
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-admin-email"
-            label={copy("adminEmail")}
-            required
-            error={
-              errors.admin_email
-                ? copy("validateAdminEmail")
-                : serverFieldErrors.admin_email
-            }
-          >
-            <Input
+              label={copy("adminName")}
+              required
+              error={
+                errors.admin_full_name
+                  ? copy("validateAdminName")
+                  : serverFieldErrors.admin_full_name
+              }
+            >
+              <Input
+                id="org-admin-name"
+                placeholder="Dr. Zeeshan Haider"
+                {...register("admin_full_name")}
+              />
+            </FormField>
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-admin-email"
-              dir="ltr"
-              type="email"
-              placeholder="admin@facility.pk"
-              {...register("admin_email")}
-            />
-          </FormField>
-          {duplicateField?.field === "admin_email" && (
-            <DuplicateAccountNotice message={duplicateField.message} />
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-admin-phone"
-            label={copy("adminPhoneRequired")}
-            required
-            hint={copy("phoneExample")}
-            error={
-              errors.admin_phone
-                ? copy("validateMobilePk")
-                : serverFieldErrors.admin_phone
-            }
-          >
-            <Input
+              label={copy("adminEmail")}
+              required
+              error={
+                errors.admin_email
+                  ? copy("validateAdminEmail")
+                  : serverFieldErrors.admin_email
+              }
+            >
+              <Input
+                id="org-admin-email"
+                dir="ltr"
+                type="email"
+                placeholder="admin@facility.pk"
+                {...register("admin_email")}
+              />
+            </FormField>
+            {duplicateField?.field === "admin_email" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-admin-phone"
-              dir="ltr"
-              type="tel"
-              placeholder="0300-1234567"
-              {...register("admin_phone", {
-                onChange: (e) => {
-                  e.target.value = formatPkPhoneInputMask(e.target.value);
-                },
-              })}
-            />
-          </FormField>
-          {duplicateField?.field === "admin_phone" && (
-            <DuplicateAccountNotice message={duplicateField.message} />
-          )}
-        </div>
-
-        <div className="space-y-1.5">
-          <FormField
-            id="org-password"
-            label={copy("adminPassword")}
-            required
-            hint={copy("passwordFullHint")}
-            error={errors.admin_password ? copy("validatePassword") : undefined}
-          >
-            <PasswordField
+              label={copy("adminPhoneRequired")}
+              required
+              hint={copy("phoneExample")}
+              error={
+                errors.admin_phone
+                  ? copy("validateMobilePk")
+                  : serverFieldErrors.admin_phone
+              }
+            >
+              <Input
+                id="org-admin-phone"
+                dir="ltr"
+                type="tel"
+                placeholder="0300-1234567"
+                {...register("admin_phone", {
+                  onChange: (e) => {
+                    e.target.value = formatPkPhoneInputMask(e.target.value);
+                  },
+                })}
+              />
+            </FormField>
+            {duplicateField?.field === "admin_phone" && (
+              <DuplicateAccountNotice message={duplicateField.message} />
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <FormField
               id="org-password"
-              type="password"
-              autoComplete="new-password"
-              {...register("admin_password")}
-            />
-          </FormField>
+              label={copy("adminPassword")}
+              required
+              hint={copy("passwordFullHint")}
+              error={errors.admin_password ? copy("validatePassword") : undefined}
+            >
+              <PasswordField
+                id="org-password"
+                type="password"
+                autoComplete="new-password"
+                {...register("admin_password")}
+              />
+            </FormField>
+          </div>
         </div>
+      </fieldset>
+      <div className="flex items-center gap-3">
+        {step > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => setStep(step - 1)}
+          >
+            {ux("back")}
+          </Button>
+        )}
+        {step < 1 ? (
+          <Button type="submit" className="flex-1" disabled={!hydrated || isSubmitting}>
+            {ux("next")}
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            disabled={!hydrated || isSubmitting}
+            className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
+          >
+            <Building2 className="h-4 w-4" />
+            {isSubmitting ? copy("submittingFacility") : ux("submitOrg")}
+          </Button>
+        )}
       </div>
-
-      <Button
-        type="submit"
-        disabled={!hydrated || isSubmitting}
-        className="shadow-glow-aqua h-11 w-full gap-2 font-bold"
-      >
-        <Building2 className="h-4 w-4" />
-        {isSubmitting ? copy("submittingFacility") : "Submit Facility Registration"}
-      </Button>
 
       <div className="text-hd-caption text-hd-text-secondary flex flex-col gap-2 pt-1 text-center">
         <p>

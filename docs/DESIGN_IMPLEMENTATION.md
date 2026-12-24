@@ -1,4 +1,4 @@
-> Status: Current | Last updated: 2026-12-14
+> Status: Current | Last updated: 2026-12-24
 
 # Web design implementation
 
@@ -46,3 +46,7 @@ The initial U3 run passed ESLint, TypeScript, 79 Vitest tests, the Next.js produ
 The follow-up suite adds bilingual route reflow at 360 px and keyboard navigation through the API-client provisioning dialog, including Escape and focus return. The formatting tests cover Pakistan dates, numeric identifier masking, and preserving an existing mask.
 
 U3 follow-up verification passed lint, typecheck, 81 unit tests, 32 Playwright scenarios and the production build against the isolated loopback fixture. Eight axe scans returned no serious or critical violations.
+
+## Theme alignment
+
+Urdu body text uses a relative line height of 2.25 and headings use 1.9. Focus outlines use the shared 2px width and offset.

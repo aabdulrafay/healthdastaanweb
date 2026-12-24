@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/display-formats";
 import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-client";
 
 export function ActiveSessionsView() {
+  const ux = useTranslations("ux");
   const t = useTranslations("refinement");
   const locale = useLocale();
   const { success: announceSuccess, error: announceError } = useAlert();
@@ -134,7 +135,7 @@ export function ActiveSessionsView() {
                   <div className="flex items-center gap-2">
                     <Laptop className="text-hd-secondary h-5 w-5" />
                     <CardTitle className="text-hd-body font-bold">
-                      {session.device || "Web Browser Session"}
+                      {session.device || ux("browser")}
                     </CardTitle>
                   </div>
                   {session.current && (

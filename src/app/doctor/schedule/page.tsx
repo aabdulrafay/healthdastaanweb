@@ -60,6 +60,7 @@ export default function DoctorSchedulePage() {
   const { success: announceSuccess, error: announceError } = useAlert();
   const locale = useLocale();
   const t = useTranslations("doctorSchedule");
+  const ux = useTranslations("ux");
   const tr = useTranslations("refinement");
   const notesFieldId = useId();
 
@@ -358,6 +359,24 @@ export default function DoctorSchedulePage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={(e) => void handleCreateSlots(e)} className="space-y-4">
+            <fieldset className="flex flex-wrap gap-2">
+              <legend className="text-hd-small font-semibold">{ux("slotMode")}</legend>
+              {[false, true].map((repeat) => (
+                <label
+                  key={String(repeat)}
+                  className="border-hd-border has-checked:bg-hd-surface-muted flex cursor-pointer items-center rounded-lg border pe-4"
+                >
+                  <input
+                    name="slot-mode"
+                    id={repeat ? "slot-bulk-toggle" : "slot-single"}
+                    type="radio"
+                    checked={bulkMode === repeat}
+                    onChange={() => setBulkMode(repeat)}
+                  />
+                  {ux(repeat ? "repeat" : "single")}
+                </label>
+              ))}
+            </fieldset>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1.5">
                 <Label htmlFor="slot-date">{t("dateLabel")}</Label>
@@ -418,20 +437,6 @@ export default function DoctorSchedulePage() {
             )}
 
             <div className="flex flex-wrap items-center gap-4">
-              <label
-                htmlFor="slot-bulk-toggle"
-                className="min-h-hd-target text-hd-small flex cursor-pointer items-center gap-2 font-medium"
-              >
-                <input
-                  id="slot-bulk-toggle"
-                  type="checkbox"
-                  checked={bulkMode}
-                  onChange={(e) => setBulkMode(e.target.checked)}
-                  className="h-4 w-4"
-                />
-                {t("bulkToggle")}
-              </label>
-
               {bulkMode && (
                 <div className="flex items-center gap-2">
                   <Label htmlFor="slot-interval">{t("intervalLabel")}</Label>

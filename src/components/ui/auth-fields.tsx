@@ -124,7 +124,7 @@ export const PasswordField = forwardRef<
         type="button"
         variant="ghost"
         size="sm"
-        className="text-hd-caption text-hd-info dark:text-hd-primary absolute inset-y-1 end-1 h-auto min-h-0 px-2.5"
+        className="text-hd-caption text-hd-info dark:text-hd-primary absolute inset-y-0 end-0 h-auto min-h-11 px-2.5"
         aria-pressed={visible}
         onClick={() => setVisible(!visible)}
       >

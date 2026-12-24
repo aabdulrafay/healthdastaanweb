@@ -22,6 +22,7 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   output: process.env.VERCEL ? undefined : "standalone",
   poweredByHeader: false,
+  devIndicators: process.env.PLAYWRIGHT_TEST_BASE_URL ? false : undefined,
   productionBrowserSourceMaps: false,
   compiler: isDev ? undefined : { removeConsole: true },
   allowedDevOrigins: ["127.0.0.1"],

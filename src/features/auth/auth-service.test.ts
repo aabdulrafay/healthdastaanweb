@@ -190,6 +190,7 @@ describe("Auth Service & Role Resolution", () => {
 
       const result = await authService.registerPractitioner({
         fullName: "Dr. Tariq",
+        phone: "+923001234567",
         email: "tariq@hospital.pk",
         password: "Password123!",
         registrationNumber: "99881-P",
@@ -225,6 +226,7 @@ describe("Auth Service & Role Resolution", () => {
         phone: "+92518449100",
         admin_full_name: "Dr. Admin",
         admin_email: "admin@qih.com.pk",
+        admin_phone: "+923001234567",
         admin_password: "AdminPassword!2026",
         nationality_code: "PK",
       });

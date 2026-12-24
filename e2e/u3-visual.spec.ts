@@ -60,7 +60,11 @@ for (const locale of ["en", "ur"] as const) {
           );
         }
         await page.goto(screen.path);
-        await expect(page).toHaveURL(new RegExp(screen.path + "$"));
+        const canonicalPath =
+          screen.name === "doctor-patients"
+            ? screen.path + "?page=1&limit=20"
+            : screen.path;
+        await expect(page).toHaveURL(new URL(canonicalPath, baseURL).href);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         if (screen.role)
           await expect(

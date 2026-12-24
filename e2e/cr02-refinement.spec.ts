@@ -106,12 +106,14 @@ test.describe("CR-02 refinement verification suite", () => {
     await page.locator("#signup-fullName").fill("Dr. Test Clinician");
     await page.locator("#signup-email").fill("clinician@example.test");
     await page.locator("#signup-phone").fill("03001234567");
+    await page.locator("#signup-password").fill("SyntheticPass123!");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.locator("#signup-regNum").fill("INVALID");
     await page.locator("#signup-regNum").blur();
     await expect(page.locator("#signup-regNum-error")).toContainText(/12345-P/);
 
     await page.locator("#signup-regNum").fill("12345-P");
-    await page.locator("#signup-password").fill("SyntheticPass123!");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("checkbox").check();
 
     // 409 duplicate check renders inline Sign in & Forgot password links next to email
@@ -120,6 +122,8 @@ test.describe("CR-02 refinement verification suite", () => {
     await expect(page.getByRole("link", { name: "Forgot password" })).toBeVisible();
 
     // Retry registration -> dual OTP two-step verification
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: "Request Practitioner Access" }).click();
     await page.getByRole("link", { name: "Verify your account now" }).click();
     await expect(page.getByText("Step 1 of 2: Email Verification")).toBeVisible();
@@ -741,6 +745,11 @@ test.describe("CR-02 refinement verification suite", () => {
     );
 
     await page.goto("/signup");
+    await page.locator("#signup-fullName").fill("Dr. Ayesha Synthetic");
+    await page.locator("#signup-email").fill("ayesha.synthetic@example.com");
+    await page.locator("#signup-phone").fill("03001234567");
+    await page.locator("#signup-password").fill("StrongPass!123");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText("Select your professional category")).toBeVisible();
 
     await page.locator("#signup-category").click();
@@ -762,11 +771,8 @@ test.describe("CR-02 refinement verification suite", () => {
     await expect(page.getByRole("option", { name: "General Psychiatry" })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
-    await page.locator("#signup-fullName").fill("Dr. Ayesha Synthetic");
-    await page.locator("#signup-email").fill("ayesha.synthetic@example.com");
-    await page.locator("#signup-phone").fill("03001234567");
     await expect(page.locator("#signup-regNum")).toHaveCount(0);
-    await page.locator("#signup-password").fill("StrongPass!123");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Request Practitioner Access" }).click();
 

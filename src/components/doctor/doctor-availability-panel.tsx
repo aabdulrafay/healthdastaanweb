@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, CheckCircle2, Clock, Power, Video, XCircle } from "lucide-react";
 import { apiClient, getUserFacingErrorMessage } from "@/lib/api-client";
@@ -39,24 +40,25 @@ interface TimeRequestItem {
   patient?: { givenName?: string; familyName?: string };
 }
 
-function formatOfflineReason(reason?: string | null): string | null {
-  switch (reason) {
-    case "heartbeat_timeout":
-      return "You are offline – you were inactive for 10 minutes.";
-    case "busy_timeout":
-      return "You are offline – your previous consultation ended without completion.";
-    case "switched_to_patient_mode":
-      return "You are offline because you switched to Patient mode.";
-    case "signed_out":
-      return "You are offline – you signed out.";
-    case "manual":
-      return "You are currently offline.";
-    default:
-      return reason ? `You are offline (${reason}).` : null;
-  }
-}
-
 export function DoctorAvailabilityPanel() {
+  const ux = useTranslations("ux");
+  function formatOfflineReason(reason?: string | null): string | null {
+    switch (reason) {
+      case "heartbeat_timeout":
+        return ux("timeout");
+      case "busy_timeout":
+        return ux("unfinished");
+      case "switched_to_patient_mode":
+        return ux("patient");
+      case "signed_out":
+        return ux("logout");
+      case "manual":
+        return ux("manual");
+      default:
+        return reason ? ux("manual") : null;
+    }
+  }
+
   const [availability, setAvailability] = useState<AvailabilityState | null>(null);
   const [instantRequests, setInstantRequests] = useState<InstantRequestItem[]>([]);
   const [timeRequests, setTimeRequests] = useState<TimeRequestItem[]>([]);
@@ -161,11 +163,7 @@ export function DoctorAvailabilityPanel() {
         body: JSON.stringify({ status: nextStatus }),
       });
       await loadAll();
-      setNotice(
-        nextStatus === "online"
-          ? "You are now online for instant consultations."
-          : "You are now offline."
-      );
+      setNotice(nextStatus === "online" ? ux("nowOnline") : ux("nowOffline"));
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
     } finally {
@@ -184,11 +182,7 @@ export function DoctorAvailabilityPanel() {
           action === "decline" ? { reason: "Unavailable right now" } : {}
         ),
       });
-      setNotice(
-        action === "accept"
-          ? "Consultation accepted and appointment booked."
-          : "Consultation request declined."
-      );
+      setNotice(action === "accept" ? ux("accepted") : ux("declined"));
       await loadAll();
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
@@ -219,10 +213,10 @@ export function DoctorAvailabilityPanel() {
       setProposeTime("");
       setNotice(
         action === "confirm"
-          ? "Appointment request confirmed and booked."
+          ? ux("booked")
           : action === "propose"
-            ? "Alternative time proposed to the patient."
-            : "Appointment request declined."
+            ? ux("proposed")
+            : ux("rejected")
       );
       await loadAll();
     } catch (err) {
@@ -236,7 +230,7 @@ export function DoctorAvailabilityPanel() {
     return (
       <Card>
         <CardContent className="text-hd-small text-hd-text-secondary py-6">
-          Loading availability and consultation requests...
+          {ux("loading")}
         </CardContent>
       </Card>
     );
@@ -252,16 +246,16 @@ export function DoctorAvailabilityPanel() {
   return (
     <div className="space-y-4">
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-4">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Power className="text-hd-secondary h-4 w-4" aria-hidden="true" />
-              Live Consultation Availability
+              {ux("live")}
             </CardTitle>
             <p className="text-hd-small text-hd-text-secondary">
-              Status:{" "}
+              {ux("status")}:{" "}
               <span className="font-semibold uppercase">
-                {availability?.status ?? "offline"}
+                {ux(availability?.status ?? "offline")}
               </span>
             </p>
           </div>
@@ -272,10 +266,10 @@ export function DoctorAvailabilityPanel() {
             onClick={() => void toggleOnline()}
           >
             {availability?.status === "online"
-              ? "Go Offline"
+              ? ux("goOffline")
               : availability?.status === "busy"
-                ? "In Consultation"
-                : "Go Online"}
+                ? ux("consulting")
+                : ux("goOnline")}
           </Button>
         </CardHeader>
         {(offlineBanner || error || notice) && (
@@ -307,14 +301,12 @@ export function DoctorAvailabilityPanel() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <Video className="text-hd-secondary h-4 w-4" aria-hidden="true" />
-              Incoming Instant Requests ({pendingInstant.length})
+              {ux("instant")} ({pendingInstant.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {pendingInstant.length === 0 ? (
-              <p className="text-hd-small text-hd-text-secondary">
-                No incoming instant consultation requests right now.
-              </p>
+              <p className="text-hd-small text-hd-text-secondary">{ux("noInstant")}</p>
             ) : (
               pendingInstant.map((req) => (
                 <div
@@ -340,7 +332,7 @@ export function DoctorAvailabilityPanel() {
                       onClick={() => void handleInstantAction(req.id, "accept")}
                     >
                       <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                      Accept
+                      {ux("accept")}
                     </Button>
                     <Button
                       type="button"
@@ -350,7 +342,7 @@ export function DoctorAvailabilityPanel() {
                       onClick={() => void handleInstantAction(req.id, "decline")}
                     >
                       <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                      Decline
+                      {ux("decline")}
                     </Button>
                   </div>
                 </div>
@@ -363,14 +355,12 @@ export function DoctorAvailabilityPanel() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base font-semibold">
               <CalendarClock className="text-hd-secondary h-4 w-4" aria-hidden="true" />
-              Appointment Time Requests ({pendingTime.length})
+              {ux("time")} ({pendingTime.length})
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {pendingTime.length === 0 ? (
-              <p className="text-hd-small text-hd-text-secondary">
-                No slotless appointment time requests awaiting confirmation.
-              </p>
+              <p className="text-hd-small text-hd-text-secondary">{ux("noTime")}</p>
             ) : (
               pendingTime.map((req) => (
                 <div
@@ -396,7 +386,7 @@ export function DoctorAvailabilityPanel() {
                   {proposeId === req.id ? (
                     <div className="space-y-2 pt-1">
                       <label className="block text-xs font-medium">
-                        Propose alternative date &amp; time
+                        {ux("alternative")}
                         <input
                           type="datetime-local"
                           value={proposeTime}
@@ -411,7 +401,7 @@ export function DoctorAvailabilityPanel() {
                           disabled={!proposeTime || busyActionId === req.id}
                           onClick={() => void handleTimeAction(req.id, "propose")}
                         >
-                          Send Proposal
+                          {ux("send")}
                         </Button>
                         <Button
                           type="button"
@@ -419,7 +409,7 @@ export function DoctorAvailabilityPanel() {
                           variant="outline"
                           onClick={() => setProposeId(null)}
                         >
-                          Cancel
+                          {ux("cancel")}
                         </Button>
                       </div>
                     </div>
@@ -431,7 +421,7 @@ export function DoctorAvailabilityPanel() {
                         disabled={busyActionId === req.id}
                         onClick={() => void handleTimeAction(req.id, "confirm")}
                       >
-                        Confirm
+                        {ux("confirm")}
                       </Button>
                       <Button
                         type="button"
@@ -440,7 +430,7 @@ export function DoctorAvailabilityPanel() {
                         disabled={busyActionId === req.id}
                         onClick={() => setProposeId(req.id)}
                       >
-                        Propose Time
+                        {ux("propose")}
                       </Button>
                       <Button
                         type="button"
@@ -449,7 +439,7 @@ export function DoctorAvailabilityPanel() {
                         disabled={busyActionId === req.id}
                         onClick={() => void handleTimeAction(req.id, "decline")}
                       >
-                        Decline
+                        {ux("decline")}
                       </Button>
                     </div>
                   )}

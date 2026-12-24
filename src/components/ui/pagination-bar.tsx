@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 export interface PaginationBarProps {
@@ -23,27 +24,32 @@ export function PaginationBar({
   pageSizeOptions = [20, 50, 100],
   loading = false,
 }: PaginationBarProps) {
+  const ux = useTranslations("ux");
   const safeTotalPages = Math.max(1, totalPages || 1);
   const start = total === 0 ? 0 : (page - 1) * limit + 1;
   const end = total === 0 ? 0 : Math.min(total, page * limit);
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={ux("pagination")}
       className="border-hd-border text-hd-text-secondary flex flex-col gap-3 border-t pt-3 text-xs sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex flex-wrap items-center gap-3">
         <span>
-          Showing <strong className="text-hd-text-primary font-semibold">{start}</strong>
-          {"\u2013"}
-          <strong className="text-hd-text-primary font-semibold">{end}</strong> of{" "}
-          <strong className="text-hd-text-primary font-semibold">{total}</strong>
+          {ux.rich("range", {
+            start,
+            end,
+            total,
+            b: (chunks) => (
+              <strong className="text-hd-text-primary font-semibold">{chunks}</strong>
+            ),
+          })}
         </span>
         {onLimitChange && (
           <label className="inline-flex items-center gap-2">
-            <span>Rows per page</span>
+            <span>{ux("rows")}</span>
             <select
-              aria-label="Rows per page"
+              aria-label={ux("rows")}
               value={limit}
               disabled={loading}
               onChange={(e) => onLimitChange(Number(e.target.value))}
@@ -66,11 +72,11 @@ export function PaginationBar({
           onClick={() => onPageChange(page - 1)}
           className="border-hd-border inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          Previous
+          <ChevronLeft className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+          {ux("prev")}
         </button>
         <span className="px-2 font-medium">
-          Page {page} of {safeTotalPages}
+          {ux("page", { page, pages: safeTotalPages })}
         </span>
         <button
           type="button"
@@ -78,8 +84,8 @@ export function PaginationBar({
           onClick={() => onPageChange(page + 1)}
           className="border-hd-border inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Next
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          {ux("next")}
+          <ChevronRight className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
     </nav>
