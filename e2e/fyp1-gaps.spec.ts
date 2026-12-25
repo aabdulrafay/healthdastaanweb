@@ -125,12 +125,18 @@ test.describe("FYP-I Gaps G1-G4 Organization Portal", () => {
     );
 
     await page.goto("/org/staff");
-    await expect(page.getByText("test.frontdesk@healthdastaan.local").first()).toBeVisible();
+    await expect(
+      page.getByText("test.frontdesk@healthdastaan.local").first()
+    ).toBeVisible();
 
     await page.getByRole("button", { name: "Add Staff" }).click();
-    await page.getByLabel(/Registered user email/i).fill("test.newstaff@healthdastaan.local");
+    await page
+      .getByLabel(/Registered user email/i)
+      .fill("test.newstaff@healthdastaan.local");
     await page.getByRole("button", { name: "Add Member" }).click();
-    await expect(page.getByText("test.newstaff@healthdastaan.local").first()).toBeVisible();
+    await expect(
+      page.getByText("test.newstaff@healthdastaan.local").first()
+    ).toBeVisible();
 
     const axe = await new AxeBuilder({ page }).disableRules(["color-contrast"]).analyze();
     expect(
