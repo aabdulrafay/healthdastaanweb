@@ -47,7 +47,22 @@ export interface PractitionerDetails {
       address?: string | null;
       status?: string;
     } | null;
+    department?: {
+      id?: string;
+      name?: string;
+      code?: string | null;
+    } | null;
   }>;
+}
+
+export interface DoctorClinicItem {
+  id: string;
+  name: string;
+  city?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  status: string;
+  createdAt?: string;
 }
 
 export interface UpdatePractitionerPayload {
@@ -467,5 +482,21 @@ export const doctorService = {
       trimmed ? { notes: trimmed } : {}
     );
     return unwrapEnvelope<DoctorAppointmentItem>(raw);
+  },
+
+  getMyClinics: async (): Promise<DoctorClinicItem[]> => {
+    const raw = await apiClient("/v1/practitioners/me/clinics");
+    const unwrapped = unwrapEnvelope<DoctorClinicItem[]>(raw);
+    return Array.isArray(unwrapped) ? unwrapped : [];
+  },
+
+  createClinic: async (payload: {
+    name: string;
+    city?: string;
+    address?: string;
+    phone?: string;
+  }): Promise<DoctorClinicItem> => {
+    const raw = await apiClient.post("/v1/practitioners/me/clinics", payload);
+    return unwrapEnvelope<DoctorClinicItem>(raw);
   },
 };

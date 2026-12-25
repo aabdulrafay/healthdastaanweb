@@ -67,8 +67,13 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   },
   { methods: ["GET"], pattern: /^\/v1\/features$/, requiresAuth: false },
 
-  // Practitioner profile (UC-03)
+  // Practitioner profile (UC-03) & clinics (G3)
   { methods: ["GET", "PATCH"], pattern: /^\/v1\/practitioners\/me$/, requiresAuth: true },
+  {
+    methods: ["GET", "POST"],
+    pattern: /^\/v1\/practitioners\/me\/clinics$/,
+    requiresAuth: true,
+  },
   {
     methods: ["GET", "PATCH"],
     pattern: /^\/v1\/practitioners\/me\/availability$/,
@@ -120,11 +125,34 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
     application: true,
   },
 
-  // Organization onboarding & API clients (UC-M8)
+  // Organization onboarding, governance, staff, departments, clinics & API clients (G1-G4)
   { methods: ["POST"], pattern: /^\/v1\/organizations\/register$/, requiresAuth: false },
+  { methods: ["GET"], pattern: /^\/v1\/organizations\/me$/, requiresAuth: true },
   {
     methods: ["GET", "POST"],
-    pattern: /^\/v1\/organizations\/me\/api-clients$/,
+    pattern:
+      /^\/v1\/organizations\/me\/(?:api-clients|members|practitioners|departments|services|appointments)$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET"],
+    pattern: /^\/v1\/organizations\/me\/slots$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["PATCH"],
+    pattern: new RegExp(
+      `^\\/v1\\/organizations\\/me\\/(?:members|practitioners|departments|services)\\/${UUID_PATTERN}$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/organizations\\/me\\/api-clients\\/${UUID_PATTERN}\\/rotate$`,
+      "i"
+    ),
     requiresAuth: true,
   },
   {
@@ -158,7 +186,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   {
     methods: ["POST"],
     pattern: new RegExp(
-      `^\\/v1\\/appointments\\/${UUID_PATTERN}\\/(?:cancel|complete)$`,
+      `^\\/v1\\/appointments\\/${UUID_PATTERN}\\/(?:cancel|complete|reschedule)$`,
       "i"
     ),
     requiresAuth: true,

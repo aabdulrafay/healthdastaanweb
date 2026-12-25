@@ -25,7 +25,11 @@ import {
   LockedChangeRequestsCard,
   type LockedChangeRequestsCardHandle,
 } from "@/components/profile/LockedChangeRequestsCard";
-import { doctorService, PractitionerDetails } from "@/features/doctor/doctor-service";
+import {
+  doctorService,
+  type DoctorClinicItem,
+  PractitionerDetails,
+} from "@/features/doctor/doctor-service";
 import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { authService } from "@/features/auth/auth-service";
 import { pkrFeeAmount } from "@/features/auth/field-rules";
@@ -57,16 +61,24 @@ export default function DoctorSettingsPage() {
   const [feeAmount, setFeeAmount] = useState("");
   const [feeNightAmount, setFeeNightAmount] = useState("");
   const [feeCurrency, setFeeCurrency] = useState("PKR");
+  const [clinics, setClinics] = useState<DoctorClinicItem[]>([]);
+  const [clinicName, setClinicName] = useState("");
+  const [clinicCity, setClinicCity] = useState("");
+  const [clinicAddress, setClinicAddress] = useState("");
+  const [clinicPhone, setClinicPhone] = useState("");
+  const [creatingClinic, setCreatingClinic] = useState(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
     setError(null);
     setErrorRef(null);
     try {
-      const [me, pracMe] = await Promise.all([
+      const [me, pracMe, myClinics] = await Promise.all([
         doctorService.getProfile(),
         doctorService.getPractitionerProfile(),
+        doctorService.getMyClinics().catch(() => []),
       ]);
+      setClinics(myClinics);
       const primaryRole =
         pracMe.roles?.find((r) => r.isActive !== false) ?? pracMe.roles?.[0];
       const rawFee = pracMe.feeAmount ?? primaryRole?.feeAmount;
@@ -212,6 +224,34 @@ export default function DoctorSettingsPage() {
     pracDetails?.verificationStatus || prac?.verificationStatus || "pending";
   const isApproved = verificationStatus === "approved";
   const primaryOrg = profile?.organizations?.[0];
+  const primaryDepartment =
+    pracDetails?.roles?.find((r) => r.isActive !== false)?.department ??
+    pracDetails?.roles?.[0]?.department ??
+    null;
+
+  const handleCreateClinic = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!clinicName.trim()) return;
+    setCreatingClinic(true);
+    try {
+      const created = await doctorService.createClinic({
+        name: clinicName.trim(),
+        city: clinicCity.trim() || undefined,
+        address: clinicAddress.trim() || undefined,
+        phone: clinicPhone.trim() || undefined,
+      });
+      setClinics((prev) => [created, ...prev]);
+      setClinicName("");
+      setClinicCity("");
+      setClinicAddress("");
+      setClinicPhone("");
+      announceSuccess(t("clinicCreated"));
+    } catch (err) {
+      announceError(getUserFacingErrorMessage(err));
+    } finally {
+      setCreatingClinic(false);
+    }
+  };
 
   return (
     <div className="space-y-7">
@@ -509,20 +549,106 @@ export default function DoctorSettingsPage() {
                 </form>
 
                 {primaryOrg && (
-                  <div className="rounded-hd-field border-hd-border text-hd-caption mt-4 flex items-center gap-2 border p-3">
-                    <Building2 className="text-hd-secondary h-4 w-4" />
-                    <span>
-                      {t("affiliation")} <strong>{primaryOrg.name}</strong> (
-                      {statusCat.has(`clinic-hospital-status-${primaryOrg.status}`)
-                        ? statusCat(`clinic-hospital-status-${primaryOrg.status}`)
-                        : primaryOrg.status}
-                      )
-                    </span>
+                  <div className="rounded-hd-field border-hd-border text-hd-caption mt-4 space-y-1 border p-3">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="text-hd-secondary h-4 w-4" />
+                      <span>
+                        {t("affiliation")} <strong>{primaryOrg.name}</strong> (
+                        {statusCat.has(`clinic-hospital-status-${primaryOrg.status}`)
+                          ? statusCat(`clinic-hospital-status-${primaryOrg.status}`)
+                          : primaryOrg.status}
+                        )
+                      </span>
+                    </div>
+                    {primaryDepartment && (
+                      <p className="text-hd-text-secondary ps-6">
+                        {t("departmentLabel")}: <strong>{primaryDepartment.name}</strong>
+                      </p>
+                    )}
                   </div>
                 )}
               </CardContent>
             </Card>
           </div>
+
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2">
+                <Building2 className="text-hd-secondary h-5 w-5" />
+                <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+                  {t("myClinics")}
+                </CardTitle>
+              </div>
+              <CardDescription className="text-hd-caption">
+                {t("myClinicsDescription")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {clinics.length === 0 ? (
+                <p className="text-hd-caption text-hd-text-secondary">
+                  {t("noClinicsYet")}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {clinics.map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-hd-field border-hd-border border p-3 text-sm"
+                    >
+                      <p className="font-semibold">{c.name}</p>
+                      <p className="text-hd-caption text-hd-text-secondary">
+                        {[c.city, c.address].filter(Boolean).join(" • ") || c.status}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form
+                onSubmit={handleCreateClinic}
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+              >
+                <div className="space-y-1">
+                  <Label htmlFor="clinic-name">{t("clinicName")}</Label>
+                  <Input
+                    id="clinic-name"
+                    required
+                    value={clinicName}
+                    onChange={(e) => setClinicName(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="clinic-city">{t("clinicCity")}</Label>
+                  <Input
+                    id="clinic-city"
+                    value={clinicCity}
+                    onChange={(e) => setClinicCity(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="clinic-address">{t("clinicAddress")}</Label>
+                  <Input
+                    id="clinic-address"
+                    value={clinicAddress}
+                    onChange={(e) => setClinicAddress(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="clinic-phone">{t("clinicPhone")}</Label>
+                  <Input
+                    id="clinic-phone"
+                    value={clinicPhone}
+                    onChange={(e) => setClinicPhone(e.target.value)}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <Button type="submit" disabled={creatingClinic || !clinicName.trim()}>
+                    {t("createClinic")}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
 
           <ContactVerificationCard
             user={profile}

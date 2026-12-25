@@ -4,6 +4,8 @@ import { PortalLayout, PortalNavItem } from "@/components/layout/PortalLayout";
 const orgNavItems: PortalNavItem[] = [
   { title: "orgHome", href: "/org", iconName: "house" },
   { title: "orgStaff", href: "/org/staff", iconName: "users2" },
+  { title: "orgDepartments", href: "/org/departments", iconName: "stethoscope" },
+  { title: "orgSchedule", href: "/org/schedule", iconName: "calendar" },
   { title: "orgReports", href: "/org/reports", iconName: "fileSpreadsheet" },
   { title: "orgAudits", href: "/org/audits", iconName: "shieldCheck" },
   { title: "orgNodes", href: "/org/nodes", iconName: "gitFork" },

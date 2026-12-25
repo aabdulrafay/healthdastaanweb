@@ -2,6 +2,12 @@
 
 # Web changelog
 
+## 2026-12-25
+
+### Added
+
+- Closed FYP-I gaps G1–G4 on `/org` and `/doctor`: interactive staff & practitioner affiliation management (`/org/staff`), departments & clinical services (`/org/departments`), front-desk clinic scheduling without clinical access (`/org/schedule`), API client secret rotation (`/org/nodes`), doctor department display & clinic creation (`/doctor/settings`), and Playwright tests (`e2e/fyp1-gaps.spec.ts`).
+
 ## 2026-12-24
 
 ### Changed
