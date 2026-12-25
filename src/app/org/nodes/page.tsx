@@ -45,6 +45,7 @@ export default function OrganizationNodesPage() {
     clientSecret: string;
   } | null>(null);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [rotating, setRotating] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadClients = async () => {
@@ -126,6 +127,22 @@ export default function OrganizationNodesPage() {
     await orgService.revokeApiClient(id);
     success(t("apiRevoked"));
     await loadClients();
+  };
+
+  const handleRotate = async (id: string) => {
+    try {
+      const rotated = await orgService.rotateApiClient(id);
+      if (rotated.clientSecret) {
+        setCreatedSecret({
+          clientId: rotated.clientId,
+          clientSecret: rotated.clientSecret,
+        });
+      }
+      success(t("apiRotated"));
+      await loadClients();
+    } catch (err) {
+      setError(getUserFacingErrorMessage(err));
+    }
   };
 
   const handleCopy = (text: string, id: string) => {
@@ -233,15 +250,26 @@ export default function OrganizationNodesPage() {
                   </div>
 
                   {client.status === "active" && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRevoking(client.id)}
-                      className="text-hd-caption text-hd-danger hover:bg-hd-danger-background gap-1"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      {t("revoke")}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRotating(client.id)}
+                        className="text-hd-caption text-hd-secondary hover:bg-hd-primary/5 gap-1"
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        {t("rotateSecret")}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setRevoking(client.id)}
+                        className="text-hd-caption text-hd-danger hover:bg-hd-danger-background gap-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t("revoke")}
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardHeader>
@@ -281,6 +309,16 @@ export default function OrganizationNodesPage() {
           reasonRequired
           onConfirm={() => handleRevoke(revoking)}
           onClose={() => setRevoking(null)}
+        />
+      )}
+      {rotating && (
+        <ConfirmDialog
+          title={t("rotateTitle")}
+          consequence={t("rotateConsequence")}
+          action={t("rotateSecret")}
+          reasonRequired={false}
+          onConfirm={() => handleRotate(rotating)}
+          onClose={() => setRotating(null)}
         />
       )}
       {modalOpen && (
