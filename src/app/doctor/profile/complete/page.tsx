@@ -25,7 +25,11 @@ import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { doctorService } from "@/features/doctor/doctor-service";
 import { pkrFeeAmount } from "@/features/auth/field-rules";
 import { profileService } from "@/features/profile/profile-service";
-import { getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  apiClient,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from "@/lib/api-client";
 
 export default function DoctorProfileCompletePage() {
   const t = useTranslations("refinement");
@@ -50,18 +54,45 @@ export default function DoctorProfileCompletePage() {
   const [serviceMode, setServiceMode] = useState<"online" | "in_person" | "both">("both");
   const [credFile, setCredFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
+  const [categories, setCategories] = useState<Array<{ code: string; labelEn: string }>>([
+    { code: "psychiatrist", labelEn: "Psychiatrist" },
+    { code: "clinical_psychologist", labelEn: "Clinical Psychologist" },
+    { code: "counselor", labelEn: "Counselor" },
+  ]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     setErrorRef(null);
     try {
-      const me = await doctorService.getProfile();
+      const [me, prac, catRes] = await Promise.all([
+        doctorService.getProfile(),
+        doctorService.getPractitionerProfile().catch(() => null),
+        apiClient<{ categories?: Array<{ code: string; labelEn: string }> }>(
+          "/v1/reference/practitioner-categories"
+        ).catch(() => null),
+      ]);
+      if (catRes?.categories?.length) {
+        setCategories(catRes.categories);
+      }
       setUser(me);
-      const prac = await doctorService.getPractitionerProfile().catch(() => null);
       if (prac) {
         const primaryRole =
           prac.roles?.find((r) => r.isActive !== false) ?? prac.roles?.[0];
+        setCategoryReferenceCode(
+          (prac as { categoryReferenceCode?: string | null }).categoryReferenceCode ||
+            prac.category ||
+            ""
+        );
+        setRegistrationAuthority(
+          (prac as { registrationAuthority?: string | null }).registrationAuthority ||
+            "PMDC"
+        );
+        setRegistrationNumber(prac.registrationNumber || "");
+        setSpecialtyCode(
+          (primaryRole as { specialtyCode?: string | null } | undefined)?.specialtyCode ||
+            ""
+        );
         setQualification(prac.qualification || "");
         setPracticeAddress(
           prac.practiceAddress || primaryRole?.organization?.address || ""
@@ -117,18 +148,26 @@ export default function DoctorProfileCompletePage() {
 
     setSaving(true);
     try {
+      const isApproved = user?.practitioner?.verificationStatus === "approved";
       await doctorService.updatePractitionerProfile({
-        ...(categoryReferenceCode.trim()
+        ...(!isApproved &&
+        missingFields.includes("category") &&
+        categoryReferenceCode.trim()
           ? { categoryReferenceCode: categoryReferenceCode.trim() }
           : {}),
-        ...(registrationAuthority.trim()
+        ...(!isApproved &&
+        missingFields.includes("registration_authority") &&
+        registrationAuthority.trim()
           ? { registrationAuthority: registrationAuthority.trim() }
           : {}),
-        ...(registrationNumber.trim()
+        ...(!isApproved &&
+        missingFields.includes("registration_number") &&
+        registrationNumber.trim()
           ? { registrationNumber: registrationNumber.trim().toUpperCase() }
           : {}),
         ...(specialtyCode.trim() ? { specialtyCode: specialtyCode.trim() } : {}),
-        ...(user?.practitioner?.verificationStatus !== "approved" && qualification.trim()
+        ...((!isApproved || missingFields.includes("qualification")) &&
+        qualification.trim()
           ? { qualification: qualification.trim() }
           : {}),
         ...(practiceAddress.trim() ? { practiceAddress: practiceAddress.trim() } : {}),
@@ -137,12 +176,17 @@ export default function DoctorProfileCompletePage() {
         feeNightAmount: parsedNightFee,
         feeCurrency: "PKR",
       });
-      if (credFile && user?.practitioner?.verificationStatus !== "approved") {
-        await profileService.uploadPractitionerCredential(credFile, "pmdc_license");
+      if (credFile && !isApproved) {
+        const docType =
+          categoryReferenceCode.trim() === "psychiatrist"
+            ? "pmdc_license"
+            : "degree_certificate";
+        await profileService.uploadPractitionerCredential(credFile, docType);
         setCredFile(null);
       }
       announceSuccess(tc("saved"));
       await loadData();
+      router.refresh();
     } catch (err) {
       setError(getUserFacingErrorMessage(err));
       setErrorRef(getErrorReferenceLabel(err, locale));
@@ -255,12 +299,19 @@ export default function DoctorProfileCompletePage() {
                           <Label htmlFor="complete-category">
                             {t("missingFieldLabels.category")}
                           </Label>
-                          <Input
+                          <Select
                             id="complete-category"
                             value={categoryReferenceCode}
                             onChange={(e) => setCategoryReferenceCode(e.target.value)}
-                            placeholder="psychiatrist"
-                          />
+                            className="rounded-hd-field border-hd-border text-hd-small bg-hd-surface-muted min-h-hd-target w-full border px-3"
+                          >
+                            <option value="">Select your professional category</option>
+                            {categories.map((cat) => (
+                              <option key={cat.code} value={cat.code}>
+                                {cat.labelEn}
+                              </option>
+                            ))}
+                          </Select>
                         </div>
                       )}
                       {missingFields.includes("registration_authority") && (
