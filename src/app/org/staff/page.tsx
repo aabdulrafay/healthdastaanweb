@@ -54,9 +54,24 @@ export default function OrganizationStaffPage() {
   const isUr = locale === "ur";
   const { success } = useAlert();
 
-  const [tab, setTab] = useState<"members" | "practitioners">("members");
+  const [tab, setTab] = useState<"members" | "practitioners" | "requests">("members");
   const [members, setMembers] = useState<OrgMember[]>([]);
   const [practitioners, setPractitioners] = useState<PractitionerAffiliation[]>([]);
+  const [requests, setRequests] = useState<
+    Array<{
+      id: string;
+      practitionerId: string;
+      practitionerName: string;
+      practitionerEmail: string | null;
+      category: string | null;
+      specialtyCode: string;
+      registrationNumber: string | null;
+      affiliationStatus: string;
+      isActive: boolean;
+      departmentName: string | null;
+      requestedAt: string | null;
+    }>
+  >([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -90,13 +105,17 @@ export default function OrganizationStaffPage() {
         orgService.listDepartments(1, 100),
         tab === "members"
           ? orgService.listMembers(page, limit, search.trim() || undefined)
-          : orgService.listPractitioners(page, limit),
+          : tab === "practitioners"
+            ? orgService.listPractitioners(page, limit)
+            : orgService.listPractitionerRequests(page, limit),
       ]);
       setDepartments(deptRes.data);
       if (tab === "members") {
         setMembers(listRes.data as OrgMember[]);
-      } else {
+      } else if (tab === "practitioners") {
         setPractitioners(listRes.data as PractitionerAffiliation[]);
+      } else {
+        setRequests(listRes.data as typeof requests);
       }
       setTotal(listRes.meta.total);
       setTotalPages(listRes.meta.totalPages);
@@ -248,6 +267,22 @@ export default function OrganizationStaffPage() {
           >
             {isUr ? "منسلک معالجین" : "Affiliated Practitioners"}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "requests"}
+            onClick={() => {
+              setTab("requests");
+              setPage(1);
+            }}
+            className={`min-h-hd-target rounded-lg px-4 text-sm font-semibold transition ${
+              tab === "requests"
+                ? "bg-hd-primary text-hd-primary-foreground"
+                : "text-hd-text-secondary hover:bg-hd-surface-muted"
+            }`}
+          >
+            {isUr ? "شمولیت کی درخواستیں" : "Affiliation Requests"}
+          </button>
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -376,6 +411,81 @@ export default function OrganizationStaffPage() {
             ? "تصدیق شدہ ڈاکٹر یا معالج کو منسلک کریں۔"
             : "Affiliate a verified practitioner to schedule clinic visits and assign departments."}
         </EmptyState>
+      ) : tab === "requests" ? (
+        requests.length === 0 ? (
+          <EmptyState title={isUr ? "کوئی درخواست نہیں" : "No affiliation requests"}>
+            {isUr
+              ? "جب کوئی معالج آپ کے ادارے میں شامل ہونے کی درخواست کرے گا تو وہ یہاں نظر آئے گی۔"
+              : "When a verified doctor requests to join your organization, it appears here."}
+          </EmptyState>
+        ) : (
+          <div className="space-y-3">
+            {requests.map((r) => (
+              <Card key={r.id}>
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{r.practitionerName}</span>
+                      <Badge
+                        variant={
+                          r.affiliationStatus === "active"
+                            ? "cleared"
+                            : r.affiliationStatus === "pending"
+                              ? "warning"
+                              : "destructive"
+                        }
+                      >
+                        {r.affiliationStatus}
+                      </Badge>
+                    </div>
+                    <p className="text-hd-caption text-hd-text-secondary">
+                      {[r.practitionerEmail, r.specialtyCode, r.registrationNumber]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  {r.affiliationStatus === "pending" && (
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="min-h-hd-target"
+                        onClick={async () => {
+                          await orgService.respondPractitionerRequest(r.id, "accept");
+                          await loadData();
+                          success(
+                            isUr
+                              ? "درخواست منظور ہو گئی۔"
+                              : "Affiliation request accepted."
+                          );
+                        }}
+                      >
+                        {isUr ? "منظور کریں" : "Accept"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-hd-target text-hd-danger"
+                        onClick={async () => {
+                          await orgService.respondPractitionerRequest(r.id, "decline");
+                          await loadData();
+                          success(
+                            isUr
+                              ? "درخواست مسترد ہو گئی۔"
+                              : "Affiliation request declined."
+                          );
+                        }}
+                      >
+                        {isUr ? "مسترد کریں" : "Decline"}
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )
       ) : (
         <div className="space-y-3">
           {practitioners.map((p) => (

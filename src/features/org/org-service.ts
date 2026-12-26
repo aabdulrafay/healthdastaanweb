@@ -6,6 +6,7 @@ import type {
   Department,
   OrgMember,
   OrgServiceItem,
+  Organization,
   PractitionerAffiliation,
 } from "./org-contracts";
 
@@ -260,5 +261,119 @@ export const orgService = {
     apiClient(`/v1/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
       method: "POST",
       body: { reason },
+    }),
+
+  arriveAppointment: (appointmentId: string) =>
+    apiClient(`/v1/appointments/${encodeURIComponent(appointmentId)}/arrive`, {
+      method: "POST",
+    }),
+
+  completeAppointment: (appointmentId: string, notes?: string) =>
+    apiClient(`/v1/appointments/${encodeURIComponent(appointmentId)}/complete`, {
+      method: "POST",
+      body: notes ? { notes } : {},
+    }),
+
+  noShowAppointment: (appointmentId: string) =>
+    apiClient(`/v1/appointments/${encodeURIComponent(appointmentId)}/no-show`, {
+      method: "POST",
+    }),
+
+  createClinicSlots: (data: {
+    practitionerRoleId: string;
+    startTime: string;
+    endTime: string;
+    slotType?: "in_person" | "online";
+  }) =>
+    apiClient("/v1/organizations/me/slots", {
+      method: "POST",
+      body: {
+        practitionerRoleId: data.practitionerRoleId,
+        slots: [
+          {
+            startTime: data.startTime,
+            endTime: data.endTime,
+            slotType: data.slotType ?? "in_person",
+          },
+        ],
+      },
+    }),
+
+  deleteClinicSlot: (slotId: string) =>
+    apiClient(`/v1/organizations/me/slots/${encodeURIComponent(slotId)}`, {
+      method: "DELETE",
+    }),
+
+  listDirectoryOrganizations: async (search = "", page = 1, limit = 20) => {
+    const raw = await apiClient<{
+      data?: Organization[];
+      meta?: { page: number; limit: number; total: number; totalPages: number };
+    }>("/v1/organizations/directory", {
+      params: { ...(search ? { search } : {}), page, limit },
+    });
+    return normalizePaged(raw, page, limit);
+  },
+
+  listPractitionerRequests: async (page = 1, limit = 20, status?: string) => {
+    const raw = await apiClient<{
+      data?: Array<{
+        id: string;
+        practitionerId: string;
+        practitionerName: string;
+        practitionerEmail: string | null;
+        category: string | null;
+        specialtyCode: string;
+        registrationNumber: string | null;
+        affiliationStatus: string;
+        isActive: boolean;
+        departmentName: string | null;
+        requestedAt: string | null;
+      }>;
+      meta?: { page: number; limit: number; total: number; totalPages: number };
+    }>("/v1/organizations/me/practitioner-requests", {
+      params: { page, limit, ...(status ? { status } : {}) },
+    });
+    return normalizePaged(raw, page, limit);
+  },
+
+  respondPractitionerRequest: (
+    roleId: string,
+    action: "accept" | "decline",
+    departmentId?: string
+  ) =>
+    apiClient(
+      `/v1/organizations/me/practitioner-requests/${encodeURIComponent(roleId)}/${action}`,
+      {
+        method: "POST",
+        body: action === "accept" && departmentId ? { departmentId } : {},
+      }
+    ),
+
+  listMyAffiliations: () =>
+    apiClient<{
+      data: Array<{
+        id: string;
+        organizationId: string;
+        organizationName: string;
+        organizationType: string;
+        organizationCity: string | null;
+        isIndividual: boolean;
+        specialtyCode: string;
+        affiliationStatus: string;
+        isActive: boolean;
+        departmentName: string | null;
+        requestedAt: string | null;
+      }>;
+    }>("/v1/practitioners/me/affiliations"),
+
+  requestAffiliation: (organizationId: string, specialtyCode?: string) =>
+    apiClient("/v1/practitioners/me/affiliations", {
+      method: "POST",
+      body: { organizationId, ...(specialtyCode ? { specialtyCode } : {}) },
+    }),
+
+  leaveAffiliation: (roleId: string) =>
+    apiClient(`/v1/practitioners/me/affiliations/${encodeURIComponent(roleId)}/leave`, {
+      method: "POST",
     }),
 };

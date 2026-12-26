@@ -30,6 +30,8 @@ import {
   type DoctorClinicItem,
   PractitionerDetails,
 } from "@/features/doctor/doctor-service";
+import { orgService } from "@/features/org/org-service";
+import type { Organization } from "@/features/org/org-contracts";
 import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { authService } from "@/features/auth/auth-service";
 import { pkrFeeAmount } from "@/features/auth/field-rules";
@@ -67,18 +69,45 @@ export default function DoctorSettingsPage() {
   const [clinicAddress, setClinicAddress] = useState("");
   const [clinicPhone, setClinicPhone] = useState("");
   const [creatingClinic, setCreatingClinic] = useState(false);
+  const [affiliations, setAffiliations] = useState<
+    Array<{
+      id: string;
+      organizationId: string;
+      organizationName: string;
+      organizationType: string;
+      organizationCity: string | null;
+      isIndividual: boolean;
+      specialtyCode: string;
+      affiliationStatus: string;
+      isActive: boolean;
+      departmentName: string | null;
+      requestedAt: string | null;
+    }>
+  >([]);
+  const [directoryOrgs, setDirectoryOrgs] = useState<Organization[]>([]);
+  const [targetOrgId, setTargetOrgId] = useState("");
+  const [affSubmitting, setAffSubmitting] = useState(false);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
     setError(null);
     setErrorRef(null);
     try {
-      const [me, pracMe, myClinics] = await Promise.all([
+      const [me, pracMe, myClinics, myAffs, dirOrgs] = await Promise.all([
         doctorService.getProfile(),
         doctorService.getPractitionerProfile(),
         doctorService.getMyClinics().catch(() => []),
+        orgService.listMyAffiliations().catch(() => ({ data: [] })),
+        orgService
+          .listDirectoryOrganizations("", 1, 50)
+          .catch(() => ({ data: [] as Organization[] })),
       ]);
-      setClinics(myClinics);
+      setClinics(Array.isArray(myClinics) ? myClinics : []);
+      setAffiliations(Array.isArray(myAffs?.data) ? myAffs.data : []);
+      setDirectoryOrgs(Array.isArray(dirOrgs?.data) ? dirOrgs.data : []);
+      setTargetOrgId(
+        (prev) => prev || (Array.isArray(dirOrgs?.data) ? dirOrgs.data[0]?.id : "") || ""
+      );
       const primaryRole =
         pracMe.roles?.find((r) => r.isActive !== false) ?? pracMe.roles?.[0];
       const rawFee = pracMe.feeAmount ?? primaryRole?.feeAmount;
@@ -647,6 +676,99 @@ export default function DoctorSettingsPage() {
                   </Button>
                 </div>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+                Organization Affiliations
+              </CardTitle>
+              <CardDescription className="text-hd-caption">
+                Request to join a verified hospital or clinic, track approval status, or
+                leave an affiliation.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {affiliations.length > 0 && (
+                <div className="space-y-2">
+                  {affiliations.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-hd-field border-hd-border flex flex-wrap items-center justify-between gap-2 border p-3 text-sm"
+                    >
+                      <div>
+                        <p className="font-semibold">
+                          {a.organizationName} {a.isIndividual ? "(Own Clinic)" : ""}
+                        </p>
+                        <p className="text-hd-caption text-hd-text-secondary">
+                          {a.specialtyCode}
+                          {a.departmentName ? ` · ${a.departmentName}` : ""} · Status:{" "}
+                          {a.affiliationStatus}
+                        </p>
+                      </div>
+                      {!a.isIndividual &&
+                        (a.affiliationStatus === "active" ||
+                          a.affiliationStatus === "pending") && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-hd-target text-hd-danger"
+                            disabled={affSubmitting}
+                            onClick={async () => {
+                              setAffSubmitting(true);
+                              try {
+                                await orgService.leaveAffiliation(a.id);
+                                await loadProfile();
+                              } finally {
+                                setAffSubmitting(false);
+                              }
+                            }}
+                          >
+                            Leave
+                          </Button>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {directoryOrgs.length > 0 && (
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-[220px] flex-1 space-y-1">
+                    <Label htmlFor="aff-org">Select Verified Organization</Label>
+                    <select
+                      id="aff-org"
+                      value={targetOrgId}
+                      onChange={(e) => setTargetOrgId(e.target.value)}
+                      className="border-hd-border bg-hd-surface min-h-hd-target w-full rounded-xl border px-3 text-sm"
+                    >
+                      {directoryOrgs.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Button
+                    type="button"
+                    className="min-h-hd-target"
+                    disabled={affSubmitting || !targetOrgId}
+                    onClick={async () => {
+                      setAffSubmitting(true);
+                      try {
+                        await orgService.requestAffiliation(targetOrgId);
+                        await loadProfile();
+                      } finally {
+                        setAffSubmitting(false);
+                      }
+                    }}
+                  >
+                    Request Affiliation
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
 
