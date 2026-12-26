@@ -141,7 +141,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   // Organization onboarding, governance, staff, departments, clinics & API clients (G1-G4)
   { methods: ["POST"], pattern: /^\/v1\/organizations\/register$/, requiresAuth: false },
   { methods: ["GET"], pattern: /^\/v1\/organizations\/directory$/, requiresAuth: true },
-  { methods: ["GET"], pattern: /^\/v1\/organizations\/me$/, requiresAuth: true },
+  { methods: ["GET", "PATCH"], pattern: /^\/v1\/organizations\/me$/, requiresAuth: true },
   {
     methods: ["GET", "POST"],
     pattern:
