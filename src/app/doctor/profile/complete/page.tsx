@@ -20,6 +20,7 @@ import { Select } from "@/components/ui/auth-fields";
 import { ErrorState, LoadingSkeleton, PageHeader } from "@/components/ui/states";
 import { useAlert } from "@/components/ui/alert-system";
 import { ContactVerificationCard } from "@/components/profile/ContactVerificationCard";
+import { LockedChangeRequestsCard } from "@/components/profile/LockedChangeRequestsCard";
 import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { doctorService } from "@/features/doctor/doctor-service";
 import { pkrFeeAmount } from "@/features/auth/field-rules";
@@ -394,6 +395,8 @@ export default function DoctorProfileCompletePage() {
               </Card>
 
               <ContactVerificationCard user={user} onUpdated={loadData} />
+
+              <LockedChangeRequestsCard role="practitioner" />
             </>
           )}
         </div>
