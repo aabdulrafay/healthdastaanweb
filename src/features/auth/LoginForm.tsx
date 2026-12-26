@@ -34,6 +34,8 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const isSwitching = searchParams?.get("switch") === "true";
   const isIdleSignOut = searchParams?.get("reason") === "idle";
+  const initialPortal = searchParams?.get("portal") === "org" ? "org" : "doctor";
+  const [selectedPortal, setSelectedPortal] = useState<"doctor" | "org">(initialPortal);
   const [serverError, setServerError] = useState<string | null>(null);
   const [patientNotice, setPatientNotice] = useState<string | null>(null);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
@@ -87,10 +89,7 @@ export function LoginForm() {
     setServerError(null);
     setPatientNotice(null);
     try {
-      const result = await authService.login(
-        data,
-        searchParams?.get("portal") === "org" ? "org" : "doctor"
-      );
+      const result = await authService.login(data, selectedPortal);
       if (result.success && result.user) {
         const destination = `/${result.user.role}`;
         alert.success(
@@ -230,6 +229,36 @@ export function LoginForm() {
           <p className="text-hd-caption text-hd-text-secondary">
             {copy("signInContext")}
           </p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={workspace("navigation")}
+          className="rounded-hd-field border-hd-border bg-hd-surface-muted grid grid-cols-2 gap-1 border p-1"
+        >
+          {(["doctor", "org"] as const).map((portalOption) => {
+            const active = selectedPortal === portalOption;
+            return (
+              <button
+                key={portalOption}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`portal-tab-${portalOption}`}
+                onClick={() => {
+                  setSelectedPortal(portalOption);
+                  setServerError(null);
+                }}
+                className={`rounded-hd-small text-hd-caption min-h-hd-target px-3 py-2 font-bold transition-colors ${
+                  active
+                    ? "bg-hd-surface text-hd-primary dark:text-hd-text-primary shadow-xs"
+                    : "text-hd-text-secondary hover:text-hd-text-primary"
+                }`}
+              >
+                {workspace(portalOption)}
+              </button>
+            );
+          })}
         </div>
 
         {isIdleSignOut && !serverError && (
