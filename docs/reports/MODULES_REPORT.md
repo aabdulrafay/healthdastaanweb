@@ -1,9 +1,10 @@
 # Modules Report — `healthdastaanweb`
 
-> **Status:** Current · **Last updated:** 2026-12-25 · **Branch:** `hassanzahid` · **Commit:** `1d02247`
+> **Status:** Current · **Last updated:** 2026-12-26 · **Branch:** `hassanzahid`
 
 ## Changes Since Last Report
 
+- **Final FYP-I Closure (`R3`–`R7`):** Added practitioner affiliation request/leave (`/doctor/settings`) and org Affiliation Requests tab (`/org/staff`), consent-gated org clinical document upload (`/org/audits`), front-desk clinic slot creation/withdrawal and appointment arrival/completion/no-show (`/org/schedule`, `/doctor/schedule`), and `"Suspended by platform"` API client status (`/org/nodes`).
 - **FYP-I Gaps G1–G4 (`/org` & `/doctor`):**
   - Replaced read-only `/org/staff` with interactive staff invite, role change (`owner`, `admin`, `front_desk`, `practitioner`, `staff`), practitioner affiliation, department assignment, and deactivate/reactivate controls.
   - Added `/org/departments` for managing departments and clinical services, and displayed practitioner department membership on `/doctor/settings`.

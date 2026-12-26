@@ -101,6 +101,45 @@ describe("BFF Proxy Route Allowlist", () => {
         .allowed
     ).toBe(true);
     expect(
+      matchAllowlistedRoute(["v1", "appointments", sampleUuid, "arrive"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "appointments", sampleUuid, "no-show"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "organizations", "directory"], "GET").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "practitioners", "me", "affiliations"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "practitioners", "me", "affiliations", sampleUuid, "leave"],
+        "POST"
+      ).allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "organizations", "me", "practitioner-requests"], "GET")
+        .allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(
+        ["v1", "organizations", "me", "practitioner-requests", sampleUuid, "accept"],
+        "POST"
+      ).allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "organizations", "me", "slots"], "POST").allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "organizations", "me", "slots", sampleUuid], "DELETE")
+        .allowed
+    ).toBe(true);
+    expect(
+      matchAllowlistedRoute(["v1", "shared", "patients", sampleUuid, "documents"], "POST")
+        .allowed
+    ).toBe(true);
+    expect(
       matchAllowlistedRoute(["v1", "appointments", "not-a-uuid", "cancel"], "POST")
         .allowed
     ).toBe(false);

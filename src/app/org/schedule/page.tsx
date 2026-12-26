@@ -20,7 +20,11 @@ import {
 import { useAlert } from "@/components/ui/alert-system";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 import { orgService } from "@/features/org/org-service";
-import type { ClinicAppointment, ClinicSlot } from "@/features/org/org-contracts";
+import type {
+  ClinicAppointment,
+  ClinicSlot,
+  PractitionerAffiliation,
+} from "@/features/org/org-contracts";
 
 export default function OrganizationSchedulePage() {
   const locale = useLocale();
@@ -28,6 +32,7 @@ export default function OrganizationSchedulePage() {
   const { success } = useAlert();
 
   const [slots, setSlots] = useState<ClinicSlot[]>([]);
+  const [practitioners, setPractitioners] = useState<PractitionerAffiliation[]>([]);
   const [appointments, setAppointments] = useState<ClinicAppointment[]>([]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
@@ -35,6 +40,12 @@ export default function OrganizationSchedulePage() {
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const [createSlotOpen, setCreateSlotOpen] = useState(false);
+  const [slotRoleId, setSlotRoleId] = useState("");
+  const [slotStart, setSlotStart] = useState("");
+  const [slotDurationMins, setSlotDurationMins] = useState("30");
+  const [slotType, setSlotType] = useState<"in_person" | "online">("in_person");
 
   const [bookingSlot, setBookingSlot] = useState<ClinicSlot | null>(null);
   const [patientEmail, setPatientEmail] = useState("");
@@ -48,12 +59,16 @@ export default function OrganizationSchedulePage() {
     setLoading(true);
     setError(null);
     try {
-      const [slotsRes, apptsRes] = await Promise.all([
+      const [slotsRes, apptsRes, pracsRes] = await Promise.all([
         orgService.listClinicSlots(1, 50),
         orgService.listClinicAppointments(page, limit),
+        orgService
+          .listPractitioners(1, 50)
+          .catch(() => ({ data: [] as PractitionerAffiliation[] })),
       ]);
       setSlots(slotsRes.data);
       setAppointments(apptsRes.data);
+      setPractitioners(pracsRes.data.filter((p) => p.isActive));
       setTotal(apptsRes.meta.total);
       setTotalPages(apptsRes.meta.totalPages);
     } catch (err) {
@@ -103,6 +118,65 @@ export default function OrganizationSchedulePage() {
     }
   };
 
+  const handleCreateSlot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!slotRoleId || !slotStart) return;
+    const start = new Date(slotStart);
+    const mins = Math.max(10, Number.parseInt(slotDurationMins, 10) || 30);
+    const end = new Date(start.getTime() + mins * 60 * 1000);
+    try {
+      await orgService.createClinicSlots({
+        practitionerRoleId: slotRoleId,
+        startTime: start.toISOString(),
+        endTime: end.toISOString(),
+        slotType,
+      });
+      setCreateSlotOpen(false);
+      setSlotStart("");
+      await loadData();
+      success(isUr ? "سلاٹ شامل ہو گیا۔" : "Clinic slot created.");
+    } catch (err) {
+      setError(getUserFacingErrorMessage(err));
+    }
+  };
+
+  const handleWithdrawSlot = async (slotId: string) => {
+    try {
+      await orgService.deleteClinicSlot(slotId);
+      await loadData();
+      success(isUr ? "سلاٹ واپس لے لیا گیا۔" : "Slot withdrawn.");
+    } catch (err) {
+      setError(getUserFacingErrorMessage(err));
+    }
+  };
+
+  const handleStatusAction = async (
+    appointmentId: string,
+    action: "arrive" | "complete" | "no-show"
+  ) => {
+    try {
+      if (action === "arrive") await orgService.arriveAppointment(appointmentId);
+      else if (action === "complete") await orgService.completeAppointment(appointmentId);
+      else await orgService.noShowAppointment(appointmentId);
+      await loadData();
+      success(
+        action === "arrive"
+          ? isUr
+            ? "مریض کی آمد درج ہو گئی۔"
+            : "Patient marked as arrived."
+          : action === "complete"
+            ? isUr
+              ? "ملاقات مکمل ہو گئی۔"
+              : "Appointment completed."
+            : isUr
+              ? "غیر حاضری درج ہو گئی۔"
+              : "Marked as no-show."
+      );
+    } catch (err) {
+      setError(getUserFacingErrorMessage(err));
+    }
+  };
+
   const freeSlots = slots.filter((s) => !s.isBooked);
 
   return (
@@ -115,15 +189,29 @@ export default function OrganizationSchedulePage() {
             : "View clinic slots, book patients, reschedule, or cancel appointments without exposing clinical records."
         }
         action={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void loadData()}
-            className="min-h-hd-target gap-2"
-          >
-            <RefreshCw className="h-4 w-4" />
-            {isUr ? "تازہ کریں" : "Refresh"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {practitioners.length > 0 && (
+              <Button
+                type="button"
+                className="min-h-hd-target"
+                onClick={() => {
+                  setSlotRoleId((prev) => prev || practitioners[0]?.id || "");
+                  setCreateSlotOpen(true);
+                }}
+              >
+                {isUr ? "نیا سلاٹ بنائیں" : "Create Slot"}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void loadData()}
+              className="min-h-hd-target gap-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              {isUr ? "تازہ کریں" : "Refresh"}
+            </Button>
+          </div>
         }
       />
 
@@ -154,14 +242,25 @@ export default function OrganizationSchedulePage() {
                         {new Date(s.startTime).toLocaleString()} ({s.slotType})
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="min-h-hd-target"
-                      onClick={() => setBookingSlot(s)}
-                    >
-                      {isUr ? "بک کریں" : "Book Patient"}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="min-h-hd-target"
+                        onClick={() => setBookingSlot(s)}
+                      >
+                        {isUr ? "بک کریں" : "Book Patient"}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="min-h-hd-target text-hd-danger"
+                        onClick={() => void handleWithdrawSlot(s.id)}
+                      >
+                        {isUr ? "واپس لیں" : "Withdraw"}
+                      </Button>
+                    </div>
                   </CardContent>
                 </Card>
               ))
@@ -192,26 +291,58 @@ export default function OrganizationSchedulePage() {
                         {a.practitionerName} · {new Date(a.startTime).toLocaleString()}
                       </p>
                     </div>
-                    {a.status === "booked" && (
-                      <div className="flex gap-2">
+                    {(a.status === "booked" || a.status === "arrived") && (
+                      <div className="flex flex-wrap gap-2">
+                        {a.status === "booked" && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="min-h-hd-target"
+                            onClick={() => void handleStatusAction(a.id, "arrive")}
+                          >
+                            {isUr ? "آمد درج کریں" : "Mark Arrived"}
+                          </Button>
+                        )}
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
                           className="min-h-hd-target"
-                          onClick={() => setRescheduling(a)}
+                          onClick={() => void handleStatusAction(a.id, "complete")}
                         >
-                          {isUr ? "وقت بدلیں" : "Reschedule"}
+                          {isUr ? "مکمل" : "Complete"}
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="min-h-hd-target text-hd-danger"
-                          onClick={() => setCancelling(a)}
+                          className="min-h-hd-target text-hd-warning"
+                          onClick={() => void handleStatusAction(a.id, "no-show")}
                         >
-                          {isUr ? "منسوخ" : "Cancel"}
+                          {isUr ? "غیر حاضر" : "No-show"}
                         </Button>
+                        {a.status === "booked" && (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="min-h-hd-target"
+                              onClick={() => setRescheduling(a)}
+                            >
+                              {isUr ? "وقت بدلیں" : "Reschedule"}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="min-h-hd-target text-hd-danger"
+                              onClick={() => setCancelling(a)}
+                            >
+                              {isUr ? "منسوخ" : "Cancel"}
+                            </Button>
+                          </>
+                        )}
                       </div>
                     )}
                   </CardContent>
@@ -232,6 +363,81 @@ export default function OrganizationSchedulePage() {
             />
           </div>
         </div>
+      )}
+
+      {createSlotOpen && (
+        <Modal
+          label={isUr ? "نیا سلاٹ بنائیں" : "Create clinic slot"}
+          onClose={() => setCreateSlotOpen(false)}
+        >
+          <h3 className="text-hd-body text-hd-primary dark:text-hd-text-primary mb-3 font-bold">
+            {isUr ? "نیا سلاٹ بنائیں" : "Create clinic slot"}
+          </h3>
+          <form onSubmit={handleCreateSlot} className="space-y-4">
+            <FormField id="slot-doctor" label={isUr ? "ڈاکٹر" : "Doctor"} required>
+              <select
+                id="slot-doctor"
+                value={slotRoleId}
+                onChange={(e) => setSlotRoleId(e.target.value)}
+                className="min-h-hd-target w-full rounded-md border px-3 py-2 text-sm"
+              >
+                {practitioners.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.practitioner
+                      ? `${p.practitioner.givenName ?? ""} ${p.practitioner.familyName ?? ""}`.trim() ||
+                        p.specialtyCode
+                      : p.specialtyCode}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField id="slot-start" label={isUr ? "شروع وقت" : "Start time"} required>
+              <Input
+                id="slot-start"
+                type="datetime-local"
+                required
+                value={slotStart}
+                onChange={(e) => setSlotStart(e.target.value)}
+              />
+            </FormField>
+            <FormField
+              id="slot-duration"
+              label={isUr ? "دورانیہ (منٹ)" : "Duration (minutes)"}
+              required
+            >
+              <Input
+                id="slot-duration"
+                type="number"
+                min={10}
+                max={120}
+                required
+                value={slotDurationMins}
+                onChange={(e) => setSlotDurationMins(e.target.value)}
+              />
+            </FormField>
+            <FormField id="slot-type" label={isUr ? "قسم" : "Consultation type"}>
+              <select
+                id="slot-type"
+                value={slotType}
+                onChange={(e) => setSlotType(e.target.value as "in_person" | "online")}
+                className="min-h-hd-target w-full rounded-md border px-3 py-2 text-sm"
+              >
+                <option value="in_person">{isUr ? "کلینک میں" : "In-person"}</option>
+                <option value="online">{isUr ? "آن لائن" : "Online"}</option>
+              </select>
+            </FormField>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreateSlotOpen(false)}
+              >
+                {isUr ? "بند کریں" : "Cancel"}
+              </Button>
+              <Button type="submit">{isUr ? "محفوظ کریں" : "Save Slot"}</Button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       {bookingSlot && (

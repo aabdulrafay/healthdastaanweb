@@ -67,6 +67,13 @@ export default function OrganizationSharedPatientsPage() {
   const [condSubmitting, setCondSubmitting] = useState(false);
   const [condFieldError, setCondFieldError] = useState<string | null>(null);
 
+  // Upload Document form state (R4 / FR-061)
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [docType, setDocType] = useState("lab_report");
+  const [docTitle, setDocTitle] = useState("");
+  const [docSubmitting, setDocSubmitting] = useState(false);
+  const [docFieldError, setDocFieldError] = useState<string | null>(null);
+
   const loadSharedPatients = async () => {
     setLoading(true);
     setError(null);
@@ -240,6 +247,52 @@ export default function OrganizationSharedPatientsPage() {
       }
     } finally {
       setCondSubmitting(false);
+    }
+  };
+
+  const handleUploadDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedPatient) return;
+    setDocFieldError(null);
+    setWriteError(null);
+
+    if (!docFile) {
+      setDocFieldError(
+        locale === "ur"
+          ? "دستاویز منتخب کریں۔"
+          : "Please choose a PDF, JPEG, or PNG file."
+      );
+      return;
+    }
+
+    setDocSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", docFile);
+      formData.append("docType", docType);
+      if (docTitle.trim()) formData.append("title", docTitle.trim());
+      const res = await fetch(
+        `/api/proxy/v1/shared/patients/${encodeURIComponent(selectedPatient.patientId)}/documents`,
+        { method: "POST", body: formData }
+      );
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new ApiError({
+          statusCode: res.status,
+          errorCode: errBody?.errorCode || `HTTP_${res.status}`,
+          message: errBody?.message || "Document upload failed.",
+        });
+      }
+      announceSuccess(
+        locale === "ur" ? "دستاویز اپ لوڈ ہو گئی۔" : "Clinical document uploaded."
+      );
+      setDocFile(null);
+      setDocTitle("");
+      reloadSummary();
+    } catch (err) {
+      setWriteError(getUserFacingErrorMessage(err));
+    } finally {
+      setDocSubmitting(false);
     }
   };
 
@@ -563,6 +616,84 @@ export default function OrganizationSharedPatientsPage() {
                         >
                           {condSubmitting ? t("adding") : t("addDiagnosis")}
                         </Button>
+                      </form>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="md:col-span-2">
+                    <CardHeader>
+                      <CardTitle className="text-hd-body text-hd-primary dark:text-hd-text-primary font-bold">
+                        {locale === "ur"
+                          ? "کلینیکل دستاویز اپ لوڈ کریں"
+                          : "Upload Clinical Document"}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <form
+                        onSubmit={(e) => void handleUploadDocument(e)}
+                        className="grid gap-3 sm:grid-cols-3"
+                      >
+                        <div className="space-y-1">
+                          <Label htmlFor="doc-type">
+                            {locale === "ur" ? "قسم" : "Document Type"}
+                          </Label>
+                          <Select
+                            id="doc-type"
+                            value={docType}
+                            onChange={(e) => setDocType(e.target.value)}
+                            className="rounded-hd-field border-hd-border text-hd-caption bg-hd-surface-muted h-10 w-full border px-3"
+                          >
+                            <option value="lab_report">Lab Report</option>
+                            <option value="prescription">Prescription</option>
+                            <option value="imaging">Imaging</option>
+                            <option value="discharge_summary">Discharge Summary</option>
+                            <option value="other">Other</option>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="doc-title">
+                            {locale === "ur" ? "عنوان (اختیاری)" : "Title (optional)"}
+                          </Label>
+                          <Input
+                            id="doc-title"
+                            value={docTitle}
+                            onChange={(e) => setDocTitle(e.target.value)}
+                            placeholder="CBC Lab Report"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor="doc-file">
+                            {locale === "ur"
+                              ? "فائل (PDF/JPG/PNG)"
+                              : "File (PDF/JPG/PNG)"}
+                          </Label>
+                          <Input
+                            id="doc-file"
+                            type="file"
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                            onChange={(e) => setDocFile(e.target.files?.[0] ?? null)}
+                          />
+                        </div>
+                        {docFieldError && (
+                          <p className="text-hd-caption text-hd-danger sm:col-span-3">
+                            {docFieldError}
+                          </p>
+                        )}
+                        <div className="sm:col-span-3">
+                          <Button
+                            type="submit"
+                            disabled={docSubmitting}
+                            className="min-h-hd-target"
+                          >
+                            {docSubmitting
+                              ? locale === "ur"
+                                ? "اپ لوڈ ہو رہا ہے..."
+                                : "Uploading..."
+                              : locale === "ur"
+                                ? "دستاویز اپ لوڈ کریں"
+                                : "Upload Document"}
+                          </Button>
+                        </div>
                       </form>
                     </CardContent>
                   </Card>

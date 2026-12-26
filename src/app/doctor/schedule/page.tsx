@@ -39,6 +39,7 @@ import {
   type DoctorAppointmentItem,
   type DoctorSlotItem,
 } from "@/features/doctor/doctor-service";
+import { orgService } from "@/features/org/org-service";
 import { profileService } from "@/features/profile/profile-service";
 import { getUserFacingErrorMessage } from "@/lib/api-client";
 import {
@@ -639,6 +640,19 @@ export default function DoctorSchedulePage() {
                               }}
                             >
                               {t("completeButton")}
+                            </Button>
+                          )}
+                          {(appt.status === "booked" || appt.status === "arrived") && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={async () => {
+                                await orgService.noShowAppointment(appt.id);
+                                announceSuccess("Marked as no-show.");
+                                setRevision((prev) => prev + 1);
+                              }}
+                            >
+                              No-show
                             </Button>
                           )}
                           {canCancel && (
