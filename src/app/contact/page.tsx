@@ -62,13 +62,13 @@ export default async function ContactPage() {
                       <Icon className="h-6 w-6" />
                     </div>
                     <div>
-                      <h2 className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary font-bold tracking-wider uppercase">
+                      <h2 className="text-hd-small text-hd-text-secondary font-bold tracking-wider uppercase">
                         {title}
                       </h2>
                       <div className="text-hd-body text-hd-primary dark:text-hd-text-primary mt-0.5 font-extrabold">
                         {value}
                       </div>
-                      <p className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary mt-1 leading-5">
+                      <p className="text-hd-caption text-hd-text-secondary mt-1 leading-5">
                         {description}
                       </p>
                     </div>
