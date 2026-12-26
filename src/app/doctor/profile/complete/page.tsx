@@ -25,7 +25,11 @@ import type { AuthUserDto } from "@/features/auth/auth-contracts";
 import { doctorService } from "@/features/doctor/doctor-service";
 import { pkrFeeAmount } from "@/features/auth/field-rules";
 import { profileService } from "@/features/profile/profile-service";
-import { apiClient, getErrorReferenceLabel, getUserFacingErrorMessage } from "@/lib/api-client";
+import {
+  apiClient,
+  getErrorReferenceLabel,
+  getUserFacingErrorMessage,
+} from "@/lib/api-client";
 
 export default function DoctorProfileCompletePage() {
   const t = useTranslations("refinement");
@@ -86,8 +90,8 @@ export default function DoctorProfileCompletePage() {
         );
         setRegistrationNumber(prac.registrationNumber || "");
         setSpecialtyCode(
-          (primaryRole as { specialtyCode?: string | null } | undefined)
-            ?.specialtyCode || ""
+          (primaryRole as { specialtyCode?: string | null } | undefined)?.specialtyCode ||
+            ""
         );
         setQualification(prac.qualification || "");
         setPracticeAddress(
@@ -146,7 +150,9 @@ export default function DoctorProfileCompletePage() {
     try {
       const isApproved = user?.practitioner?.verificationStatus === "approved";
       await doctorService.updatePractitionerProfile({
-        ...(!isApproved && missingFields.includes("category") && categoryReferenceCode.trim()
+        ...(!isApproved &&
+        missingFields.includes("category") &&
+        categoryReferenceCode.trim()
           ? { categoryReferenceCode: categoryReferenceCode.trim() }
           : {}),
         ...(!isApproved &&
