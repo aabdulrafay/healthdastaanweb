@@ -5,9 +5,11 @@ export interface ApiClient {
   clientId: string;
   clientSecret?: string;
   warning?: string;
-  status: "active" | "revoked" | string;
+  status: "active" | "suspended" | "revoked" | string;
   createdAt?: string;
   revokedAt?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
   lastUsedAt?: string | null;
   scopes: string[];
 }

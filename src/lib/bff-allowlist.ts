@@ -75,6 +75,19 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
     requiresAuth: true,
   },
   {
+    methods: ["GET", "POST"],
+    pattern: /^\/v1\/practitioners\/me\/affiliations$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/practitioners\\/me\\/affiliations\\/${UUID_PATTERN}\\/leave$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
     methods: ["GET", "PATCH"],
     pattern: /^\/v1\/practitioners\/me\/availability$/,
     requiresAuth: true,
@@ -127,6 +140,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
 
   // Organization onboarding, governance, staff, departments, clinics & API clients (G1-G4)
   { methods: ["POST"], pattern: /^\/v1\/organizations\/register$/, requiresAuth: false },
+  { methods: ["GET"], pattern: /^\/v1\/organizations\/directory$/, requiresAuth: true },
   { methods: ["GET"], pattern: /^\/v1\/organizations\/me$/, requiresAuth: true },
   {
     methods: ["GET", "POST"],
@@ -136,7 +150,25 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   },
   {
     methods: ["GET"],
+    pattern: /^\/v1\/organizations\/me\/practitioner-requests$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["POST"],
+    pattern: new RegExp(
+      `^\\/v1\\/organizations\\/me\\/practitioner-requests\\/${UUID_PATTERN}\\/(?:accept|decline)$`,
+      "i"
+    ),
+    requiresAuth: true,
+  },
+  {
+    methods: ["GET", "POST"],
     pattern: /^\/v1\/organizations\/me\/slots$/,
+    requiresAuth: true,
+  },
+  {
+    methods: ["DELETE"],
+    pattern: new RegExp(`^\\/v1\\/organizations\\/me\\/slots\\/${UUID_PATTERN}$`, "i"),
     requiresAuth: true,
   },
   {
@@ -186,7 +218,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   {
     methods: ["POST"],
     pattern: new RegExp(
-      `^\\/v1\\/appointments\\/${UUID_PATTERN}\\/(?:cancel|complete|reschedule)$`,
+      `^\\/v1\\/appointments\\/${UUID_PATTERN}\\/(?:cancel|complete|reschedule|arrive|no-show)$`,
       "i"
     ),
     requiresAuth: true,
@@ -213,7 +245,7 @@ export const BFF_PROXY_ALLOWLIST: ReadonlyArray<AllowlistRule> = [
   {
     methods: ["POST"],
     pattern: new RegExp(
-      `^\\/v1\\/shared\\/patients\\/${UUID_PATTERN}\\/(?:observations|conditions)$`,
+      `^\\/v1\\/shared\\/patients\\/${UUID_PATTERN}\\/(?:observations|conditions|documents)$`,
       "i"
     ),
     requiresAuth: true,

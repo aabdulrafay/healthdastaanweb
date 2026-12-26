@@ -228,11 +228,28 @@ export default function OrganizationNodesPage() {
                         {client.name}
                       </span>
                       <Badge
-                        variant={client.status === "active" ? "cleared" : "destructive"}
+                        variant={
+                          client.status === "active"
+                            ? "cleared"
+                            : client.status === "suspended"
+                              ? "warning"
+                              : "destructive"
+                        }
                       >
-                        {t(client.status === "active" ? "statusActive" : "statusRevoked")}
+                        {client.status === "suspended"
+                          ? "Suspended by platform"
+                          : t(
+                              client.status === "active"
+                                ? "statusActive"
+                                : "statusRevoked"
+                            )}
                       </Badge>
                     </div>
+                    {client.status === "suspended" && client.suspendedReason && (
+                      <p className="text-hd-caption text-hd-warning mt-1">
+                        {client.suspendedReason}
+                      </p>
+                    )}
                     <div className="text-hd-caption text-hd-text-disabled mt-1 flex items-center gap-2 font-mono">
                       <bdi className="break-all">{client.clientId}</bdi>
                       <Button
