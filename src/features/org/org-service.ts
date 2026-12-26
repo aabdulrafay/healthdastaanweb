@@ -60,6 +60,23 @@ export const orgService = {
     return res.data;
   },
 
+  getMyOrganization: (organizationId?: string) =>
+    apiClient<Organization>("/v1/organizations/me", {
+      params: organizationId ? { organizationId } : undefined,
+    }),
+
+  updateMyOrganization: (data: {
+    organizationId?: string;
+    name?: string;
+    typeCode?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+  }) =>
+    apiClient<Organization>("/v1/organizations/me", {
+      method: "PATCH",
+      body: data,
+    }),
+
   createApiClient: (data: { name: string; scopes: string[]; organizationId?: string }) =>
     apiClient<ApiClient>("/v1/organizations/me/api-clients", {
       method: "POST",
