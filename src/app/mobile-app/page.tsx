@@ -49,7 +49,7 @@ export default async function MobileAppPage() {
               <div className="shadow-clinical-1 rounded-hd-xlarge border-hd-border bg-hd-surface hover:border-hd-secondary flex items-center gap-3 border px-5 py-3 text-left transition-all">
                 <Download className="text-hd-secondary h-6 w-6" />
                 <span>
-                  <span className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary block font-bold tracking-wider uppercase">
+                  <span className="text-hd-caption text-hd-text-secondary block font-bold tracking-wider uppercase">
                     {t("marketing.coming")}
                   </span>
                   <span className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
@@ -60,7 +60,7 @@ export default async function MobileAppPage() {
               <div className="shadow-clinical-1 rounded-hd-xlarge border-hd-border bg-hd-surface hover:border-hd-secondary flex items-center gap-3 border px-5 py-3 text-left transition-all">
                 <Smartphone className="text-hd-primary dark:text-hd-info h-6 w-6" />
                 <span>
-                  <span className="text-hd-caption text-hd-text-disabled dark:text-hd-text-secondary block font-bold tracking-wider uppercase">
+                  <span className="text-hd-caption text-hd-text-secondary block font-bold tracking-wider uppercase">
                     {t("marketing.coming")}
                   </span>
                   <span className="text-hd-small text-hd-primary dark:text-hd-text-primary font-bold">
@@ -82,7 +82,7 @@ export default async function MobileAppPage() {
               <h2 className="text-hd-h3 text-hd-primary dark:text-hd-text-primary mt-5 font-bold">
                 {title}
               </h2>
-              <p className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary mt-3 leading-6">
+              <p className="text-hd-small text-hd-text-secondary mt-3 leading-6">
                 {description}
               </p>
             </article>
@@ -91,7 +91,7 @@ export default async function MobileAppPage() {
 
         <section className="rounded-hd-xlarge bg-hd-primary text-hd-primary-foreground mx-4 mb-20 px-6 py-10 text-center sm:mx-6 lg:mx-auto lg:max-w-6xl">
           <h2 className="text-hd-h2 font-bold">{t("marketing.announce")}</h2>
-          <p className="text-hd-info mx-auto mt-3 max-w-xl leading-7">
+          <p className="text-hd-primary-foreground/90 mx-auto mt-3 max-w-xl leading-7">
             {t("marketing.follow")}
           </p>
         </section>

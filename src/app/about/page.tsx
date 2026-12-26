@@ -77,7 +77,7 @@ export default async function AboutPage() {
                 <h2 className="text-hd-h3 text-hd-primary dark:text-hd-text-primary mt-6 font-bold">
                   {title}
                 </h2>
-                <p className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary mt-3 leading-6">
+                <p className="text-hd-small text-hd-text-secondary mt-3 leading-6">
                   {description}
                 </p>
               </div>
@@ -91,7 +91,7 @@ export default async function AboutPage() {
             <HeartPulse className="h-7 w-7" />
           </div>
           <h2 className="text-hd-h1 mt-4 font-bold">{t("marketing.network")}</h2>
-          <p className="text-hd-info mx-auto mt-3 max-w-xl leading-7">
+          <p className="text-hd-primary-foreground/90 mx-auto mt-3 max-w-xl leading-7">
             {t("marketing.networkDetail")}
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-4">

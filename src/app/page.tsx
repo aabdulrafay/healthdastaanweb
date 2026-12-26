@@ -89,7 +89,7 @@ export default async function HomePage() {
               <h2 className="text-hd-h3 text-hd-primary dark:text-hd-text-primary mt-6 font-bold">
                 {title}
               </h2>
-              <p className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary mt-3 leading-6">
+              <p className="text-hd-small text-hd-text-secondary mt-3 leading-6">
                 {description}
               </p>
             </article>
