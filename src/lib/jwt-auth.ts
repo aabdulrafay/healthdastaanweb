@@ -1,4 +1,5 @@
 import { UserRole } from "@/types";
+import { getBackendBaseUrl } from "@/lib/bff-cookies";
 
 export interface ProfileStatusSummary {
   status: "complete" | "incomplete" | "pending_review";
@@ -260,11 +261,7 @@ export async function verifyServerAccessToken(
     return secret ? structural : { isValid: false, isExpired: false, verifiedRoles: [] };
   }
 
-  const rawBackendUrl =
-    process.env.INTERNAL_API_BASE_URL ||
-    process.env.NEXT_PUBLIC_API_BASE_URL ||
-    "http://127.0.0.1:3000";
-  const baseUrl = rawBackendUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
+  const baseUrl = getBackendBaseUrl();
 
   try {
     const res = await fetch(`${baseUrl}/v1/auth/me`, {
