@@ -45,7 +45,7 @@ export default async function ServicesPage() {
               >
                 <ServiceIcon className="text-hd-secondary h-8 w-8" />
                 <h2 className="text-hd-h3 mt-6 font-bold">{String(title)}</h2>
-                <p className="text-hd-small text-hd-text-disabled dark:text-hd-text-secondary mt-3 min-h-20 leading-6">
+                <p className="text-hd-small text-hd-text-secondary mt-3 min-h-20 leading-6">
                   {String(description)}
                 </p>
                 <Link
@@ -61,7 +61,7 @@ export default async function ServicesPage() {
         </div>
         <div className="shadow-clinical-2 rounded-hd-xlarge bg-hd-primary text-hd-primary-foreground mt-16 p-8 sm:p-12">
           <h2 className="text-hd-h2 font-bold">{t("marketing.ready")}</h2>
-          <p className="text-hd-small text-hd-info mt-2 max-w-xl leading-6">
+          <p className="text-hd-small text-hd-primary-foreground/90 mt-2 max-w-xl leading-6">
             {t("marketing.choose")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
